@@ -1,5 +1,5 @@
 # ============================================================================
-# BATCH: tools  ->  public/tools.glb   (spec: PROMPTS.md §3.2)
+# BATCH: tools  ->  public/tools.glb   (spec: docs/SPEC.md › tools)
 # Shared barista tools: gooseneck kettle (hero), scale, hand grinder, thermometer,
 #   bar spoon, bar towel, timer.
 #

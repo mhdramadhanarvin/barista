@@ -4,18 +4,19 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-3D asset pack for a barista game, authored in the **Sculta** DSL (sibling repo `../sculta`, binary `../sculta/target/release/sculta`, v0.4.6). There is no game/engine code here. Only asset sources, generated outputs and docs. Not a git repo.
+3D asset pack for a stylized-realistic coffee-shop barista game, authored in the **Sculta** DSL (sibling repo `../sculta`, binary `../sculta/target/release/sculta` v0.4.6, or `npx -y sculta-3d`). No game/engine code here — only asset sources, generated outputs and docs.
 
-- `PROMPTS.md` is the **spec**. It contains:
-  - the Master Prompt, with conventions and the exact material palette
-  - the real-world scale table
-  - one section per batch (§3.1–3.6) listing the exact part names, dimensions, materials and motions
-  - the revision prompt format and the engine hand-off notes
+## Docs map (read before working)
 
-  Part names and palette values must match it exactly.
-- `assets/<batch>.sculta` is the source. There are six batches: `bar tools manual espresso cups beans`. Comments in these files are the per-part documentation, including X offsets, dimensions and the reasons behind geometry choices.
-- `README.md` holds the project flow, the "Reading a .sculta file" primer, the "Changing or adding an asset" workflow, the lint-code table, the per-part tables (tris and motion) and the engine hand-off. Update its tables when parts change.
-- Every batch file opens with a standard header: spec section, exported parts, X lanes and conventions. Keep it in sync when you add parts or lanes. Every exported part has a `# PIVOT:` line directly above it.
+| need | file |
+| --- | --- |
+| What an asset must be: exact part names, dimensions, materials, motions | `docs/SPEC.md` (one `##` section per batch) |
+| Authoring rules (original Master Prompt), `.sculta` primer, change/add workflow, lint codes, rules learned | `docs/AUTHORING.md` |
+| Built part tables (tris, motion) + engine hand-off | `docs/PARTS.md` |
+| Material values (single source) | `assets/_palette.sculta` |
+| Per-part reasoning (dimensions, lanes, why) | comments in `assets/<b>.sculta` |
+
+Before any geometry change, read `docs/AUTHORING.md` → "Authoring rules" and "Rules learned while building". They encode lint constraints that cost many failed builds to discover.
 
 ## Commands
 
@@ -31,35 +32,32 @@ $S inspect --json public/<b>.glb                    # verify exported node names
 $S spec [--topic scene|deform|curves|uv|remesh]     # DSL reference
 ```
 
-`build.sh` runs `eval --strict --critique --scene` for each batch. It writes:
-- `public/<b>.glb`
-- `assets/<b>_preview.png` (quad view)
-- `assets/<b>_blueprint.svg`
-- `/tmp/<b>_eval.log`
-
-Look at the preview PNG after geometry changes: lint does not catch visual mistakes.
+Batches: `bar tools manual espresso cups beans`. `build.sh` writes `public/<b>.glb`, `assets/<b>_preview.png`, `assets/<b>_blueprint.svg` (gitignored) and `/tmp/<b>_eval.log`. Look at the preview PNG after geometry changes — lint doesn't catch visual mistakes.
 
 ## Acceptance bar (every batch, every change)
 
-- `build.sh` exits 0, meaning every part is watertight under `--strict`.
-- Lint shows zero `FLOATING_SHELL`, `THIN_WALL`, `PART_INTERSECTION` and `GRAZING_GAP`. `FlushContact` is fine.
-- Every part has `components=1`, and every part name listed in PROMPTS.md is present in the GLB.
+- `./build.sh` exits 0 (every part watertight under `--strict`).
+- Lint: zero `FLOATING_SHELL`, `THIN_WALL`, `PART_INTERSECTION`, `GRAZING_GAP`. `FlushContact` is fine.
+- Every part `components=1`; every part name in `docs/SPEC.md` present in the GLB.
+- Palette drift check prints nothing (command in `assets/_palette.sculta` header).
+- Comment-only edits: per-part `eval --json` output must be byte-identical before/after.
 
-## Architecture / conventions that span files
+## Cross-file conventions
 
-- **Palette is pasted, not imported.** `assets/_palette.sculta` is the master list of 39 `def M_<name>(m) = m | mat(...)` macros. Each batch file carries a verbatim copy. Changing a value means editing `_palette.sculta` plus all six batch files, and they must stay identical.
-  - Some older code (parts of `tools.sculta`) uses inline `mat("name", ...)` with the same values. That is allowed only when the values match the palette.
-- **Scene layout:** every asset in a batch sits in its own lane along +X, with gaps of at least 50 mm. Each section header comments its X offset, and lanes are tracked in the file header. Check for lane collisions when adding assets. Example: the moka pot moved to `MX=2300` because it overlapped the AeroPress.
-- **Axes:** units are mm, Z is up, fronts face −Y and handles point +X.
-- **Named top-level bindings become GLB nodes.** Names starting with `_` are helpers and are not exported. Liquids, foam, grounds and crema are separate parts modelled at full fill.
-- **Movable parts** carry `# PIVOT: <point> AXIS: <axis> MOTION: <rotate|slide|lift> <range>`. The engine reads these as joint specs.
-- **Positions are baked into vertices.** Build each sub-shape at the origin, then `move()` the whole union once. Moving only some sub-shapes caused the past FLOATING_SHELL bugs.
+- **Palette is pasted, not imported.** `assets/_palette.sculta` holds 39 `def M_<name>(m)` macros; each batch carries a verbatim copy. Change it there, then paste into all six batches.
+- **Batch file layout:** standard header (spec section, exported parts, X lanes, conventions) → `units("mm")` → palette → one `# === NAME (X offset = N mm) ===` section per asset. Keep header lanes and banners in sync with the `*_X` / `*_OFF` constants.
+- **Lanes:** each asset in its own +X lane, ≥50 mm gaps. Check lane collisions when adding assets.
+- **Axes:** mm, Z-up, fronts −Y, handles +X. Origin = bottom-centre of footprint (except `bar_pendant_lamp`: top of cable).
+- **Exports:** `name = ...` → GLB node; `_name` → helper, not exported. Liquids/foam/grounds are separate parts at full fill.
+- **PIVOT:** every exported part has a `# PIVOT: <point> AXIS: <axis> MOTION: <motion> <range>` (or `none (...)`) line directly above it.
+- **Build at origin, move once.** Positions bake into vertices; moving only some sub-shapes caused past `FLOATING_SHELL` bugs.
+- **When parts change:** update `docs/PARTS.md` tables and the batch header's part list.
 
-## Sculta gotchas (full list in README "Rules learned while building")
+## Top gotchas (full list: docs/AUTHORING.md)
 
-- Separate parts need 2–3 mm of air, or exact flush contact. A gap around 0.1–0.5 mm triggers `GRAZING_GAP` or an intersection.
-- A sealed interior cavity counts as an extra shell. So does a sub-shape buried fully inside a solid. Vent lids, and make detail straddle the surface.
-- Unions need at least 0.5–1 mm of volume overlap. Union first, then cut bores.
-- Walls under about 3 mm read as `THIN_WALL`, because the threshold scales with part size. For vessels, author the inner wall as the return leg of a single closed `revolve` profile instead of using `shell()`.
-- Comprehensions only accept `for i in range(n)`. There is no tuple unpacking, no iterating a literal list, no indexing inside expressions, and no list concatenation. Chain `| cut(a) | cut(b)` instead.
-- `cos`/`sin` take radians, while `rot=` takes degrees.
+- Separate parts: 2–3 mm air or exact flush. ~0.1–0.5 mm gap → `GRAZING_GAP`.
+- Sealed interior cavity or a sub-shape buried inside a solid = extra shell. Vent lids; detail must straddle the surface.
+- Unions need 0.5–1 mm volume overlap. Union first, then cut bores.
+- Walls < ~3 mm → `THIN_WALL` (scales with part size). Author vessel inner walls in one closed `revolve`.
+- Comprehensions: only `for i in range(n)`; no tuple unpacking, literal-list iteration, indexing or list concat.
+- `cos`/`sin` take radians; `rot=` takes degrees.

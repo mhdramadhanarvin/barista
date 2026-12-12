@@ -1,5 +1,5 @@
 # ============================================================================
-# BATCH: cups  ->  public/cups.glb   (spec: PROMPTS.md §3.5)
+# BATCH: cups  ->  public/cups.glb   (spec: docs/SPEC.md › cups)
 # Serveware: demitasse, cappuccino cup, latte glass, iced glass, mug, takeaway cup,
 #   teaspoon -- each vessel with its liquid/foam as separate parts.
 #

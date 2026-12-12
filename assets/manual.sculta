@@ -1,5 +1,5 @@
 # ============================================================================
-# BATCH: manual  ->  public/manual.glb   (spec: PROMPTS.md §3.3)
+# BATCH: manual  ->  public/manual.glb   (spec: docs/SPEC.md › manual)
 # Manual brew methods: Hario V60, Vietnamese phin, French press, AeroPress, moka pot.
 #
 # Parts (exported GLB nodes):
