@@ -1,0 +1,311 @@
+# ============================================================================
+# BATCH: beans  ->  public/beans.glb   (spec: PROMPTS.md §3.6)
+# Beans & consumables: 4 bean roasts, bean pile, bag, jar (+lid, +beans), grounds,
+#   used puck, filter papers, milk carton, sugar cube + bowl, condensed milk can.
+#
+# Parts (exported GLB nodes):
+#   coffee_bean_green/_light/_medium/_dark, bean_bag, bean_jar, bean_jar_lid, bean_jar_beans,
+#   grounds_mound, espresso_puck, filter_stack, milk_carton, sugar_cube, sugar_bowl,
+#   condensed_milk_can  (+92 inst() beans inside the pile/jar groups)
+#
+# X lanes (mm):
+#   coffee_bean green/light/medium/dark 0/50/100/150, bean_pile 285, bean_bag 493,
+#   bean_jar(+lid+beans) 680, grounds_mound 822, espresso_puck 936, filter_stack 1085,
+#   milk_carton 1241, sugar_cube 1334, sugar_bowl 1437, condensed_milk_can 1570
+#
+# Conventions: mm, Z-up, fronts face -Y, handles point +X. Each asset sits in its own
+#   X lane (>=50mm gaps); the engine re-centres every template on load.
+#   `name = ...` -> exported GLB node.  `_name = ...` -> helper, NOT exported.
+#   Movable parts carry `# PIVOT: <point> AXIS: <axis> MOTION: <motion> <range>`.
+# ============================================================================
+
+units("mm")
+
+# === Material palette: verbatim copy of assets/_palette.sculta. Do NOT edit here --
+# === change _palette.sculta, then paste into all 6 batch files (README: Materials). ===
+def M_steel_polished(m) = m | mat("steel_polished", color=(0.86,0.87,0.89), metallic=1, roughness=0.18)
+def M_steel_brushed(m) = m | mat("steel_brushed", color=(0.78,0.79,0.80), metallic=1, roughness=0.38)
+def M_aluminium_cast(m) = m | mat("aluminium_cast", color=(0.72,0.73,0.74), metallic=1, roughness=0.5)
+def M_chrome(m) = m | mat("chrome", color=(0.95,0.95,0.97), metallic=1, roughness=0.06)
+def M_copper(m) = m | mat("copper", color=(0.85,0.50,0.32), metallic=1, roughness=0.3)
+def M_brass(m) = m | mat("brass", color=(0.84,0.68,0.36), metallic=1, roughness=0.3)
+def M_plastic_black(m) = m | mat("plastic_black", color=(0.06,0.06,0.07), roughness=0.55)
+def M_plastic_clear(m) = m | mat("plastic_clear", color=(0.85,0.88,0.90), alpha=0.45, transmission=0.6, roughness=0.15)
+def M_bakelite(m) = m | mat("bakelite", color=(0.05,0.045,0.04), roughness=0.35)
+def M_rubber(m) = m | mat("rubber", color=(0.08,0.08,0.08), roughness=0.9)
+def M_silicone_grey(m) = m | mat("silicone_grey", color=(0.35,0.36,0.38), roughness=0.8)
+def M_glass(m) = m | mat("glass", color=(0.92,0.96,0.98), alpha=0.25, transmission=0.9, ior=1.5, roughness=0.04)
+def M_ceramic_white(m) = m | mat("ceramic_white", color=(0.95,0.94,0.91), roughness=0.22)
+def M_ceramic_glaze_ink(m) = m | mat("ceramic_glaze_ink", color=(0.12,0.16,0.22), roughness=0.25)
+def M_stoneware_matte(m) = m | mat("stoneware_matte", color=(0.62,0.58,0.52), roughness=0.85)
+def M_walnut(m) = m | mat("walnut", color=(0.36,0.22,0.13), roughness=0.6)
+def M_oak(m) = m | mat("oak", color=(0.72,0.55,0.36), roughness=0.65)
+def M_marble(m) = m | mat("marble", color=(0.92,0.91,0.89), roughness=0.3)
+def M_tile_terracotta(m) = m | mat("tile_terracotta", color=(0.72,0.42,0.30), roughness=0.85)
+def M_paint_cream(m) = m | mat("paint_cream", color=(0.93,0.89,0.80), roughness=0.5)
+def M_paint_sage(m) = m | mat("paint_sage", color=(0.52,0.60,0.52), roughness=0.5)
+def M_paper_filter(m) = m | mat("paper_filter", color=(0.97,0.96,0.92), roughness=0.95, double_sided=true)
+def M_paper_kraft(m) = m | mat("paper_kraft", color=(0.70,0.55,0.38), roughness=0.95)
+def M_cloth_linen(m) = m | mat("cloth_linen", color=(0.85,0.82,0.75), roughness=1.0)
+def M_bean_light(m) = m | mat("bean_light", color=(0.55,0.36,0.20), roughness=0.55)
+def M_bean_medium(m) = m | mat("bean_medium", color=(0.36,0.22,0.12), roughness=0.45)
+def M_bean_dark(m) = m | mat("bean_dark", color=(0.17,0.10,0.06), roughness=0.3)
+def M_bean_green(m) = m | mat("bean_green", color=(0.62,0.66,0.48), roughness=0.7)
+def M_grounds(m) = m | mat("grounds", color=(0.24,0.15,0.09), roughness=0.95)
+def M_coffee_liquid(m) = m | mat("coffee_liquid", color=(0.16,0.08,0.03), alpha=0.92, roughness=0.05)
+def M_crema(m) = m | mat("crema", color=(0.70,0.47,0.25), roughness=0.4)
+def M_milk(m) = m | mat("milk", color=(0.98,0.97,0.94), roughness=0.3)
+def M_milk_foam(m) = m | mat("milk_foam", color=(0.99,0.98,0.95), roughness=0.75)
+def M_condensed_milk(m) = m | mat("condensed_milk", color=(0.97,0.92,0.78), alpha=0.95, roughness=0.2)
+def M_water(m) = m | mat("water", color=(0.85,0.93,0.98), alpha=0.3, transmission=0.8, ior=1.33, roughness=0.02)
+def M_ice(m) = m | mat("ice", color=(0.92,0.97,1.0), alpha=0.5, transmission=0.7, ior=1.31, roughness=0.12)
+def M_screen_glow(m) = m | mat("screen_glow", color=(0.05,0.05,0.05), emissive=(0.95,0.55,0.15), emissive_strength=2)
+def M_led_green(m) = m | mat("led_green", color=(0.1,0.3,0.1), emissive=(0.2,1.0,0.3), emissive_strength=2)
+def M_lamp_glow(m) = m | mat("lamp_glow", color=(1.0,0.9,0.7), emissive=(1.0,0.82,0.55), emissive_strength=3)
+
+# Only allowed palette override (per task): sugar_cube gets a matte ceramic variant.
+
+# === coffee_bean (X offset = 0 / 50 / 100 / 150 mm) =========================
+# Real arabica dims: 11 L (X) x 8 W (Y) x 5.5 H (Z). Domed top + flattened
+# underside (cut with an overshoot box) + bottom-rim bevel. S-curved centre
+# crease 0.8mm deep cut into the flat side with a thin swept tube. ~350-400
+# tris/variant (budget 300-600). Crease reads as darker via the AO vcolor bake
+# (ao darkens the groove interior naturally - no extra faces= needed).
+#
+# Shape: start from a sphere scaled to ellipsoid radii (5.5, 4.15, 4.0), then
+# slice off the lower cap with a box so only the dome + a shallow flat remains
+# (keeps most of the sphere as the rounded "dome", unlike a full hemisphere cut
+# which would look too flat-sided). Y radius is overshot slightly (4.15 not
+# 4.0) because bevel(bottom_rim) pulls the equator in by ~0.2mm.
+_bean_shape = sphere(1, segs=20, rings=11)
+  | scale(5.5, 4.15, 4.0)
+  | cut(box(14, 10, 10, at=(0, 0, -6.5)))   # cutter overshoots far below & past XY extents
+  | move(0, 0, 1.5)                          # re-seat flat underside at z=0
+
+# S-curve crease path: 5 points along X (bean length), Y oscillating as a
+# gentle sine S-wave, Z=0 (on the flat face). Tube r=0.8 centred exactly on
+# the surface plane -> removes ~0.8mm of material above it (groove depth).
+_crease_path = [(-3.5 + i * 1.75, 1.3 * sin((-3.5 + i * 1.75) * 0.45), 0.0) for i in range(5)]
+
+_bean_final = _bean_shape
+  | cut(tube(_crease_path, r=0.8))
+  | bevel(bottom_rim, 0.3)
+  | smooth(35)
+  | vcolor(color=(1,1,1), sun=(0.3,-0.5,0.8), ambient=0.45, ao=0.45, multiply=true)
+
+# PIVOT: none (4 instanced bean templates, one per roast; picked up whole).
+coffee_bean_green  = M_bean_green(_bean_final)  | move(0, 0, 0)
+coffee_bean_light  = M_bean_light(_bean_final)  | move(50, 0, 0)
+coffee_bean_medium = M_bean_medium(_bean_final) | move(100, 0, 0)
+coffee_bean_dark   = M_bean_dark(_bean_final)   | move(150, 0, 0)
+
+# === bean_pile (X offset = 285 mm) ==========================================
+# 78 instanced beans (inst), heap Ø150 x 50mm, exported as the named scene
+# group "bean_pile" (the group= name IS the GLB node name the engine looks up).
+#
+# PLACEMENT MATH: proto is re-centred (move z by -2.75, half the 5.5mm height)
+# so inst()'s own local origin sits at the bean's geometric centroid - this
+# makes `rot=` spin each bean around its own middle instead of swinging it
+# around a bottom corner, so the "at" position IS the centre of each bean's
+# worst-case bounding sphere regardless of its random rotation.
+# Bean half-extents are (5.5, 4.15, 2.75) -> bounding-sphere radius
+# sqrt(5.5^2+4.15^2+2.75^2) = 7.39mm. Using that as a WORST-CASE radius
+# (covers every possible rotation), two beans are guaranteed not to intersect
+# if their centres are >= 2*7.39 = 14.8mm apart in true 3D distance - so every
+# ring below uses >=15.5mm arc spacing, and every pair of adjacent layers has
+# sqrt(delta_radius^2 + delta_height^2) >= 17mm (well above the 14.8mm floor,
+# independent of the angular phase offset used to keep layers from stacking
+# directly on top of one another).
+_bean_proto = M_bean_medium(_bean_final | move(0, 0, -2.75))
+
+# X offset (285) baked directly into the position formula - inst() is a
+# scene-graph side effect, not a pipeable mesh, so it can't be moved with
+# `| move(...)` afterward.
+def ring_xy(n, r, z, phase) = [(285 + r * cos(2 * pi * i / n + phase), r * sin(2 * pi * i / n + phase), z) for i in range(n)]
+# Pseudo-random rotation per bean via the engine's seeded rand(i, seed) hash
+# (same intent as a sin/cos scatter, deterministic + simpler than hand-rolling
+# a hash): seed offset (k*100) keeps each layer's draws independent.
+def ring_rot(k, n) = [(360 * rand(i + k * 100, 1), 360 * rand(i + k * 100, 2), 360 * rand(i + k * 100, 3)) for i in range(n)]
+
+# 5 layers tapering from Ø144 base to a Ø14 cap, z 8..45mm -> apex incl. bean
+# extent ~48mm (target ~50mm).
+inst(_bean_proto, at=ring_xy(29, 72, 8, 0.0),  rot=ring_rot(0, 29), group="bean_pile", name="bean_l0")
+inst(_bean_proto, at=ring_xy(22, 56, 19, 0.7), rot=ring_rot(1, 22), group="bean_pile", name="bean_l1")
+inst(_bean_proto, at=ring_xy(16, 40, 29, 1.4), rot=ring_rot(2, 16), group="bean_pile", name="bean_l2")
+inst(_bean_proto, at=ring_xy(9, 23, 38, 2.1),  rot=ring_rot(3, 9),  group="bean_pile", name="bean_l3")
+inst(_bean_proto, at=ring_xy(2, 7, 45, 2.8),   rot=ring_rot(4, 2),  group="bean_pile", name="bean_l4")
+
+# PIVOT: base centre AXIS: Z MOTION: none (static prop; tin-tie opens by hand).
+# === bean_bag (X offset = 493 mm) ===========================================
+# 1kg kraft bag 160W x 90D x 260H. PIVOT: N/A (static prop).
+# Pillow sides: bevel(all,...) FIRST (gives subsurf a denser cage so the
+# Catmull-Clark pass doesn't shrink the box - a bare box|subsurf(2) shrank the
+# bbox from 200mm to ~188mm in testing), THEN a light subsurf(1) for the soft
+# rounded-corner "pillow" look with the bbox unchanged.
+_bag_core = M_paper_kraft(
+  box(160, 90, 200, z0=0)
+    | bevel(all, 10, segs=3)
+    | subsurf(1)
+    | smooth(40)
+)
+
+# Folded top roll: 3 stacked, narrowing, rounded bands overlapping 3mm each
+# (fused into the core, no floating shells) = 196..256mm.
+def fold(i) = M_paper_kraft(box(150 - i * 8, 86 - i * 4, 22, z0=196 + i * 19) | bevel(vertical, 6))
+_folds = [fold(i) for i in range(3)]
+
+# One-way degassing valve: plastic disc Ø18 embedded 3mm into the bag (deep
+# enough to stay fused even where subsurf locally bulges the surface) with 3
+# tiny through-holes, on the -Y front face, upper-right of centre.
+_valve_disc = cyl(9, 6, axis=y, at=(30, -45, 160))
+_valve_holes = [cyl(0.5, 7, axis=y, at=(30 + 3 * cos(2 * pi * i / 3), -45, 160 + 3 * sin(2 * pi * i / 3))) for i in range(3)]
+_valve = M_plastic_black(_valve_disc | cut(_valve_holes))
+
+# Blank label panel (paper_filter colour, for in-game texture), lower-centre
+# of the front face, clear of the valve, embedded 1.5mm / proud 0.5mm.
+_label = M_paper_filter(box(100, 2, 50, at=(0, -45.5, 85)))
+
+bean_bag = _bag_core
+  | add(_folds)
+  | add(_valve)
+  | add(_label)
+  | unwrap()
+  | move(493, 0, 0)
+
+# === bean_jar + bean_jar_lid + bean_jar_beans (X offset = 680 mm) ===========
+# True hollow glass jar Ø110 x 180, revolve of inner+outer profile directly
+# (no shell() needed - the profile itself defines the 3mm wall + 4mm floor):
+#   (0,0)->(55,0) solid floor underside, (55,0)->(55,180) outer wall,
+#   (55,180)->(52,180) top rim (3mm wall), (52,180)->(52,4) inner wall down,
+#   (52,4)->(0,4) inner floor (4mm thick base), closes to (0,0) through the
+#   solid base. Open mouth at top (nothing caps r=52 above z=180).
+bean_jar = M_glass(revolve([(0,0),(55,0),(55,180),(52,180),(52,4),(0,4)], segs=64))
+  | move(680, 0, 0)
+
+# bean_jar_lid: oak cap + rubber seal, merged.
+# PIVOT: (680, 0, 180) AXIS: Z MOTION: lift 0-60 (straight up off the rim; also
+#   works as a twist-lift).
+_lid_cap = cyl(57, 8, z0=180, segs=48)
+  | bevel(top_rim, 2)
+_lid_plug = cyl(50, 11, z0=169.5, segs=48)   # 10.5mm into the mouth, overlaps cap by 0.5mm
+_lid_seal = pipe(51.6, 49.8, 4, segs=48, z0=172)   # rubber gasket: 0.4mm clear of the Ø104 inner wall
+bean_jar_lid = M_oak(_lid_cap | add(_lid_plug))
+  | add(M_rubber(_lid_seal))
+  | move(680, 0, 0)
+
+# bean_jar_beans: fill insert, 0.5mm inside the inner wall (r=51.5 vs wall
+# r=52), topped with a scatter of small instanced beans for a "bumpy loose
+# beans" top surface (reuses the hero bean mesh - no separate bump sculpting
+# needed). Sits well below the rim (top ~150mm vs rim 180mm) so it never
+# intersects bean_jar_lid's plug (which only reaches down to z=169.5).
+_jar_fill_base = M_bean_medium(cyl(51.5, 140, z0=4.5, segs=48))
+_jar_bean_small = M_bean_medium(_bean_final | move(0, 0, -2.75) | scale(0.8, 0.8, 0.8))
+def jar_ring(n, r, z, phase) = [(680 + r * cos(2 * pi * i / n + phase), r * sin(2 * pi * i / n + phase), z) for i in range(n)]
+def jar_rot(k, n) = [(360 * rand(i + k * 50 + 500, 1), 360 * rand(i + k * 50 + 500, 2), 360 * rand(i + k * 50 + 500, 3)) for i in range(n)]
+bean_jar_beans = _jar_fill_base
+  | move(680, 0, 0)
+# z lifted well clear of the fill top (144.5) - a 0.8-scale bean's worst-case
+# bounding-sphere radius is ~5.9mm, so centres need to sit >=~151 to clear it
+# regardless of random rotation (same worst-case logic as the main bean_pile).
+inst(_jar_bean_small, at=jar_ring(9, 36, 152, 0.0), rot=jar_rot(0, 9), group="bean_jar_beans_top", name="jbean_l0")
+inst(_jar_bean_small, at=jar_ring(5, 18, 158, 0.6), rot=jar_rot(1, 5), group="bean_jar_beans_top", name="jbean_l1")
+
+# PIVOT: none (static scatter; picked up whole as a single prop).
+# === grounds_mound (X offset = 822 mm) ======================================
+# Pile of ground coffee Ø70 x ~19, soft irregular dome: flat tray + 2
+# overlapping off-centre dome lobes (different size/offset/squash = irregular
+# silhouette, not a perfect sphere cap). Dome centres/radii are sized so their
+# lowest point never dips below z=0 (a first pass centred the domes at the
+# tray's mid-height and let them poke a few mm below the floor - invisible in
+# the diff/WT check but visibly clipped through the counter). subsurf on the
+# flat cylinder cap was dropped too: it produced a jagged sawtooth rim artifact
+# (too few edge loops for Catmull-Clark to subdivide the flat disc cleanly) -
+# plain bevel(top_rim)+smooth() shading reads just as soft at this prop's size.
+_grounds_base = cyl(35, 8, segs=28, z0=0)
+  | bevel(top_rim, 3)
+_grounds_dome_a = sphere(19, segs=20, rings=14)
+  | scale(1.0, 0.9, 0.474)
+  | move(-4, 2, 10)
+_grounds_dome_b = sphere(15, segs=18, rings=12)
+  | scale(1.1, 1.0, 0.5)
+  | move(7, -4, 10)
+
+grounds_mound = M_grounds(_grounds_base | add(_grounds_dome_a) | add(_grounds_dome_b) | smooth(40))
+  | move(822, 0, 0)
+
+# PIVOT: base centre AXIS: Z MOTION: lift (knocked out of the basket, then
+#   picked up flat).
+# === espresso_puck (X offset = 936 mm) ======================================
+# Used puck Ø58 x 15, 2 short offset crack grooves (not full-diameter straight
+# cuts - staggered start/end so it reads as organic cracking, not a slot).
+_puck_body = cyl(29, 15, segs=32, z0=0)
+_crack_1 = box(34, 1.0, 2, z0=14, at=(-6, -9, 0)) | rot(0, 0, 18)
+_crack_2 = box(30, 1.0, 2, z0=14, at=(8, 7, 0)) | rot(0, 0, -25)
+
+espresso_puck = M_grounds(_puck_body | cut(_crack_1) | cut(_crack_2))
+  | move(936, 0, 0)
+
+# PIVOT: base centre AXIS: Z MOTION: lift (peel one filter off the stack).
+# === filter_stack (X offset = 1085 mm) ======================================
+# 30 nested V60 paper filters read as a flattened cone Ø140 (base) x 110 (top)
+# x 46H with 15 raised concentric step-rims (visually reads clearer than 30
+# tiny grooves at this scale/tri-budget; still clearly "stacked nested cones").
+def filt_r(i) = 70 - i * (70 - 55) / 14
+_filter_ridges = [torus(filt_r(i) - 0.3, 0.8, segs=32, rings=5, at=(0, 0, i * 45 / 14)) for i in range(15)]
+
+filter_stack = M_paper_filter(cone(70, 55, 45, segs=32, z0=0) | add(_filter_ridges))
+  | move(1085, 0, 0)
+
+# === milk_carton (X offset = 1241 mm) =======================================
+# 1L gable-top carton 70x70, overall height 197.5 (target 200, was 212 - old
+# version stacked the cap ON TOP of a flat-topped 200mm box instead of
+# building an actual gable + recessing the cap into it).
+# Gable roof trick: build the house-shaped cross-section as a 2D profile in
+# (x,z), extrude it along Z (0..70mm = the carton's depth), then rot(90,0,0)
+# to lay the extrusion down so the ridge runs along Y.
+_carton_body = box(70, 70, 165, z0=0)
+  | bevel(vertical, 2)
+_roof_profile = [(-35, 0), (35, 0), (35, 9), (0, 25), (-35, 9)]
+_roof = extrude2d(_roof_profile, 0, 70)
+  | rot(90, 0, 0)
+  | move(0, 35, 164.5)   # 0.5mm overlap into the body
+
+_carton_sage_band = box(71, 71, 34, z0=78)   # paint_sage band, mid-body, 1mm proud for a crisp seam
+_carton_cap_base = cyl(10, 6, segs=24, at=(0, 12, 189.5))
+_carton_cap_top = cyl(8, 6, segs=24, at=(0, 12, 194.5))
+_carton_cap = _carton_cap_base | add(_carton_cap_top)   # screw cap on the ridge, near one end
+
+# PIVOT: none (static; tilt whole carton to pour).
+milk_carton = M_ceramic_white(_carton_body | add(_roof))
+  | add(M_paint_sage(_carton_sage_band))
+  | add(M_plastic_black(_carton_cap))
+  | unwrap()
+  | move(1241, 0, 0)
+
+# === sugar_cube (X offset = 1334 mm) ========================================
+# 15mm cube, bevel 1mm. Only palette override allowed by the task: matte
+# ceramic_white_sugar (roughness 0.95) instead of the glossier ceramic_white.
+sugar_cube = box(15, 15, 15, z0=0) | bevel(all, 1)
+  | mat("ceramic_white", color=(0.95,0.94,0.91), roughness=0.95)   # roughness 0.95 per batch spec 9
+  | move(1334, 0, 0)
+
+# PIVOT: base centre AXIS: Z MOTION: lift (lift sugar cubes out; bowl itself
+#   slides along the counter).
+# === sugar_bowl (X offset = 1437 mm) ========================================
+# Shallow ceramic bowl Ø90 x 40, revolve profile (outer + inner wall).
+_bowl_profile = [(0, 0), (45, 0), (45, 2), (42, 4), (42, 38), (45, 40), (0, 40)]
+sugar_bowl = M_ceramic_white(revolve(_bowl_profile, segs=32))
+  | move(1437, 0, 0)
+
+# PIVOT: base centre AXIS: Z MOTION: rotate 0-360 (twist the ring-pull open).
+# === condensed_milk_can (X offset = 1570 mm) ================================
+# Ø75 x 80 steel_brushed can, torus ring rims top & bottom (unioned), paper
+# label band in the middle.
+_can_body = cyl(37.5, 80, segs=32, z0=0)
+_rim_bottom = torus(37.5, 1.2, segs=32, rings=8, at=(0, 0, 1.5))
+_rim_top = torus(37.5, 1.2, segs=32, rings=8, at=(0, 0, 78.5))
+_label_band = M_paper_filter(cyl(38, 20, z0=30, segs=32))
+
+condensed_milk_can = M_steel_brushed(_can_body | add(_rim_bottom) | add(_rim_top))
+  | add(_label_band)
+  | move(1570, 0, 0)

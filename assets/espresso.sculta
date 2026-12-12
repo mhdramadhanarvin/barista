@@ -1,0 +1,359 @@
+# ============================================================================
+# BATCH: espresso  ->  public/espresso.glb   (spec: PROMPTS.md §3.4)
+# Espresso station: 2-group machine (hero), portafilter + basket + puck, tamper,
+#   distributor, milk pitcher, shot glass, on-demand grinder (hero).
+#
+# Parts (exported GLB nodes):
+#   esp_* (body, levers, gauge+needles, steam wand/knob, water spout, drip tray, feet),
+#   portafilter, pf_basket, pf_puck, tamper, distributor, milk_pitcher(+_milk/_foam),
+#   shot_glass(+_coffee/_crema), grinder_body/_dial/_hopper/_beans/_display
+#
+# X lanes (mm):
+#   machine 0 (centred), portafilter 500, tamper 700, distributor 850,
+#   milk_pitcher 1000, shot_glass 1200, grinder 1450
+#
+# Conventions: mm, Z-up, fronts face -Y, handles point +X. Each asset sits in its own
+#   X lane (>=50mm gaps); the engine re-centres every template on load.
+#   `name = ...` -> exported GLB node.  `_name = ...` -> helper, NOT exported.
+#   Movable parts carry `# PIVOT: <point> AXIS: <axis> MOTION: <motion> <range>`.
+#
+# Notes:
+#   - esp_body's cabinet is raised by FOOT_H (60mm) so esp_feet sit below it with real
+#     clearance -> overall machine height ~540mm.
+# ============================================================================
+
+units("mm")
+
+# === Material palette: verbatim copy of assets/_palette.sculta. Do NOT edit here --
+# === change _palette.sculta, then paste into all 6 batch files (README: Materials). ===
+def M_steel_polished(m) = m | mat("steel_polished", color=(0.86,0.87,0.89), metallic=1, roughness=0.18)
+def M_steel_brushed(m) = m | mat("steel_brushed", color=(0.78,0.79,0.80), metallic=1, roughness=0.38)
+def M_aluminium_cast(m) = m | mat("aluminium_cast", color=(0.72,0.73,0.74), metallic=1, roughness=0.5)
+def M_chrome(m) = m | mat("chrome", color=(0.95,0.95,0.97), metallic=1, roughness=0.06)
+def M_copper(m) = m | mat("copper", color=(0.85,0.50,0.32), metallic=1, roughness=0.3)
+def M_brass(m) = m | mat("brass", color=(0.84,0.68,0.36), metallic=1, roughness=0.3)
+def M_plastic_black(m) = m | mat("plastic_black", color=(0.06,0.06,0.07), roughness=0.55)
+def M_plastic_clear(m) = m | mat("plastic_clear", color=(0.85,0.88,0.90), alpha=0.45, transmission=0.6, roughness=0.15)
+def M_bakelite(m) = m | mat("bakelite", color=(0.05,0.045,0.04), roughness=0.35)
+def M_rubber(m) = m | mat("rubber", color=(0.08,0.08,0.08), roughness=0.9)
+def M_silicone_grey(m) = m | mat("silicone_grey", color=(0.35,0.36,0.38), roughness=0.8)
+def M_glass(m) = m | mat("glass", color=(0.92,0.96,0.98), alpha=0.25, transmission=0.9, ior=1.5, roughness=0.04)
+def M_ceramic_white(m) = m | mat("ceramic_white", color=(0.95,0.94,0.91), roughness=0.22)
+def M_ceramic_glaze_ink(m) = m | mat("ceramic_glaze_ink", color=(0.12,0.16,0.22), roughness=0.25)
+def M_stoneware_matte(m) = m | mat("stoneware_matte", color=(0.62,0.58,0.52), roughness=0.85)
+def M_walnut(m) = m | mat("walnut", color=(0.36,0.22,0.13), roughness=0.6)
+def M_oak(m) = m | mat("oak", color=(0.72,0.55,0.36), roughness=0.65)
+def M_marble(m) = m | mat("marble", color=(0.92,0.91,0.89), roughness=0.3)
+def M_tile_terracotta(m) = m | mat("tile_terracotta", color=(0.72,0.42,0.30), roughness=0.85)
+def M_paint_cream(m) = m | mat("paint_cream", color=(0.93,0.89,0.80), roughness=0.5)
+def M_paint_sage(m) = m | mat("paint_sage", color=(0.52,0.60,0.52), roughness=0.5)
+def M_paper_filter(m) = m | mat("paper_filter", color=(0.97,0.96,0.92), roughness=0.95, double_sided=true)
+def M_paper_kraft(m) = m | mat("paper_kraft", color=(0.70,0.55,0.38), roughness=0.95)
+def M_cloth_linen(m) = m | mat("cloth_linen", color=(0.85,0.82,0.75), roughness=1.0)
+def M_bean_light(m) = m | mat("bean_light", color=(0.55,0.36,0.20), roughness=0.55)
+def M_bean_medium(m) = m | mat("bean_medium", color=(0.36,0.22,0.12), roughness=0.45)
+def M_bean_dark(m) = m | mat("bean_dark", color=(0.17,0.10,0.06), roughness=0.3)
+def M_bean_green(m) = m | mat("bean_green", color=(0.62,0.66,0.48), roughness=0.7)
+def M_grounds(m) = m | mat("grounds", color=(0.24,0.15,0.09), roughness=0.95)
+def M_coffee_liquid(m) = m | mat("coffee_liquid", color=(0.16,0.08,0.03), alpha=0.92, roughness=0.05)
+def M_crema(m) = m | mat("crema", color=(0.70,0.47,0.25), roughness=0.4)
+def M_milk(m) = m | mat("milk", color=(0.98,0.97,0.94), roughness=0.3)
+def M_milk_foam(m) = m | mat("milk_foam", color=(0.99,0.98,0.95), roughness=0.75)
+def M_condensed_milk(m) = m | mat("condensed_milk", color=(0.97,0.92,0.78), alpha=0.95, roughness=0.2)
+def M_water(m) = m | mat("water", color=(0.85,0.93,0.98), alpha=0.3, transmission=0.8, ior=1.33, roughness=0.02)
+def M_ice(m) = m | mat("ice", color=(0.92,0.97,1.0), alpha=0.5, transmission=0.7, ior=1.31, roughness=0.12)
+def M_screen_glow(m) = m | mat("screen_glow", color=(0.05,0.05,0.05), emissive=(0.95,0.55,0.15), emissive_strength=2)
+def M_led_green(m) = m | mat("led_green", color=(0.1,0.3,0.1), emissive=(0.2,1.0,0.3), emissive_strength=2)
+def M_lamp_glow(m) = m | mat("lamp_glow", color=(1.0,0.9,0.7), emissive=(1.0,0.82,0.55), emissive_strength=3)
+
+BODY_W = 760
+BODY_D = 560
+BODY_H = 480
+FOOT_H = 60
+FRONT_Y = -280
+BACK_Y = 280
+LEFT_X = -380
+RIGHT_X = 380
+TOP_Z = 540
+GAP = 0.4
+
+# === esp_body (760x560x480, steel_polished frame + paint_cream side panels) ===
+
+_frame = M_steel_polished(box(BODY_W, BODY_D, BODY_H, at=(0,0,0), z0=FOOT_H) | bevel(vertical, 12))
+
+# cream side panels (proud 2mm, embedded 3mm -> clear overlap for union)
+_panel_l = M_paint_cream(box(5, BODY_D-30, BODY_H-40, at=(LEFT_X+0.5,0,0), z0=FOOT_H+20))
+_panel_r = M_paint_cream(box(5, BODY_D-30, BODY_H-40, at=(RIGHT_X-0.5,0,0), z0=FOOT_H+20))
+
+# top cup-warmer tray (steel_polished slab, embedded 1mm) with slotted grill
+_tray = M_steel_polished(box(BODY_W-20, BODY_D-20, 8, at=(0,0,0), z0=TOP_Z-1))
+_tray_slots = [box(12, BODY_D-60, 12, at=(-270+60*i,0,0), z0=TOP_Z-3) for i in range(10)]
+_tray = _tray | cut(_tray_slots)
+
+# 30mm steel rail along the front edge of the tray
+_rail = M_steel_polished(box(BODY_W-80, 10, 30, at=(0, FRONT_Y+25, 0), z0=TOP_Z+6))
+
+# group heads: chrome cylinder axis=y, protrudes 50mm past front face, 10mm embedded
+# (i=0 -> x=-180, i=1 -> x=180)
+_gh = [M_chrome(cyl(35, 60, segs=48, axis=y, at=(-180+360*i, -300, 300))) for i in range(2)]
+# steel_brushed dispersion screen, recessed 0.5mm from the group-head tip
+_gh_screen = [M_steel_brushed(cyl(28, 3, segs=48, axis=y, at=(-180+360*i, -328, 300))) for i in range(2)]
+# bayonet lugs (2 per head, small chrome nubs set back into the bore)
+_gh_lugs = [M_chrome(cyl(3, 10, segs=12, axis=y, at=(-180+360*i+10, -320, 310))) for i in range(2)]
+_gh_lugs = _gh_lugs | add([M_chrome(cyl(3, 10, segs=12, axis=y, at=(-180+360*i-10, -320, 310))) for i in range(2)])
+# dome caps above each group head, overlapping head + frame front face
+_gh_domes = [M_chrome(sphere(22, segs=24, rings=12) | move(-180+360*i, -290, 340)) for i in range(2)]
+
+# power LED + generic logo plate (embossed, embedded 1mm into front panel)
+_led = M_led_green(cyl(3, 4, segs=16, axis=y, at=(300, -281, 500)))
+_logo = M_plastic_black(text3d("BARISTA", height=1.8, depth=2.0) | rot(-90,0,0) | move(-60, -280.5, 90))
+
+esp_body = _frame | add(_panel_l) | add(_panel_r) | add(_tray) | add(_rail)
+esp_body = esp_body | add(_gh) | add(_gh_screen) | add(_gh_lugs) | add(_gh_domes)
+esp_body = esp_body | add(_led) | add(_logo)
+esp_body = esp_body | vcolor(color=(1,1,1), sun=(0.3,-0.5,0.8), ambient=0.45, ao=0.35, multiply=true)
+
+# === esp_lever_1 / esp_lever_2 (walnut paddle levers, above each group head) ===
+# PIVOT: lever base (x, FRONT_Y, LEVER_Z) AXIS: Y MOTION: rotate 0-90 (brew lever pull)
+LEVER_Z = 380
+_lev_arm_l = box(14, 55, 12, at=(-180, -307.9, 0), z0=LEVER_Z-6)
+_lev_blade_l = box(22, 10, 32, at=(-180, -330.4, 0), z0=LEVER_Z-16)
+esp_lever_1 = M_walnut((_lev_arm_l | add(_lev_blade_l)) | subsurf(1) | smooth(35))
+
+_lev_arm_r = box(14, 55, 12, at=(180, -307.9, 0), z0=LEVER_Z-6)
+_lev_blade_r = box(22, 10, 32, at=(180, -330.4, 0), z0=LEVER_Z-16)
+# PIVOT: group-head hinge AXIS: Y MOTION: rotate 0-90 (brew; same as esp_lever_1).
+esp_lever_2 = M_walnut((_lev_arm_r | add(_lev_blade_r)) | subsurf(1) | smooth(35))
+
+# === esp_gauge (twin pressure gauges, chrome bezel + ceramic_white face, bridged into one shell) ===
+GAUGE_Z = 460
+_bez_l = cyl(30, 20, segs=48, axis=y, at=(-60, -290.4, GAUGE_Z))
+_bez_r = cyl(30, 20, segs=48, axis=y, at=(60, -290.4, GAUGE_Z))
+_bridge = box(180, 6, 24, at=(0, -290, GAUGE_Z), z0=GAUGE_Z-12)
+_face_l = M_ceramic_white(cyl(27, 3, segs=48, axis=y, at=(-60, -301.9, GAUGE_Z)))
+_face_r = M_ceramic_white(cyl(27, 3, segs=48, axis=y, at=(60, -301.9, GAUGE_Z)))
+esp_gauge = M_chrome(_bez_l | add(_bez_r) | add(_bridge)) | add(_face_l) | add(_face_r)
+
+# esp_gauge_needle_boiler / esp_gauge_needle_pump (0.4mm clearance in front of the gauge face)
+# PIVOT: gauge centre AXIS: Y MOTION: rotate -120..+120 (pressure reading)
+# NOTE: rot() pivots around the origin, so each needle is built pivot-at-origin (z0=0, base at
+# the local origin) and rotated BEFORE move()-ing it out to the gauge centre.
+esp_gauge_needle_boiler = M_plastic_black(box(2, 1, 22, z0=0) | rot(0, 20, 0) | move(-60, -304.3, GAUGE_Z-4))
+esp_gauge_needle_pump = M_plastic_black(box(2, 1, 22, z0=0) | rot(0, -15, 0) | move(60, -304.3, GAUGE_Z-4))
+
+# === esp_steam_wand (right side: ball joint + angled tube + 4-hole tip, one shell, 0.4mm gap from body) ===
+# body's true outer surface on +X is the cream panel face at x=382 (frame itself is only x=380)
+# PIVOT: ball joint (394.4,-200,380) AXIS: X/Z MOTION: rotate +-45 (steam wand swivel)
+# mounted near the front-right corner of the right panel (y=-200, panel spans y -265..265)
+_wand_ball = M_chrome(sphere(12, segs=24, rings=12) | move(394.4, -200, 380))
+_wand_tube = M_chrome(tube([(394.4,-200,380), (414,-200,250), (434.4,-200,120)], r=5))
+_wand_tip = M_chrome(cyl(6, 16, segs=24, axis=z, at=(434.4, -200, 120)))
+_tip_holes = [cyl(0.8, 20, segs=10, axis=z, at=(434.4 + 3*cos(pi*i/2), -200 + 3*sin(pi*i/2), 120)) for i in range(4)]
+_wand_tip = _wand_tip | cut(_tip_holes)
+esp_steam_wand = _wand_ball | add(_wand_tube) | add(_wand_tip)
+
+# esp_steam_knob (walnut, above ball joint, 0.4mm clearance from body AND from wand)
+# PIVOT: knob centre AXIS: Z MOTION: rotate 0-270 (steam valve)
+esp_steam_knob = M_walnut(cyl(15, 24, segs=32, at=(397.4, -200, 0), z0=392.4) | bevel(top_rim, 2) | bevel(bottom_rim, 1) | subsurf(1) | smooth(35))
+
+# === esp_water_spout (left side: gooseneck tube + walnut knob, one shell, 0.4mm gap from body) ===
+# mounted near the front-left corner of the left panel (y=-200); curves out (-X) then down, never
+# re-crossing x=-382.4 so it can't dip back into the frame/panel volume.
+_spout_tube = M_chrome(tube([(-395,-200,420), (-402,-200,390), (-400,-200,350)], r=5))
+_spout_knob = M_walnut(cyl(12, 20, segs=24, at=(-395,-200,0), z0=416) | bevel(top_rim, 2) | subsurf(1) | smooth(35))
+esp_water_spout = _spout_tube | add(_spout_knob)
+
+# === esp_drip_tray (640x200x30, slotted grill, slides out -Y; feet/body gap via spatial separation) ===
+# PIVOT: tray centre AXIS: Y MOTION: slide -Y 0-200
+_tray2_slots = [box(10, 160, 32, at=(-270+54*i, -170, 0), z0=-1) for i in range(11)]
+esp_drip_tray = M_steel_brushed(box(640, 200, 30, at=(0, -170, 0), z0=0) | bevel(outer_rim, 2) | cut(_tray2_slots))
+
+# === esp_feet (4 adjustable chrome feet + connecting rail = one shell; 0.4mm gap below esp_body) ===
+_feet_cyls = [cyl(20, 59.6, segs=24, at=(-350+700*i, -250, 0), z0=0) for i in range(2)]
+_feet_cyls = _feet_cyls | add([cyl(20, 59.6, segs=24, at=(-350+700*i, 250, 0), z0=0) for i in range(2)])
+_feet_rail_f = box(740, 6, 6, at=(0, -250, 0), z0=53)
+_feet_rail_b = box(740, 6, 6, at=(0, 250, 0), z0=53)
+_feet_rail_l = box(6, 540, 6, at=(-350, 0, 0), z0=53)
+_feet_rail_r = box(6, 540, 6, at=(350, 0, 0), z0=53)
+# PIVOT: none (static).
+esp_feet = M_chrome(_feet_cyls | add(_feet_rail_f) | add(_feet_rail_b) | add(_feet_rail_l) | add(_feet_rail_r))
+
+# ============================================================================
+# === portafilter (double 58mm) — X offset = 500 ===
+# ============================================================================
+PF_X = 500
+# walnut handle, 110 long, angled 10 down, extending +X away from the cup (clear of basket/puck);
+# steel cup 70x25 w/ bayonet ears + Y-split spout.
+# rot() pivots at the origin: build the handle with its inner end AT the origin (move(55,0,0) puts
+# it mid-shaft so local x=0 is the inner/cup end), tilt it, THEN move into place.
+_pf_handle = M_walnut(cyl(15, 110, segs=24, axis=x) | move(55, 0, 0) | rot(0, 10, 0) | move(PF_X+36, 0, 58) | subsurf(1) | smooth(35))
+_pf_collar = M_steel_polished(cyl(17, 14, segs=24, axis=x, at=(PF_X+40, 0, 56)))
+_pf_cup = M_steel_polished(cyl(35, 25, segs=48, at=(PF_X, 0, 0), z0=46))
+# bore in the cup for the basket to seat in (0.4mm radial/vertical clearance), 1mm floor left at bottom
+_pf_cup = _pf_cup | cut(cyl(29, 26, segs=48, at=(PF_X, 0, 0), z0=47.0))
+# radius 30-36 (outside the 28.6-radius basket/26.6-radius puck, inside the cup's 35-radius rim)
+_pf_ear1 = M_steel_polished(box(6, 14, 10, at=(PF_X-33, 0, 68)) | bevel(outer_rim, 1))
+_pf_ear2 = M_steel_polished(box(6, 14, 10, at=(PF_X+33, 0, 68)) | bevel(outer_rim, 1))
+# Y-split double spout underneath (two angled tubes merging into the cup's floor).
+# Roots start at x=PF_X +/- 33: centre 33 - r 4 = 29 > basket radius 28.6, so the
+# cap discs stay entirely outside the basket cylinder (no PART_INTERSECTION);
+# 33 < cup floor radius 35, so they still union into the bottom disc at z=46..47.
+_pf_spout_l = M_steel_polished(tube([(PF_X-33,0,46.5),(PF_X-14,0,20),(PF_X-18,0,2)], r=4))
+_pf_spout_r = M_steel_polished(tube([(PF_X+33,0,46.5),(PF_X+14,0,20),(PF_X+18,0,2)], r=4))
+# PIVOT: basket centre AXIS: Z MOTION: rotate 0-45 (lock into the group head).
+portafilter = _pf_handle | add(_pf_collar) | add(_pf_cup) | add(_pf_ear1) | add(_pf_ear2) | add(_pf_spout_l) | add(_pf_spout_r)
+
+# pf_basket: steel_brushed Ø58 inner x25 thin-walled cup (1.6mm wall), ~80 perforations in the floor
+# sits in the cup's bore with 0.4mm radial + 0.4mm vertical clearance
+_basket_outer = cyl(28.6, 24, segs=48, at=(PF_X, 0, 0), z0=47.4)
+_basket_bore = cyl(27.0, 24, segs=48, at=(PF_X, 0, 0), z0=49.0)
+_holes_r1 = [cyl(0.9, 2.4, segs=8, at=(PF_X + 8*cos(2*pi*k/18), 8*sin(2*pi*k/18), 0), z0=47.0) for k in range(18)]
+_holes_r2 = [cyl(0.9, 2.4, segs=8, at=(PF_X + 15*cos(2*pi*k/26), 15*sin(2*pi*k/26), 0), z0=47.0) for k in range(26)]
+_holes_r3 = [cyl(0.9, 2.4, segs=8, at=(PF_X + 22*cos(2*pi*k/34), 22*sin(2*pi*k/34), 0), z0=47.0) for k in range(34)]
+# PIVOT: basket centre AXIS: Z MOTION: lift (out of the portafilter).
+pf_basket = M_steel_brushed(_basket_outer | cut(_basket_bore) | cut(_holes_r1) | cut(_holes_r2) | cut(_holes_r3))
+
+# pf_puck: dry grounds cylinder, 0.3mm clearance from basket inner wall/floor, well below basket rim
+# PIVOT: none (knocked out whole; also reused as the tamped puck).
+pf_puck = M_grounds(cyl(26.6, 17, segs=48, at=(PF_X, 0, 0), z0=49.3))
+
+# === tamper — X offset = 700 ===
+TMP_X = 700
+_tmp_base = M_steel_polished(cyl(29.25, 15, segs=48, at=(TMP_X, 0, 0), z0=0) | bevel(top_rim, 1))
+_tmp_handle = M_walnut(cyl(10, 25, segs=24, at=(TMP_X,0,0), z0=14) | add(cyl(16, 20, segs=24, at=(TMP_X,0,0), z0=38) | bevel(top_rim, 6)) | subsurf(1) | smooth(35))
+# PIVOT: none (picked up; presses down on Z).
+tamper = _tmp_base | add(_tmp_handle)
+
+# === distributor (OCD leveler) — X offset = 850 ===
+DIST_X = 850
+_dist_b = M_steel_brushed(cyl(29, 30, segs=48, at=(DIST_X, 0, 0), z0=0))
+# rot() pivots at the origin, so each paddle is built radiating from local (0,0,0), tilted, spun to
+# its azimuth, and only then moved out to the distributor's centre (-1mm: pokes up 1mm into the base).
+def _paddle(ang) = box(26, 5, 4) | move(13, 0, 0) | rot(0, 12, 0) | rot(0, 0, ang) | move(DIST_X, 0, 2)
+_dp1 = M_steel_brushed(_paddle(0))
+_dp2 = M_steel_brushed(_paddle(120))
+_dp3 = M_steel_brushed(_paddle(240))
+# PIVOT: centre AXIS: Z MOTION: rotate 0-360 (level the bed).
+distributor = _dist_b | add(_dp1) | add(_dp2) | add(_dp3)
+
+# ============================================================================
+# === milk_pitcher — X offset = 1000 ===
+# 600 ml pitcher: Ø80 base -> Ø70 top, H115, steel_brushed. Pour spout on -X is a
+# V-notch cut out of the rim plus a lip that overlaps the remaining wall below the
+# cut. Loop handle on +X. Wall 3mm -- 1.5mm reads THIN_WALL at this size.
+#
+# Inner cavity geometry (from _mp_profile): floor z=4, vertical inner wall r=32
+# from z=8 to z=115, and a 1.25:1 flare from r=32@z8 out to r=37@z4. The liquid
+# inserts must respect that cavity -- insetting from the OUTER taper (r35-40) is
+# what interpenetrated the wall on the first pass.
+# ============================================================================
+MP_X = 1000
+_mp_profile = [(0,0),(37,0),(40,3),(40,4),(35,115),(32,115),(32,8),(37,4),(0,4)]
+_mp_body = revolve(_mp_profile, segs=64)
+# V-notch: removes the rim over z 108..127 only, so the wall stays solid below z=108
+# -- the lip then has something to union to (cutting to z=101 detached it).
+_mp_notch = box(40, 60, 19, at=(-42, 0, 0), z0=108)
+# lip: spans z 107..116, so it overlaps the surviving wall (top z=108) by 1mm, and
+# reaches out to x=-46 for the pointed pour.
+_mp_lip = box(20, 26, 9, at=(-36, 0, 0), z0=107)
+# handle: both tube ends sit inside the 3mm wall (r 32..36.5 over its z span).
+_mp_handle = tube([(34,0,113),(58,0,110),(66,0,98),(58,0,86),(35,0,82)], r=5)
+milk_pitcher = M_steel_brushed(_mp_body | cut(_mp_notch) | add(_mp_lip) | add(_mp_handle) | move(MP_X,0,0))
+# PIVOT: base centre (0,-115,0) AXIS: X MOTION: rotate 0-40 (tilt to pour)
+
+# milk: floor 1mm above the cavity floor, 1.5mm inset: r=34.25 at the floor flare,
+# r=30.5 up the straight wall, filled to z=78.
+milk_pitcher_milk = M_milk(revolve([(0,5),(34.0,5),(30.5,8),(30.5,78),(0,78)], segs=64) | move(MP_X,0,0))
+# foam: microfoam cap 1mm above the milk, 1.5mm from the wall.
+# PIVOT: none (fill level: scale Z from its base; modelled full).
+milk_pitcher_foam = M_milk_foam(revolve([(0,79),(30.5,79),(30.5,92),(0,92)], segs=64) | move(MP_X,0,0))
+
+# ============================================================================
+# === shot_glass — X offset = 1200 ===
+# 60 ml: Ø50 x 70, glass, 8mm solid base. 3mm wall authored directly into the
+# revolve profile (not shell()), same recipe as the phin cup. Two 0.6mm measuring
+# bands are torus rings sunk 0.3mm into the outer wall.
+# ============================================================================
+SG_X = 1200
+_sg_profile = [(0,0),(22,0),(25,3),(25,70),(22,70),(22,8),(0,8)]
+_sg_ring_a = torus(25.0, 0.6, segs=48, rings=8, z0=26)
+_sg_ring_b = torus(25.0, 0.6, segs=48, rings=8, z0=46)
+# PIVOT: none (static).
+shot_glass = M_glass(revolve(_sg_profile, segs=64) | add(_sg_ring_a) | add(_sg_ring_b) | move(SG_X,0,0))
+
+# shot_glass_coffee: 1mm inset from the r22 inner wall, floor 1mm above the glass floor (8).
+# PIVOT: none (fill level: scale Z from its base; modelled full).
+shot_glass_coffee = M_coffee_liquid(revolve([(0,9),(21,9),(21,46),(0,46)], segs=64) | move(SG_X,0,0))
+# shot_glass_crema: 1mm above the coffee surface.
+# PIVOT: none (fill level: scale Z from its base; modelled full).
+shot_glass_crema = M_crema(revolve([(0,47),(21,47),(21,54),(0,54)], segs=64) | move(SG_X,0,0))
+
+# ============================================================================
+# === esp_grinder (hero) — X offset = 1450 ===
+# 200 W x 320 D x 420 H on-demand grinder. plastic_black body + steel_brushed front
+# plate, dosing chute at z=160, portafilter fork below it, Ø110 knurled adjustment
+# collar (separate, spins 360), clear hopper (separate, lifts) with a bean fill.
+# ============================================================================
+GX = 1450
+GB_W = 200
+GB_D = 320
+GB_H = 420
+_gb_body = box(GB_W, GB_D, GB_H, at=(GX,0,0), z0=0) | bevel(vertical, 10)
+# front plate: 6 thick, embedded 1mm into the -Y face (y=-160), proud to y=-165
+_gb_front = M_steel_brushed(box(170, 6, 380, at=(GX, -162, 0), z0=20))
+# dosing chute: angled tube out of the front plate at z=160, root sunk inside the body
+_gb_chute = M_steel_brushed(tube([(GX,-150,160),(GX,-205,157),(GX,-232,152)], r=14))
+# portafilter fork: two prongs under the chute, roots 10mm inside the front face
+_gb_fork_l = M_steel_brushed(box(12, 100, 10, at=(GX-31, -200, 0), z0=104))
+_gb_fork_r = M_steel_brushed(box(12, 100, 10, at=(GX+31, -200, 0), z0=104))
+grinder_body = M_plastic_black(_gb_body) | add(_gb_front) | add(_gb_chute) | add(_gb_fork_l) | add(_gb_fork_r)
+grinder_body = grinder_body | vcolor(color=(1,1,1), sun=(0.3,-0.5,0.8), ambient=0.45, ao=0.35, multiply=true)
+
+# grinder_dial: Ø110 x 19 knurled collar sitting 1mm above the body top (421..440).
+# Bore r31 clears the Ø60 hopper base (r30) by 1mm and lets the collar wrap it.
+# 24 ribs must STRADDLE the outer face (r 54.45..55.95 around a 55 radius) -- ribs
+# placed wholly inside the ring read as interior cavities (25 shells).
+# PIVOT: centre AXIS: Z MOTION: rotate 0-360 (grind size)
+_gd_ring = pipe(55, 31, 19, segs=64, z0=421) | move(GX, 0, 0)
+_gd_ribs = [box(1.5, 2.5, 19, at=(GX + 55.0*cos(360.0/24*i*pi/180), 55.0*sin(360.0/24*i*pi/180), 0), z0=421, rot=(0,0,360.0/24*i))
+            for i in range(24)]
+grinder_dial = M_steel_polished(_gd_ring | add(_gd_ribs))
+
+# grinder_hopper: plastic_clear funnel Ø60 bottom -> Ø160 top, H200 (z 441..641),
+# 4-5mm wall, plastic_black lid sunk 5mm onto the rim (r84, z 636..645) + knob.
+# PIVOT: rim centre AXIS: Z MOTION: lift
+_gh_profile = [(0,441),(30,441),(80,641),(76,641),(26,446),(0,446)]
+# A plain solid lid would CAP the funnel: the air between lid and inner cone becomes a
+# sealed cavity, which lint counts as a second shell. Real hopper lids breathe, so the
+# lid carries a 7mm through-hole -- it opens the cavity and reads correct.
+_gh_lid = cyl(84, 9, segs=64, z0=636) | cut(cyl(7, 20, segs=24, at=(45, 0, 0), z0=630))
+_gh_knob = cyl(18, 12, segs=32, z0=643)   # lid tops out at 645; knob overlaps 643..645
+grinder_hopper = M_plastic_clear(revolve(_gh_profile, segs=64) | move(GX, 0, 0))
+grinder_hopper = grinder_hopper | add(M_plastic_black(_gh_lid | add(_gh_knob)) | move(GX, 0, 0))
+
+# grinder_beans: bean_medium fill (2mm inset cone) + 14 squashed beans half-sunk into
+# its flat top at z=600. Beans must overlap the fill: a bean placed wholly inside the
+# solid is an interior cavity, which lint counts as an extra shell.
+_gb_fill = revolve([(0,452),(25.5,452),(63.5,600),(0,600)], segs=64)
+# Bean rings stay inside the hopper's inner cone: at z=597 that cone is r=64.7, so the
+# outermost ring (r=52) plus a bean's 10.4mm reach lands at 62.4 -- still clear.
+_beans_a = [sphere(8, segs=12, rings=8) | scale(1.3, 0.8, 0.6)
+            | move(GX + 28*cos((0 + 72.0*i)*pi/180), 28*sin((0 + 72.0*i)*pi/180), 597)
+            for i in range(5)]
+_beans_b = [sphere(8, segs=12, rings=8) | scale(1.3, 0.8, 0.6)
+            | move(GX + 40*cos((36 + 72.0*i)*pi/180), 40*sin((36 + 72.0*i)*pi/180), 597)
+            for i in range(5)]
+_beans_c = [sphere(8, segs=12, rings=8) | scale(1.3, 0.8, 0.6)
+            | move(GX + 52*cos((45 + 90.0*i)*pi/180), 52*sin((45 + 90.0*i)*pi/180), 597)
+            for i in range(4)]
+# PIVOT: none (fill level: scale Z from its base; modelled full).
+grinder_beans = M_bean_medium(_gb_fill | move(GX,0,0) | add(_beans_a) | add(_beans_b) | add(_beans_c))
+
+# grinder_display: screen_glow 50x30 + 2 rubber buttons. The screen's back face is
+# FLUSH with the plate face (y=-165) -- a 0.1mm air gap reads as GRAZING_GAP. The
+# buttons overlap the screen's lower corners so screen+buttons union into one shell.
+_gdisp_screen = box(50, 2, 30, at=(GX, -166, 0), z0=300)
+_gdisp_b1 = cyl(4, 4, segs=16, axis=y, at=(GX-19, -167.0, 305))
+_gdisp_b2 = cyl(4, 4, segs=16, axis=y, at=(GX+19, -167.0, 305))
+# PIVOT: none (static; screen + 2 buttons on the front plate).
+grinder_display = M_screen_glow(_gdisp_screen) | add(M_rubber(_gdisp_b1)) | add(M_rubber(_gdisp_b2))

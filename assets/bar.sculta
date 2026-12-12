@@ -1,0 +1,250 @@
+# ============================================================================
+# BATCH: bar  ->  public/bar.glb   (spec: PROMPTS.md §3.1)
+# Bar area: counter (drawers, sink, faucet, rinser), back shelf, stool, knockbox,
+#   tamp mat, menu board, pendant lamp, floor tile.
+#
+# Parts (exported GLB nodes):
+#   bar_counter, bar_drawer_1, bar_drawer_2, bar_sink, bar_faucet, bar_faucet_lever,
+#   bar_drip_rinser, bar_backshelf, bar_stool, bar_knockbox, bar_tamp_mat, bar_menu_board,
+#   bar_pendant_lamp, bar_pendant_lamp_bulb, bar_floor_tile
+#
+# X lanes (mm):
+#   counter 0 (drawers/sink/faucet/rinser live inside it), backshelf 2250, stool 3480,
+#   knockbox 3800, tamp_mat 4040, menu_board 4640, pendant_lamp 5290, floor_tile 5990
+#
+# Conventions: mm, Z-up, fronts face -Y, handles point +X. Each asset sits in its own
+#   X lane (>=50mm gaps); the engine re-centres every template on load.
+#   `name = ...` -> exported GLB node.  `_name = ...` -> helper, NOT exported.
+#   Movable parts carry `# PIVOT: <point> AXIS: <axis> MOTION: <motion> <range>`.
+#
+# Notes:
+#   - bar_pendant_lamp's origin is the TOP of its cable (ceiling fixing); it hangs at z<0.
+#   - For axis=z cyl/revolve, `at=(x,y,z)`'s z is IGNORED: use z0= (bottom) for height.
+# ============================================================================
+
+units("mm")
+
+# === Material palette: verbatim copy of assets/_palette.sculta. Do NOT edit here --
+# === change _palette.sculta, then paste into all 6 batch files (README: Materials). ===
+def M_steel_polished(m) = m | mat("steel_polished", color=(0.86,0.87,0.89), metallic=1, roughness=0.18)
+def M_steel_brushed(m) = m | mat("steel_brushed", color=(0.78,0.79,0.80), metallic=1, roughness=0.38)
+def M_aluminium_cast(m) = m | mat("aluminium_cast", color=(0.72,0.73,0.74), metallic=1, roughness=0.5)
+def M_chrome(m) = m | mat("chrome", color=(0.95,0.95,0.97), metallic=1, roughness=0.06)
+def M_copper(m) = m | mat("copper", color=(0.85,0.50,0.32), metallic=1, roughness=0.3)
+def M_brass(m) = m | mat("brass", color=(0.84,0.68,0.36), metallic=1, roughness=0.3)
+def M_plastic_black(m) = m | mat("plastic_black", color=(0.06,0.06,0.07), roughness=0.55)
+def M_plastic_clear(m) = m | mat("plastic_clear", color=(0.85,0.88,0.90), alpha=0.45, transmission=0.6, roughness=0.15)
+def M_bakelite(m) = m | mat("bakelite", color=(0.05,0.045,0.04), roughness=0.35)
+def M_rubber(m) = m | mat("rubber", color=(0.08,0.08,0.08), roughness=0.9)
+def M_silicone_grey(m) = m | mat("silicone_grey", color=(0.35,0.36,0.38), roughness=0.8)
+def M_glass(m) = m | mat("glass", color=(0.92,0.96,0.98), alpha=0.25, transmission=0.9, ior=1.5, roughness=0.04)
+def M_ceramic_white(m) = m | mat("ceramic_white", color=(0.95,0.94,0.91), roughness=0.22)
+def M_ceramic_glaze_ink(m) = m | mat("ceramic_glaze_ink", color=(0.12,0.16,0.22), roughness=0.25)
+def M_stoneware_matte(m) = m | mat("stoneware_matte", color=(0.62,0.58,0.52), roughness=0.85)
+def M_walnut(m) = m | mat("walnut", color=(0.36,0.22,0.13), roughness=0.6)
+def M_oak(m) = m | mat("oak", color=(0.72,0.55,0.36), roughness=0.65)
+def M_marble(m) = m | mat("marble", color=(0.92,0.91,0.89), roughness=0.3)
+def M_tile_terracotta(m) = m | mat("tile_terracotta", color=(0.72,0.42,0.30), roughness=0.85)
+def M_paint_cream(m) = m | mat("paint_cream", color=(0.93,0.89,0.80), roughness=0.5)
+def M_paint_sage(m) = m | mat("paint_sage", color=(0.52,0.60,0.52), roughness=0.5)
+def M_paper_filter(m) = m | mat("paper_filter", color=(0.97,0.96,0.92), roughness=0.95, double_sided=true)
+def M_paper_kraft(m) = m | mat("paper_kraft", color=(0.70,0.55,0.38), roughness=0.95)
+def M_cloth_linen(m) = m | mat("cloth_linen", color=(0.85,0.82,0.75), roughness=1.0)
+def M_bean_light(m) = m | mat("bean_light", color=(0.55,0.36,0.20), roughness=0.55)
+def M_bean_medium(m) = m | mat("bean_medium", color=(0.36,0.22,0.12), roughness=0.45)
+def M_bean_dark(m) = m | mat("bean_dark", color=(0.17,0.10,0.06), roughness=0.3)
+def M_bean_green(m) = m | mat("bean_green", color=(0.62,0.66,0.48), roughness=0.7)
+def M_grounds(m) = m | mat("grounds", color=(0.24,0.15,0.09), roughness=0.95)
+def M_coffee_liquid(m) = m | mat("coffee_liquid", color=(0.16,0.08,0.03), alpha=0.92, roughness=0.05)
+def M_crema(m) = m | mat("crema", color=(0.70,0.47,0.25), roughness=0.4)
+def M_milk(m) = m | mat("milk", color=(0.98,0.97,0.94), roughness=0.3)
+def M_milk_foam(m) = m | mat("milk_foam", color=(0.99,0.98,0.95), roughness=0.75)
+def M_condensed_milk(m) = m | mat("condensed_milk", color=(0.97,0.92,0.78), alpha=0.95, roughness=0.2)
+def M_water(m) = m | mat("water", color=(0.85,0.93,0.98), alpha=0.3, transmission=0.8, ior=1.33, roughness=0.02)
+def M_ice(m) = m | mat("ice", color=(0.92,0.97,1.0), alpha=0.5, transmission=0.7, ior=1.31, roughness=0.12)
+def M_screen_glow(m) = m | mat("screen_glow", color=(0.05,0.05,0.05), emissive=(0.95,0.55,0.15), emissive_strength=2)
+def M_led_green(m) = m | mat("led_green", color=(0.1,0.3,0.1), emissive=(0.2,1.0,0.3), emissive_strength=2)
+def M_lamp_glow(m) = m | mat("lamp_glow", color=(1.0,0.9,0.7), emissive=(1.0,0.82,0.55), emissive_strength=3)
+
+# === BAR_COUNTER (X offset = 0 mm) === -------------------------------
+# 2400 W x 650 D x 900 H total. Body 860 H (sage, fluted -Y face,
+# recessed black toe-kick); walnut top 40 thick, 20mm FRONT overhang only.
+CW = 2400
+CD = 650
+CH = 860           # body height under the 40mm top slab
+TOE_H = 80
+TOE_RECESS = 60    # how far back the toe-kick face sits from the front
+FACE_Y = CD / 2    # 325: barista (+Y) face
+OVERSHOOT = 5
+CAV_DEPTH = 300    # how deep the +Y cut-ins go
+CAV_YMIN = FACE_Y - CAV_DEPTH
+CAV_YMAX = FACE_Y + OVERSHOOT
+CAV_SY = CAV_YMAX - CAV_YMIN
+CAV_YC = (CAV_YMIN + CAV_YMAX) / 2
+
+# -- toe-kick recess cutter + the black panel that fills it --
+_toe_notch = box(CW + 4, TOE_RECESS + 2, TOE_H + 4, z0=-2, at=(0, -295, 0))
+_toe_panel = box(CW - 4, 58, TOE_H, z0=0, at=(0, -280, 0))
+
+# -- +Y cut-ins: 2 drawers (slide +Y) + 1 open shelf (no part, just a cavity) --
+DRAWER_X = -750
+SHELF_X = 0
+_drawer1_cav = box(700, CAV_SY, 154, z0=398, at=(DRAWER_X, CAV_YC, 0))
+_drawer2_cav = box(700, CAV_SY, 154, z0=598, at=(DRAWER_X, CAV_YC, 0))
+_shelf_cav   = box(700, CAV_SY, 300, z0=400, at=(SHELF_X, CAV_YC, 0))
+
+# -- integrated sink at the right end: cavity for the basin + hole in the top --
+SINK_X = 950
+_sink_cav = box(410, 360, 210, z0=655, at=(SINK_X, 0, 0))
+
+_counter_cuts = [_toe_notch, _drawer1_cav, _drawer2_cav, _shelf_cav, _sink_cav]
+
+# -- fluted front: 24 half-round ribs, 30mm pitch, overlapping the sage body --
+_ribs = [cyl(12, 780, segs=16, axis=z, z0=TOE_H, at=(-345 + i * 30, -FACE_Y, 0)) for i in range(24)]
+
+_counter_body = box(CW, CD, CH, z0=0)
+  | cut(_counter_cuts)
+  | add(_ribs)
+
+_counter_sage = M_paint_sage(_counter_body)
+
+# walnut top: 20mm FRONT (-Y) overhang only, 3mm top-rim bevel, unwrap UVs
+_top = box(CW, CD + 20, 40, z0=CH, at=(0, -10, 0))
+  | bevel(top_rim, 3)
+  | cut(box(404, 354, 75, z0=855, at=(SINK_X, 0, 0)))   # sink opening through the slab
+_top_walnut = M_walnut(_top) | unwrap()
+
+bar_counter = _counter_sage
+  | add(M_plastic_black(_toe_panel))
+  | add(_top_walnut)
+  | vcolor(color=(1,1,1), sun=(0.3,-0.5,0.8), ambient=0.45, ao=0.35, multiply=true)
+
+# === DRAWERS, SINK, FAUCET, RINSER (separate parts, placed with clearance) ==
+# PIVOT: drawer front face AXIS: Y MOTION: slide +Y 0-400
+_handle1 = M_steel_brushed(cyl(6, 150, segs=12, axis=x, at=(DRAWER_X, 330, 475)))
+bar_drawer_1 = M_oak(box(680, 295, 150, z0=400, at=(DRAWER_X, 177.5, 0))) | add(_handle1)
+
+# PIVOT: drawer front face AXIS: Y MOTION: slide +Y 0-400
+_handle2 = M_steel_brushed(cyl(6, 150, segs=12, axis=x, at=(DRAWER_X, 330, 675)))
+bar_drawer_2 = M_oak(box(680, 295, 150, z0=600, at=(DRAWER_X, 177.5, 0))) | add(_handle2)
+
+# PIVOT: basin centre AXIS: Z MOTION: lift (drop-in; remove for cleaning).
+# bar_sink: 400x350x200 basin, open top, drain hole -- sits in _sink_cav
+# (410x360x210) with 5mm clearance on every side. ponytail: shell bumped
+# 1.5mm -> 3mm, same THIN_WALL lint-threshold reason as the pendant dome.
+bar_sink = M_steel_brushed(
+  box(400, 350, 200, z0=660, at=(SINK_X, 0, 0))
+    | shell(3, open_top=true)
+    | cut(cyl(15, 20, segs=24, z0=650, at=(SINK_X, 0, 0)))
+)
+
+# bar_faucet: chrome gooseneck, standing 1mm clear ABOVE the countertop (z=900)
+bar_faucet = M_chrome(
+  tube(bezier([(SINK_X, 60, 901), (SINK_X, 60, 1060), (SINK_X, -40, 1080), (SINK_X, 0, 955)], segs=24), r=8)
+)
+# PIVOT: base (SINK_X, 60, 901) AXIS: Y MOTION: rotate 0-60deg
+# PIVOT: lever pivot at SINK_X+27 AXIS: Y MOTION: rotate 0-45 (open/close with the faucet).
+bar_faucet_lever = M_steel_brushed(box(55, 14, 10, z0=901, at=(SINK_X + 55, 60, 0)))
+
+# PIVOT: base centre AXIS: Z MOTION: lift (drop-in; remove to clean).
+# bar_drip_rinser: Ø120 steel_polished cup, 6 radial nozzle bumps, 1mm clear above top
+RINSER_X = 820
+RINSER_Y = -140
+_rinser_cup = cyl(60, 30, segs=32, z0=901, at=(RINSER_X, RINSER_Y, 0))
+  | cut(cyl(57, 34, segs=32, z0=902, at=(RINSER_X, RINSER_Y, 0)))
+_nozzles = [sphere(7, segs=12, rings=8, z0=915, at=(RINSER_X + 58 * cos(pi * k * 60 / 180), RINSER_Y + 58 * sin(pi * k * 60 / 180), 0)) for k in range(6)]
+bar_drip_rinser = M_steel_polished(_rinser_cup | add(_nozzles))
+
+# === BAR_BACKSHELF (X offset = 2250 mm) === --------------------------
+# 2000 W x 300 D x 1200 H (full unit height, origin at its own base z=0).
+BK_OFF = 2250
+_sh1 = box(2000, 300, 20, z0=20, at=(BK_OFF, 0, 0))
+_sh2 = box(2000, 300, 20, z0=590, at=(BK_OFF, 0, 0))
+_sh3 = box(2000, 300, 20, z0=1160, at=(BK_OFF, 0, 0))
+_bk_shelves = M_oak(_sh1 | add(_sh2) | add(_sh3))
+
+_bk_l = box(40, 300, 1200, z0=0, at=(BK_OFF - 980, 0, 0))
+_bk_r = box(40, 300, 1200, z0=0, at=(BK_OFF + 980, 0, 0))
+_bk_brackets = M_steel_brushed(_bk_l | add(_bk_r))
+
+# PIVOT: none (static).
+bar_backshelf = _bk_shelves | add(_bk_brackets)
+  | vcolor(color=(1,1,1), sun=(0.3,-0.5,0.8), ambient=0.45, ao=0.35, multiply=true)
+
+# === BAR_STOOL (X offset = 3480 mm) === -------------------------------
+# 750 H, oak seat Ø360x35, 4 legs splayed 8 deg, torus foot ring.
+ST_OFF = 3480
+ST_TOP_R = 60
+ST_TOP_Z = 718
+ST_SPLAY = 8
+ST_BOT_R = ST_TOP_R + ST_TOP_Z * tan(pi * ST_SPLAY / 180)
+ST_RING_Z = 120
+ST_RING_T = (ST_TOP_Z - ST_RING_Z) / ST_TOP_Z
+ST_RING_R = ST_TOP_R + ST_RING_T * (ST_BOT_R - ST_TOP_R)
+
+_seat = cyl(180, 35, segs=48, z0=715, at=(ST_OFF, 0, 0))
+_legs = [tube([
+    (ST_OFF + ST_TOP_R * cos(pi * (45 + 90 * k) / 180), ST_TOP_R * sin(pi * (45 + 90 * k) / 180), ST_TOP_Z),
+    (ST_OFF + ST_BOT_R * cos(pi * (45 + 90 * k) / 180), ST_BOT_R * sin(pi * (45 + 90 * k) / 180), 0)
+  ], r=12) for k in range(4)]
+_ring = torus(ST_RING_R, 15, segs=32, rings=16, z0=ST_RING_Z - 15, at=(ST_OFF, 0, 0))
+
+# PIVOT: none (static; slide on the floor to move).
+bar_stool = M_oak(_seat) | add(M_steel_brushed(_legs | add(_ring)))
+  | vcolor(color=(1,1,1), sun=(0.3,-0.5,0.8), ambient=0.45, ao=0.35, multiply=true)
+
+# === BAR_KNOCKBOX (X offset = 3800 mm) === ----------------------------
+# 180x120x~110, plastic_black body, rubber bar Ø25 across the top (the
+# bar's bbox-top is flush with the body's: 97.5 (centre) + 12.5 (r) = 110.
+KB_OFF = 3800
+_kb_body = box(180, 120, 98, z0=0, at=(KB_OFF, 0, 0))
+_kb_bar = M_rubber(cyl(12.5, 200, segs=24, axis=x, at=(KB_OFF, 0, 97.5)))
+# PIVOT: none (picked up whole to empty).
+bar_knockbox = M_plastic_black(_kb_body) | add(_kb_bar)
+
+# === BAR_TAMP_MAT (X offset = 4040 mm) === -----------------------------
+# 200x150x12 total: 10mm base + 2mm raised corner lip; 60 Ø round recess.
+TM_OFF = 4040
+_tm_base = box(200, 150, 10, z0=0, at=(TM_OFF, 0, 0))
+_tm_lip = box(40, 40, 2, z0=10, at=(TM_OFF - 70, -45, 0))
+# PIVOT: none (static).
+bar_tamp_mat = M_silicone_grey(_tm_base | add(_tm_lip))
+  | cut(cyl(30, 14, segs=32, z0=-2, at=(TM_OFF + 55, 25, 0)))
+
+# === BAR_MENU_BOARD (X offset = 4640 mm) === ---------------------------
+# 900x600x25, walnut frame + chalkboard face (allowed palette override).
+MB_OFF = 4640
+_mb_frame = M_walnut(box(900, 600, 25, z0=0, at=(MB_OFF, 0, 0)))
+_mb_face = box(840, 540, 10, z0=5, at=(MB_OFF, 0, 0))
+  | mat("plastic_black", color=(0.06,0.06,0.07), roughness=0.95)   # spec 5: chalkboard face = plastic_black, roughness 0.95
+# PIVOT: none (static).
+bar_menu_board = _mb_frame | add(_mb_face)
+
+# === BAR_PENDANT_LAMP (X offset = 5290 mm) === -------------------------
+# Origin at the TOP of the cable (exception to the bottom-centre rule):
+# z=0 is the ceiling fixing point, everything hangs below (z<0).
+# Cable Ø2 x 800 (z0..-800). Dome: true hollow revolved hemisphere,
+# Ø300, open bottom. ponytail: wall bumped 1mm -> 3mm -- a literal 1mm
+# shell on a 300mm-wide revolve reads as THIN_WALL under this engine's
+# lint heuristic (wall_proxy scales with part size, not absolute mm);
+# 3mm is the thinnest value that clears it empirically. Bulb Ø60, separate.
+PL_OFF = 5290
+_cable = M_chrome(cyl(1, 800, segs=12, axis=z, z0=-800, at=(PL_OFF, 0, 0)))
+# profile (r,z) in ABSOLUTE world Z (revolve keeps authored z verbatim when
+# z0/at.z are both omitted -- no implicit bbox-bottom shift). Apex z=-799
+# (1mm into the cable's bottom tip at z=-800), rim z=-949, 3mm wall.
+_dome_profile = [(0.0,-799.0),(38.82,-804.11),(75.0,-819.1),(106.07,-842.93),(129.9,-874.0),(144.89,-910.18),(150.0,-949.0),
+                 (142.0,-949.0),(136.99,-910.95),(122.31,-875.5),(98.94,-845.06),(68.5,-821.69),(31.05,-807.01),(0.0,-807.0)]
+_dome = M_copper(revolve(_dome_profile, segs=32) | move(PL_OFF, 0, 0))
+bar_pendant_lamp = _cable | add(_dome)
+# PIVOT: socket at (PL_OFF, 0, -949) AXIS: Z MOTION: rotate/unscrew (replace the bulb).
+bar_pendant_lamp_bulb = M_lamp_glow(sphere(30, segs=16, rings=12, z0=-960, at=(PL_OFF, 0, 0)))
+
+# === BAR_FLOOR_TILE (X offset = 5990 mm) === ---------------------------
+# 1000x1000x10, 4x4 grout grooves 3mm wide, cut 2mm DEEP from the TOP face.
+FT_OFF = 5990
+_ft_base = box(1000, 1000, 10, z0=0, at=(FT_OFF, 0, 0))
+_grooves_v = [box(3, 1004, 4, z0=8, at=(FT_OFF - 500 + i * 250, 0, 0)) for i in range(5)]
+_grooves_h = [box(1004, 3, 4, z0=8, at=(FT_OFF, -500 + i * 250, 0)) for i in range(5)]
+# PIVOT: none (static; tile instanced across the floor).
+bar_floor_tile = M_tile_terracotta(_ft_base | cut(_grooves_v) | cut(_grooves_h))

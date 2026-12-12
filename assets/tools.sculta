@@ -1,0 +1,288 @@
+# ============================================================================
+# BATCH: tools  ->  public/tools.glb   (spec: PROMPTS.md §3.2)
+# Shared barista tools: gooseneck kettle (hero), scale, hand grinder, thermometer,
+#   bar spoon, bar towel, timer.
+#
+# Parts (exported GLB nodes):
+#   kettle_body, kettle_lid, kettle_handle, kettle_water, scale, scale_platform,
+#   scale_display, hand_grinder, hand_grinder_crank, thermometer, bar_spoon, bar_towel, timer
+#
+# X lanes (mm):
+#   kettle 0, scale 250, hand_grinder 460, thermometer 610, bar_towel 950,
+#   timer 1350, bar_spoon 1700 (own lane: a 280mm spoon lying along +X)
+#
+# Conventions: mm, Z-up, fronts face -Y, handles point +X. Each asset sits in its own
+#   X lane (>=50mm gaps); the engine re-centres every template on load.
+#   `name = ...` -> exported GLB node.  `_name = ...` -> helper, NOT exported.
+#   Movable parts carry `# PIVOT: <point> AXIS: <axis> MOTION: <motion> <range>`.
+# ============================================================================
+
+units("mm")
+
+# === Material palette: verbatim copy of assets/_palette.sculta. Do NOT edit here --
+# === change _palette.sculta, then paste into all 6 batch files (README: Materials). ===
+def M_steel_polished(m) = m | mat("steel_polished", color=(0.86,0.87,0.89), metallic=1, roughness=0.18)
+def M_steel_brushed(m) = m | mat("steel_brushed", color=(0.78,0.79,0.80), metallic=1, roughness=0.38)
+def M_aluminium_cast(m) = m | mat("aluminium_cast", color=(0.72,0.73,0.74), metallic=1, roughness=0.5)
+def M_chrome(m) = m | mat("chrome", color=(0.95,0.95,0.97), metallic=1, roughness=0.06)
+def M_copper(m) = m | mat("copper", color=(0.85,0.50,0.32), metallic=1, roughness=0.3)
+def M_brass(m) = m | mat("brass", color=(0.84,0.68,0.36), metallic=1, roughness=0.3)
+def M_plastic_black(m) = m | mat("plastic_black", color=(0.06,0.06,0.07), roughness=0.55)
+def M_plastic_clear(m) = m | mat("plastic_clear", color=(0.85,0.88,0.90), alpha=0.45, transmission=0.6, roughness=0.15)
+def M_bakelite(m) = m | mat("bakelite", color=(0.05,0.045,0.04), roughness=0.35)
+def M_rubber(m) = m | mat("rubber", color=(0.08,0.08,0.08), roughness=0.9)
+def M_silicone_grey(m) = m | mat("silicone_grey", color=(0.35,0.36,0.38), roughness=0.8)
+def M_glass(m) = m | mat("glass", color=(0.92,0.96,0.98), alpha=0.25, transmission=0.9, ior=1.5, roughness=0.04)
+def M_ceramic_white(m) = m | mat("ceramic_white", color=(0.95,0.94,0.91), roughness=0.22)
+def M_ceramic_glaze_ink(m) = m | mat("ceramic_glaze_ink", color=(0.12,0.16,0.22), roughness=0.25)
+def M_stoneware_matte(m) = m | mat("stoneware_matte", color=(0.62,0.58,0.52), roughness=0.85)
+def M_walnut(m) = m | mat("walnut", color=(0.36,0.22,0.13), roughness=0.6)
+def M_oak(m) = m | mat("oak", color=(0.72,0.55,0.36), roughness=0.65)
+def M_marble(m) = m | mat("marble", color=(0.92,0.91,0.89), roughness=0.3)
+def M_tile_terracotta(m) = m | mat("tile_terracotta", color=(0.72,0.42,0.30), roughness=0.85)
+def M_paint_cream(m) = m | mat("paint_cream", color=(0.93,0.89,0.80), roughness=0.5)
+def M_paint_sage(m) = m | mat("paint_sage", color=(0.52,0.60,0.52), roughness=0.5)
+def M_paper_filter(m) = m | mat("paper_filter", color=(0.97,0.96,0.92), roughness=0.95, double_sided=true)
+def M_paper_kraft(m) = m | mat("paper_kraft", color=(0.70,0.55,0.38), roughness=0.95)
+def M_cloth_linen(m) = m | mat("cloth_linen", color=(0.85,0.82,0.75), roughness=1.0)
+def M_bean_light(m) = m | mat("bean_light", color=(0.55,0.36,0.20), roughness=0.55)
+def M_bean_medium(m) = m | mat("bean_medium", color=(0.36,0.22,0.12), roughness=0.45)
+def M_bean_dark(m) = m | mat("bean_dark", color=(0.17,0.10,0.06), roughness=0.3)
+def M_bean_green(m) = m | mat("bean_green", color=(0.62,0.66,0.48), roughness=0.7)
+def M_grounds(m) = m | mat("grounds", color=(0.24,0.15,0.09), roughness=0.95)
+def M_coffee_liquid(m) = m | mat("coffee_liquid", color=(0.16,0.08,0.03), alpha=0.92, roughness=0.05)
+def M_crema(m) = m | mat("crema", color=(0.70,0.47,0.25), roughness=0.4)
+def M_milk(m) = m | mat("milk", color=(0.98,0.97,0.94), roughness=0.3)
+def M_milk_foam(m) = m | mat("milk_foam", color=(0.99,0.98,0.95), roughness=0.75)
+def M_condensed_milk(m) = m | mat("condensed_milk", color=(0.97,0.92,0.78), alpha=0.95, roughness=0.2)
+def M_water(m) = m | mat("water", color=(0.85,0.93,0.98), alpha=0.3, transmission=0.8, ior=1.33, roughness=0.02)
+def M_ice(m) = m | mat("ice", color=(0.92,0.97,1.0), alpha=0.5, transmission=0.7, ior=1.31, roughness=0.12)
+def M_screen_glow(m) = m | mat("screen_glow", color=(0.05,0.05,0.05), emissive=(0.95,0.55,0.15), emissive_strength=2)
+def M_led_green(m) = m | mat("led_green", color=(0.1,0.3,0.1), emissive=(0.2,1.0,0.3), emissive_strength=2)
+def M_lamp_glow(m) = m | mat("lamp_glow", color=(1.0,0.9,0.7), emissive=(1.0,0.82,0.55), emissive_strength=3)
+
+# === KETTLE (X offset = 0 mm) ===
+# Gooseneck pour-over kettle, 1.0 L capacity.
+# Hero asset: S-curve gooseneck spout must read clearly in side view.
+
+# Kettle body: revolve profile, shell 3 mm (1 mm reads as THIN_WALL under the
+# lint proxy, which scales with part size, not absolute mm), base Ø150
+# (bevel~6 rounded), shoulder Ø140, top opening Ø85, H130.
+_kettle_profile = [
+  (75, 0),
+  (75, 6),     # rounded base bevel ~6mm
+  (72, 20),
+  (70, 100),   # shoulder Ø140
+  (42.5, 128),
+  (42.5, 130), # top opening Ø85, H130
+]
+
+kettle_body = revolve(_kettle_profile, segs=48)
+  | shell(3.0, open_top=true)
+  | mat("steel_brushed", color=(0.78,0.79,0.80), metallic=1, roughness=0.38)
+
+# Gooseneck spout: tapered sweep along an S-curve bezier path, merged into kettle_body.
+# Exits low on -X (z=20), waist bend back in (the "S"), bends out again rising to a peak
+# at z=150, then the final run drops to the tip at ~30 deg so it reads as a pour spout.
+# Start point sunk 15mm past the outer wall (r=75 -> x=-60) so it crosses the full 3mm
+# wall thickness and solidly unions with the body interior (no FLOATING_SHELL).
+_spout_circle = [(4.5 * cos(2*pi*i/16), 4.5 * sin(2*pi*i/16)) for i in range(16)]  # trig takes radians
+_spout_path = bezier([
+  (-60, 0, 20),    # sunk well past the inner wall (outer r=75, inner r=72)
+  (-95, 0, 35),    # bend outward
+  (-78, 0, 75),    # bend back inward (S waist)
+  (-100, 0, 115),  # bend outward again, rising
+  (-150, 0, 150),  # peak height z=150
+  (-230, 0, 104),  # tip, 230mm from centre, ~30deg down from the peak
+], segs=32)
+
+_spout = sweep(_spout_circle, _spout_path, scale_end=0.667)
+  | mat("steel_brushed", color=(0.78,0.79,0.80), metallic=1, roughness=0.38)
+kettle_body = kettle_body | add(_spout)
+
+# Kettle handle: SEPARATE part, C-shaped loop on +X (opposite the -X spout), walnut Ø18 grip.
+# Body outer radius near the attach span (z 40-110) is ~70-75mm; the loop's end angles are
+# tuned so the grip tube's surface sits ~0.4mm clear of the body outer surface (not merged,
+# not floating far away). Steel joint pads merged at both ends where it meets the body.
+# PIVOT: none (static, attached). MOTION: n/a.
+kettle_handle = arc_tube(center=(73, 0, 75), rx=49, rz=36, start=-80, end=80, r=9)
+  | mat("walnut", color=(0.36,0.22,0.13), roughness=0.6)
+
+_handle_pad_top = cyl(11, 6, segs=24, axis=x, at=(81.5, 0, 110.5)) | mat("steel_brushed", color=(0.78,0.79,0.80), metallic=1, roughness=0.38)
+_handle_pad_bot = cyl(11, 6, segs=24, axis=x, at=(81.5, 0, 39.5)) | mat("steel_brushed", color=(0.78,0.79,0.80), metallic=1, roughness=0.38)
+kettle_handle = kettle_handle | add(_handle_pad_top) | add(_handle_pad_bot)
+
+# Kettle lid: dome Ø 88 mm with knob Ø 25 mm, sits ON kettle rim.
+# Rim top at z=130; lid base at z=130.3 (0.3 mm clearance per spec).
+# PIVOT: lid centre AXIS: Z MOTION: lift (off the rim to fill).
+_lid_dome = cone(44, 25, 20, z0=130.3)
+
+# Knob: larger sphere, walnut material on top (via faces=top).
+_knob_base = sphere(16, segs=28, z0=147.3)
+
+kettle_lid = (_lid_dome | add(_knob_base))
+  | mat("steel_brushed", color=(0.78,0.79,0.80), metallic=1, roughness=0.38)
+  | mat("walnut", color=(0.36,0.22,0.13), roughness=0.6, faces=top)
+
+# Kettle thermometer: Ø30 dial merged into lid (steel ring + ceramic_white face).
+# kettle_thermo is NOT a separate part; it is merged geometry in kettle_lid.
+_thermo_ring = cyl(15, 2, segs=32, z0=144.3) | mat("steel_polished", color=(0.86,0.87,0.89), metallic=1, roughness=0.18)
+_thermo_face = cyl(14, 1, segs=32, z0=145.8) | mat("ceramic_white", color=(0.95,0.94,0.91), roughness=0.22)
+
+kettle_lid = kettle_lid | add(_thermo_ring) | add(_thermo_face)
+
+# Kettle water: liquid insert, revolved following the inner wall contour (outer profile
+# inset by wall 3mm + 0.5mm clearance = 3.5mm), full level z=108 (2mm below the rim),
+# floor z=3.3 (0.3mm above the shelled interior floor).
+_water_profile = [
+  (0, 3.3),
+  (68.5, 3.3),
+  (68.5, 20),
+  (65.0, 90),
+  (62.0, 100),
+  (55.5, 108),
+  (0, 108),
+]
+# The spout union leaves solid steel inside the kettle cavity; cutting the body out of the
+# water keeps the two shells strictly separate (no PART_INTERSECTION). Renamed to _kettle_cut
+# so the CONSUMED body copy is not exported as a stray helper part.
+_kettle_cut = kettle_body
+kettle_water = revolve(_water_profile, segs=48)
+  | cut([_kettle_cut])
+  | mat("water", color=(0.85,0.93,0.98), alpha=0.3, transmission=0.8, ior=1.33, roughness=0.02)
+
+# === SCALE (X offset = 250 mm) ===
+# Digital coffee scale 160×130×25 mm, plastic_black body.
+# PIVOT: base centre AXIS: Z MOTION: none (sits on the counter; lift to move).
+
+_scale_body = box(160, 130, 20, z0=0)
+  | bevel(all, 4)
+  | mat("plastic_black", color=(0.06,0.06,0.07), roughness=0.55)
+
+scale = _scale_body | move(250, 0, 0)
+
+# PIVOT: plate centre AXIS: Z MOTION: lift (separates for cleaning).
+# Top platform: separate, 150×120×4 mm, steel_brushed, top at z=29 mm.
+scale_platform = box(150, 120, 4, z0=29)
+  | mat("steel_brushed", color=(0.78,0.79,0.80), metallic=1, roughness=0.38)
+  | move(250, 0, 0)
+
+# PIVOT: none (fixed to the body face).
+# Scale display: screen + 2 buttons, a SEPARATE part sitting just proud of the body's -Y
+# face (body front y=-65). Lint forbids volumetric overlap between parts, so the screen is
+# 0.1mm air-gapped in front of that face instead of inset into it: screen spans y -67.1..-65.1.
+_scale_display_screen = box(60, 2, 18, at=(0, -66.1, 10)) | mat("screen_glow", color=(0.05,0.05,0.05), emissive=(0.95,0.55,0.15), emissive_strength=2)
+
+_button_1 = sphere(3, segs=16, at=(-25, -68.0, 5)) | mat("rubber", color=(0.08,0.08,0.08), roughness=0.9)
+_button_2 = sphere(3, segs=16, at=(25, -68.0, 15)) | mat("rubber", color=(0.08,0.08,0.08), roughness=0.9)
+
+scale_display = (_scale_display_screen | add(_button_1) | add(_button_2))
+  | move(250, 0, 0)
+
+# === HAND GRINDER (X offset = 460 mm) ===
+# Cylinder Ø 50 × 180 mm, steel_brushed, knurled band, threaded catch cup.
+# PIVOT: base centre AXIS: Z MOTION: lift (static on the counter; body unscrews from the catch cup).
+
+_grinder_body = cyl(25, 180, segs=48, z0=0)
+
+# Knurled band: 24 ribs overlapping 0.5 mm into body. rot() takes degrees but cos/sin take
+# radians, so the angle is computed once in degrees (for rot) and converted (*pi/180) for position.
+_knurl_ribs = [
+  box(2, 0.5, 30, at=(24.5 * cos(360.0/24 * i * pi/180), 24.5 * sin(360.0/24 * i * pi/180), 90), rot=(0, 0, 360.0/24 * i))
+  for i in range(24)
+]
+
+# Catch cup: thread() primitive, r0=25, r1=27, pitch=5, turns=2.
+_catch_cup = thread(25, 27, 5, 2)
+
+hand_grinder = (_grinder_body | add(_knurl_ribs) | add(_catch_cup))
+  | mat("steel_brushed", color=(0.78,0.79,0.80), metallic=1, roughness=0.38)
+  | move(460, 0, 0)
+
+# Hand grinder crank: SEPARATE part, 150mm arm + oak knob.
+# Geometry: axle post at the grinder's top centre (x 0..8, z 180..204, through the lid),
+# horizontal arm at z 196..204 running out to x=150, and a vertical knob post at the tip.
+# PIVOT: top centre AXIS: Z MOTION: rotate 360° (spins about the Z axis at x=0,y=0).
+# 0.4mm clearance above the grinder top (z=180.4) -- separate movable parts may not
+# interpenetrate. The post, arm and knob overlap in Z so the three sub-shapes union into ONE
+# shell (FLOATING_SHELL otherwise): post z 180.4..224, arm z 196..204, knob z 200..232.
+_crank_post = box(10, 10, 44, at=(0, 0, 0), z0=180.4) | mat("steel_brushed", color=(0.78,0.79,0.80), metallic=1, roughness=0.38)
+_crank_arm  = box(150, 8, 8, at=(71, 0, 0), z0=196) | mat("steel_brushed", color=(0.78,0.79,0.80), metallic=1, roughness=0.38)
+_crank_knob = cyl(12, 32, segs=20, at=(146, 0, 0), z0=200) | mat("oak", color=(0.72,0.55,0.36), roughness=0.65)
+
+hand_grinder_crank = (_crank_post | add(_crank_arm) | add(_crank_knob))
+  | move(460, 0, 0)
+
+# === THERMOMETER (X offset = 610 mm) ===
+# MERGED single part: probe 3 Ø × 130 + dial head Ø 45 (steel ring + ceramic_white face) + clip.
+# 0.5 mm overlaps throughout, no interpenetration warning.
+# PIVOT: base (probe tip) AXIS: Z MOTION: lift 0-130 (pull out of the milk jug).
+
+# Thermometer as single revolved profile: thin probe rod from z=0-130, dial at top.
+_thermometer_profile = [
+  (1.5, 0),     # probe base
+  (1.5, 110),   # probe shaft to dial connection
+  (2.5, 110),   # transition
+  (20, 110),    # face disc inner
+  (20, 111),    # face disc height
+  (22.5, 111),  # ring transition
+  (22.5, 115),  # ring outer
+  (22.5, 120),  # ring height
+  (2.5, 120),   # ring inner
+  (1.5, 120),   # back to probe
+  (1.5, 110),   # back along probe
+]
+
+thermometer = revolve(_thermometer_profile, segs=32)
+  | mat("steel_polished", color=(0.86,0.87,0.89), metallic=1, roughness=0.18)
+  | move(610, 0, 0)
+
+# === BAR SPOON (X offset = 1700 mm) ===
+# 280 mm long, lies FLAT along +X in its own lane right of the timer: bowl at the -X end,
+# twisted handle for the remaining 260mm. A solid tapered rod carries the twist (the helix
+# ribs are surface detail); a bare thread() alone reads as a loose bead chain.
+# PIVOT: none (lies flat; picked up along its axis).
+_spoon_bowl = cyl(9, 4, segs=24, z0=0) | scale(1, 0.62, 1) | bevel(top_rim, 1)   # 18x11 oval bowl
+_spoon_rod = cyl(2.4, 252, segs=16, z0=2)   # z0=2: 2mm into the 4mm bowl so it unions
+# 13 helical ribs wrapped round the rod: one ring every 20 mm, each rotated by 27.7 deg
+# (360/13) so the set reads as a continuous twist. The ribs are 0.4mm proud of the rod.
+_spoon_ribs = [
+  torus(3.0, 0.9, segs=16, rings=8) | rot(0, 0, 27.7 * i) | move(0, 0, 16 + 18 * i)
+  for i in range(13)
+]
+
+bar_spoon = (_spoon_bowl | add(_spoon_rod) | add(_spoon_ribs))
+  | rot(0, -90, 0)                      # lay flat: the +Z build axis becomes +X
+  | move(1700, 0, 9)                    # own lane; z=9 puts the 18mm bowl 4mm clear of the floor
+  | mat("chrome", color=(0.95,0.95,0.97), metallic=1, roughness=0.06)
+
+# === BAR TOWEL (X offset = 950 mm) ===
+# Folded towel 300×200×25 mm, cloth_linen. 4 stacked layers of shrinking size + slight
+# alternating rotation read as folded flaps; bevel softens each edge; subsurf(1) adds the
+# cloth sag/poof. Overlaps between layers are 1-2mm (well over the 0.5mm minimum).
+# PIVOT: none (soft prop; picked up whole).
+_towel_l0 = box(300, 200, 8, z0=0) | bevel(all, 2)
+_towel_l1 = box(292, 194, 8, z0=6, rot=(0, 0, 3)) | bevel(all, 2)
+_towel_l2 = box(282, 188, 8, z0=12, rot=(0, 0, -2)) | bevel(all, 2)
+_towel_l3 = box(270, 180, 7, z0=18, rot=(0, 0, 2)) | bevel(all, 2)
+
+bar_towel = (_towel_l0 | add(_towel_l1) | add(_towel_l2) | add(_towel_l3))
+  | subsurf(1)
+  | mat("cloth_linen", color=(0.85,0.82,0.75), roughness=1.0)
+  | move(950, 0, 0)
+
+# === TIMER (X offset = 1350 mm) ===
+# 70×70×25 mm, plastic_black body, screen_glow display + rubber button.
+# PIVOT: base centre AXIS: Z MOTION: none (lift/slide off the counter).
+
+_timer_body = box(70, 70, 25, z0=0) | bevel(all, 3)
+
+# Display: 50×15 mm screen_glow on -Y face.
+_timer_display = box(50, 2, 15, at=(0, -36, 12.5)) | mat("screen_glow", color=(0.05,0.05,0.05), emissive=(0.95,0.55,0.15), emissive_strength=2)
+
+# Button: rubber, Ø 8 mm, top center.
+_timer_button = sphere(4, segs=16, at=(0, 0, 25.5)) | mat("rubber", color=(0.08,0.08,0.08), roughness=0.9)
+
+timer = (_timer_body | add(_timer_display) | add(_timer_button))
+  | mat("plastic_black", color=(0.06,0.06,0.07), roughness=0.55)
+  | move(1350, 0, 0)

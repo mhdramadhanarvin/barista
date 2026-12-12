@@ -1,0 +1,421 @@
+# ============================================================================
+# BATCH: manual  ->  public/manual.glb   (spec: PROMPTS.md §3.3)
+# Manual brew methods: Hario V60, Vietnamese phin, French press, AeroPress, moka pot.
+#
+# Parts (exported GLB nodes):
+#   v60_*, phin_*, fp_*, aero_*, moka_* (35 parts -- full table in README)
+#
+# X lanes (mm):
+#   V60 0, phin 300 (phin_cup 480), French press 600, AeroPress 1000, moka 2300
+#
+# Conventions: mm, Z-up, fronts face -Y, handles point +X. Each asset sits in its own
+#   X lane (>=50mm gaps); the engine re-centres every template on load.
+#   `name = ...` -> exported GLB node.  `_name = ...` -> helper, NOT exported.
+#   Movable parts carry `# PIVOT: <point> AXIS: <axis> MOTION: <motion> <range>`.
+#
+# Notes:
+#   - box/cyl/cone/sphere/torus are CENTRED on z=0 by default; z0=Z anchors the BOTTOM at Z.
+#     move(x,y,z) shifts by a delta. Here z0= sets height, move() only the X lane.
+#   - shell(t, open_top=true) keeps a solid floor: fine for vessels, wrong for short rings.
+#     Use pipe(ro, ri, h) for a true open ring/band.
+#   - The moka pot is modelled EXPLODED vertically (see its section).
+# ============================================================================
+
+units("mm")
+
+# === Material palette: verbatim copy of assets/_palette.sculta. Do NOT edit here --
+# === change _palette.sculta, then paste into all 6 batch files (README: Materials). ===
+def M_steel_polished(m) = m | mat("steel_polished", color=(0.86,0.87,0.89), metallic=1, roughness=0.18)
+def M_steel_brushed(m) = m | mat("steel_brushed", color=(0.78,0.79,0.80), metallic=1, roughness=0.38)
+def M_aluminium_cast(m) = m | mat("aluminium_cast", color=(0.72,0.73,0.74), metallic=1, roughness=0.5)
+def M_chrome(m) = m | mat("chrome", color=(0.95,0.95,0.97), metallic=1, roughness=0.06)
+def M_copper(m) = m | mat("copper", color=(0.85,0.50,0.32), metallic=1, roughness=0.3)
+def M_brass(m) = m | mat("brass", color=(0.84,0.68,0.36), metallic=1, roughness=0.3)
+def M_plastic_black(m) = m | mat("plastic_black", color=(0.06,0.06,0.07), roughness=0.55)
+def M_plastic_clear(m) = m | mat("plastic_clear", color=(0.85,0.88,0.90), alpha=0.45, transmission=0.6, roughness=0.15)
+def M_bakelite(m) = m | mat("bakelite", color=(0.05,0.045,0.04), roughness=0.35)
+def M_rubber(m) = m | mat("rubber", color=(0.08,0.08,0.08), roughness=0.9)
+def M_silicone_grey(m) = m | mat("silicone_grey", color=(0.35,0.36,0.38), roughness=0.8)
+def M_glass(m) = m | mat("glass", color=(0.92,0.96,0.98), alpha=0.25, transmission=0.9, ior=1.5, roughness=0.04)
+def M_ceramic_white(m) = m | mat("ceramic_white", color=(0.95,0.94,0.91), roughness=0.22)
+def M_ceramic_glaze_ink(m) = m | mat("ceramic_glaze_ink", color=(0.12,0.16,0.22), roughness=0.25)
+def M_stoneware_matte(m) = m | mat("stoneware_matte", color=(0.62,0.58,0.52), roughness=0.85)
+def M_walnut(m) = m | mat("walnut", color=(0.36,0.22,0.13), roughness=0.6)
+def M_oak(m) = m | mat("oak", color=(0.72,0.55,0.36), roughness=0.65)
+def M_marble(m) = m | mat("marble", color=(0.92,0.91,0.89), roughness=0.3)
+def M_tile_terracotta(m) = m | mat("tile_terracotta", color=(0.72,0.42,0.30), roughness=0.85)
+def M_paint_cream(m) = m | mat("paint_cream", color=(0.93,0.89,0.80), roughness=0.5)
+def M_paint_sage(m) = m | mat("paint_sage", color=(0.52,0.60,0.52), roughness=0.5)
+def M_paper_filter(m) = m | mat("paper_filter", color=(0.97,0.96,0.92), roughness=0.95, double_sided=true)
+def M_paper_kraft(m) = m | mat("paper_kraft", color=(0.70,0.55,0.38), roughness=0.95)
+def M_cloth_linen(m) = m | mat("cloth_linen", color=(0.85,0.82,0.75), roughness=1.0)
+def M_bean_light(m) = m | mat("bean_light", color=(0.55,0.36,0.20), roughness=0.55)
+def M_bean_medium(m) = m | mat("bean_medium", color=(0.36,0.22,0.12), roughness=0.45)
+def M_bean_dark(m) = m | mat("bean_dark", color=(0.17,0.10,0.06), roughness=0.3)
+def M_bean_green(m) = m | mat("bean_green", color=(0.62,0.66,0.48), roughness=0.7)
+def M_grounds(m) = m | mat("grounds", color=(0.24,0.15,0.09), roughness=0.95)
+def M_coffee_liquid(m) = m | mat("coffee_liquid", color=(0.16,0.08,0.03), alpha=0.92, roughness=0.05)
+def M_crema(m) = m | mat("crema", color=(0.70,0.47,0.25), roughness=0.4)
+def M_milk(m) = m | mat("milk", color=(0.98,0.97,0.94), roughness=0.3)
+def M_milk_foam(m) = m | mat("milk_foam", color=(0.99,0.98,0.95), roughness=0.75)
+def M_condensed_milk(m) = m | mat("condensed_milk", color=(0.97,0.92,0.78), alpha=0.95, roughness=0.2)
+def M_water(m) = m | mat("water", color=(0.85,0.93,0.98), alpha=0.3, transmission=0.8, ior=1.33, roughness=0.02)
+def M_ice(m) = m | mat("ice", color=(0.92,0.97,1.0), alpha=0.5, transmission=0.7, ior=1.31, roughness=0.12)
+def M_screen_glow(m) = m | mat("screen_glow", color=(0.05,0.05,0.05), emissive=(0.95,0.55,0.15), emissive_strength=2)
+def M_led_green(m) = m | mat("led_green", color=(0.1,0.3,0.1), emissive=(0.2,1.0,0.3), emissive_strength=2)
+def M_lamp_glow(m) = m | mat("lamp_glow", color=(1.0,0.9,0.7), emissive=(1.0,0.82,0.55), emissive_strength=3)
+
+# === V60 DRIPPER (X offset = 0 mm) ===
+# v60_cone: ceramic 60deg cone, inner top r58 (Ø116), outer top r60 (Ø120), h=82, wall 4mm perpendicular.
+# outer_r(z) = 14 + 46*z/82 (bottom outlet r14 -> top rim r60). Single Ø20 outlet hole at bottom.
+def _v60_outer_r(z) = 14 + 46 * z / 82
+def _v60_inner_r(z) = _v60_outer_r(z) - 4.6   # measured: shell(4) offsets ~4.6mm radially on this slope (perpendicular wall)
+
+_v60_solid = cone(14, 60, 82, segs=48, z0=0)
+_v60_shell = _v60_solid | shell(4, open_top=true)
+_v60_outlet = cyl(10, 12, segs=32, z0=-1)
+_v60_cone_hollow = _v60_shell | cut(_v60_outlet)
+
+# 12 spiral ribs: thin tubes hugging the inner wall, z=6..67 (15mm below rim), twisting 20deg,
+# centered 0.8mm inside the inner surface so ~0.8-1.9mm of each tube embeds into the wall (real union).
+def _v60_rib_pt(base_ang, k) = (
+  (_v60_inner_r(6 + 61 * k / 5) - 0.8) * cos((base_ang + 20 * k / 5) * pi / 180),
+  (_v60_inner_r(6 + 61 * k / 5) - 0.8) * sin((base_ang + 20 * k / 5) * pi / 180),
+  6 + 61 * k / 5
+)
+def _v60_rib(base_ang) = tube([_v60_rib_pt(base_ang, k) for k in range(6)], r=1.1)
+_v60_ribs = [_v60_rib(i * 30) for i in range(12)]
+
+# Base flange: solid disc r57.5 (Ø115) x7mm thick, z=-6..1 (1mm overlap into cone's bottom annulus),
+# center hole r10 matches outlet. 3 slots cut underneath (feet drainage).
+_v60_flange_disc = cyl(57.5, 7, segs=48, z0=-6)
+_v60_flange_hole = cyl(10, 10, segs=32, z0=-7)
+_v60_flange_base = _v60_flange_disc | cut(_v60_flange_hole)
+_v60_slots = [box(14, 5, 3, z0=-6) | move(35, 0, 0) | rot(0, 0, i * 120) for i in range(3)]
+_v60_flange = _v60_flange_base | cut(_v60_slots)
+
+# Side handle +X: rounded loop, ~50mm long, endpoints embedded into the cone wall at z=35.
+_v60_handle = arc_tube(center=(_v60_outer_r(35) - 0.5, 0, 35), rx=22, rz=9, start=-90, end=90, r=2.5)
+
+# Dripper rests on top of the carafe's lid ring (z=133), so the whole cone group is lifted by 139mm
+# to avoid volumetrically overlapping the server body below (contact only, at the rim).
+_V60_STACK_Z = 139
+# PIVOT: none (static).
+v60_cone = M_ceramic_white(_v60_cone_hollow | add(_v60_ribs) | add(_v60_flange) | add(_v60_handle)) | move(0, 0, _V60_STACK_Z)
+
+# v60_filter: paper cone, wall 1.0mm, offset inside v60_cone's inner surface by enough to clear the
+# spiral ribs (which protrude ~1.9mm inward), same taper extended to 8mm above the rim (z=90).
+# Seam strip tube on the surface, angularly offset 15deg from the nearest rib to avoid a near-touch.
+def _v60_filter_outer_r(z) = _v60_inner_r(z) - 3.2
+_v60_filter_solid = cone(_v60_filter_outer_r(0), _v60_filter_outer_r(90), 90, segs=48, z0=0)
+_v60_filter_cone = _v60_filter_solid | shell(1.0, open_top=true)
+def _v60_seam_pt(k) = (
+  (_v60_filter_outer_r(3 + 84 * k / 5) - 0.3) * cos(15 * pi / 180),
+  (_v60_filter_outer_r(3 + 84 * k / 5) - 0.3) * sin(15 * pi / 180),
+  3 + 84 * k / 5
+)
+_v60_seam = tube([_v60_seam_pt(k) for k in range(6)], r=0.8)
+v60_filter = M_paper_filter(_v60_filter_cone | add(_v60_seam)) | move(0, 0, _V60_STACK_Z)
+# PIVOT: lift AXIS: Z MOTION: lift 0-82 mm
+
+# v60_grounds: bed inside filter, 25mm deep, resting a few mm above the tip, slight dome on top.
+def _v60_grounds_r(z) = _v60_filter_outer_r(z) - 1.0 - 0.9
+_v60_grounds_frustum = cone(_v60_grounds_r(8), _v60_grounds_r(33), 25, segs=48, z0=8)
+_v60_grounds_dome = sphere(_v60_grounds_r(33) * 0.9, segs=24) | scale(1, 1, 0.3) | move(0, 0, 32)
+v60_grounds = M_grounds(_v60_grounds_frustum | add(_v60_grounds_dome)) | move(0, 0, _V60_STACK_Z)
+
+# v60_server: glass carafe 600ml, Ø100 base, H130, spout notch -X, 2mm shell; plastic_black lid ring
+# + handle +X merged (materials applied to each sub-piece BEFORE union, so a later mat() call never
+# stomps earlier per-face materials -- wrapping an already-merged multi-material mesh in mat() again
+# overwrites every face to the new material, which is the opposite of what a multi-material part needs).
+_v60_server_profile = [(50, 0), (52, 20), (53, 60), (52, 100), (50, 125), (50, 130)]
+_v60_server_glass_raw = revolve(_v60_server_profile, segs=48) | shell(2, open_top=true)
+_v60_spout_cut = box(20, 15, 30, z0=118) | move(-60, 0, 0)
+_v60_server_glass = M_glass(_v60_server_glass_raw | cut(_v60_spout_cut))
+_v60_lid_ring = M_plastic_black(pipe(51, 48, 5, segs=32, z0=128))
+_v60_handle_server = M_plastic_black(arc_tube(center=(51.5, 0, 70), rx=20, rz=30, start=-90, end=90, r=4))
+# PIVOT: none (static).
+v60_server = _v60_server_glass | add(_v60_lid_ring) | add(_v60_handle_server)
+
+# v60_server_coffee: liquid insert, 1mm below rim. z0=3 clears the glass's own solid floor cap
+# (shell(..,open_top=true) leaves a ~2mm solid floor at the very bottom -- starting the liquid there
+# would overlap the vessel's own material, not just "touch" it).
+# PIVOT: none (fill level: scale Z from its base; modelled full).
+v60_server_coffee = M_coffee_liquid(cyl(47.5, 126, segs=48, z0=3))
+
+# ============================================================================
+# === VIETNAMESE PHIN FILTER (6 oz) — X offset = 300 mm =======================
+# Plate + chamber + press + lid + grounds + cup with two liquid layers.
+# Hero detail: the perforated chamber floor (45 holes in 4 rings).
+# ============================================================================
+PX = 300
+# phin_plate: Ø100 x 1.2 disc, centre hole Ø50, 4 grip notches on the rim
+_plate = cyl(50, 1.2, segs=48, z0=0)
+_plate_hole = cyl(25, 4, segs=32, z0=-1)
+_plate_notches = [box(6, 12, 2, at=(46*cos(i*90*pi/180), 46*sin(i*90*pi/180), 0.6), rot=(0,0,i*90)) for i in range(4)]
+# PIVOT: none (static).
+phin_plate = M_steel_polished(_plate | cut(_plate_hole) | cut(_plate_notches) | move(PX,0,0))
+
+# phin_chamber: Ø64 x 55, wall 2 (0.8 triggers THIN_WALL), perforated base 45 holes r=0.6
+_ch_outer = cyl(32, 55, segs=48, z0=6)      # sits in the plate hole, 2mm lip above plate
+_ch_bore = cyl(30, 55, segs=48, z0=6)
+_ch_plate_lip = cyl(32, 2, segs=48, z0=4)
+_holes_r1 = [cyl(0.6, 4, segs=8, at=(6*cos(i*60*pi/180), 6*sin(i*60*pi/180), 5.5), z0=4) for i in range(6)]
+_holes_r2 = [cyl(0.6, 4, segs=8, at=(12*cos(i*30*pi/180), 12*sin(i*30*pi/180), 5.5), z0=4) for i in range(12)]
+_holes_r3 = [cyl(0.6, 4, segs=8, at=(18*cos(i*25.7143*pi/180), 18*sin(i*25.7143*pi/180), 5.5), z0=4) for i in range(14)]
+_holes_r4 = [cyl(0.6, 4, segs=8, at=(24*cos(i*27.6923*pi/180), 24*sin(i*27.6923*pi/180), 5.5), z0=4) for i in range(13)]
+# (hole rings cut sequentially -- Sculta has no list concat)
+# PIVOT: chamber centre AXIS: Z MOTION: lift (off the plate to empty).
+phin_chamber = M_steel_polished(_ch_outer | cut(_ch_bore) | add(_ch_plate_lip) | cut(_holes_r1) | cut(_holes_r2) | cut(_holes_r3) | cut(_holes_r4) | move(PX,0,0))
+
+# phin_press: gravity disc Ø60 x 2, 30 perforations, centre post Ø8 x 25 + knob.
+# Sits 0.5mm above the grounds surface (chamber bore r=30, press r=30 -> 0mm radial gap,
+# so the vertical gap is what keeps it clear).
+_pr_disc = cyl(30, 2, segs=48, z0=44)
+_pr_post = cyl(4, 27, segs=16, z0=45)
+_pr_knob = sphere(6, segs=16, z0=70)
+_pr_h1 = [cyl(0.6, 4, segs=8, at=(8*cos(i*45*pi/180), 8*sin(i*45*pi/180), 44), z0=43) for i in range(8)]
+_pr_h2 = [cyl(0.6, 4, segs=8, at=(16*cos(i*30*pi/180), 16*sin(i*30*pi/180), 44), z0=43) for i in range(12)]
+_pr_h3 = [cyl(0.6, 4, segs=8, at=(24*cos(i*36*pi/180), 24*sin(i*36*pi/180), 44), z0=43) for i in range(10)]
+phin_press = M_steel_polished(_pr_disc | cut(_pr_h1) | cut(_pr_h2) | cut(_pr_h3) | add(_pr_post) | add(_pr_knob) | move(PX,0,0))
+# PIVOT: centre AXIS: Z MOTION: slide down 0-30 (gravity press)
+
+# phin_lid: Ø68 cap with knob. FLIPS upside-down to double as the drained-chamber stand --
+# the flat face is the stand rest, the recessed underside clears the press knob.
+_pl_cap = cyl(34, 4, segs=48, z0=82.5)
+_pl_knob = sphere(5, segs=16, z0=86.5)
+phin_lid = M_steel_polished(_pl_cap | add(_pl_knob) | move(PX,0,0))
+# PIVOT: lid centre AXIS: X MOTION: lift (flip to stand under the chamber)
+
+# phin_grounds: grounds disc inside the chamber, 20mm deep, 0.5mm inset.
+phin_grounds = M_grounds(cyl(29.5, 20, segs=48, z0=24) | move(PX,0,0))
+
+# phin_cup: short tapered glass 200ml, Ø75 top / Ø62 base x 90, wall 3 (2mm would read thin).
+# NOTE: the batch spec says "glass" for the cup but this file's existing convention is a single
+# shelled-out revolve for hollow vessels, so the inner profile is authored directly.
+CU_X = 480
+_cup_profile = [(0,0),(31,0),(31,3),(35,3),(37.5,90),(34.5,90),(32.5,6),(0,6)]
+# PIVOT: none (static).
+phin_cup = M_glass(revolve(_cup_profile, segs=48) | move(CU_X,0,0))
+
+# phin_cup_condensed: 15mm condensed milk layer at the bottom, 0.5mm inset from the
+# inner wall (inner profile runs r=32.5 at z=6 to r=34.5 at z=90, slope 0.0238 r/z).
+# PIVOT: none (fill level: scale Z from its base; modelled full).
+phin_cup_condensed = M_condensed_milk(revolve([(0,6.5),(32.0,6.5),(32.36,21),(0,21)], segs=48) | move(CU_X,0,0))
+
+# phin_cup_coffee: coffee layer above the milk, 0.5mm gap so the two liquids never interpenetrate.
+# PIVOT: none (fill level: scale Z from its base; modelled full).
+phin_cup_coffee = M_coffee_liquid(revolve([(0,21.8),(32.37,21.8),(33.33,62),(0,62)], segs=48) | move(CU_X,0,0))
+
+# ============================================================================
+# === FRENCH PRESS (8 cup / 1 L) — X offset = 600 mm =========================
+# Glass carafe + steel cage + dome lid + plunger with a grooved mesh plate.
+# The plunger rod is at its pressed position: its plate rests on the grounds bed and the rod
+# runs through a bore in the lid, so lid and plunger never overlap volumetrically.
+# ============================================================================
+FX = 600
+# fp_carafe: glass cylinder Ø100 x 170, wall 3 (2.5 stated; 3 keeps the lint proxy happy),
+# pour lip notch cut into the -X rim.
+_carafe_profile = [(0,0),(47,0),(50,3),(50,167),(47,167),(47,6),(0,6)]
+_carafe = revolve(_carafe_profile, segs=48)
+_lip = box(26, 22, 16, at=(-52,0,164))
+# PIVOT: none (static).
+fp_carafe = M_glass(_carafe | cut(_lip) | move(FX,0,0))
+
+# fp_frame: steel cage. Base ring + 4 feet, 2 vertical straps, top band, C handle on +X.
+# Every sub-shape overlaps its neighbour by >=1mm so the union is ONE shell, and the whole
+# cage sits radially OUTSIDE the carafe (straps at x=+/-54 with the glass at max r=50).
+_f_frame_base = pipe(60, 51, 10, segs=48, z0=-8)                       # z -8..2; inner r51 clears the r50 glass
+_f_feet = [cyl(7, 12, segs=16, at=(54*cos(i*90*pi/180), 54*sin(i*90*pi/180), 0), z0=-14) for i in range(4)]
+_f_strap_l = box(10, 6, 168, at=(-59, 0, 0), z0=0)                     # x -64..-54, clear of glass r50
+_f_strap_r = box(10, 6, 168, at=(59, 0, 0), z0=0)
+_f_top_band = pipe(62, 51, 10, segs=48, z0=158)                        # z 158..168; inner r51 clears the glass
+_f_handle = arc_tube(center=(64, 0, 86), rx=26, rz=44, start=-90, end=90, r=7)
+# PIVOT: none (static; handle frame around the carafe).
+fp_frame = M_steel_polished(_f_frame_base | add(_f_feet) | add(_f_strap_l) | add(_f_strap_r) | add(_f_top_band) | add(_f_handle) | move(FX,0,0))
+
+# fp_lid: steel dome lid Ø104 with a spout slot aligned to -X, and a centre bore straight
+# through the lid so the plunger rod passes through WITHOUT the two parts' volumes overlapping
+# (lint forbids interpenetration). Bore r5 around the r3 rod = 2mm clearance.
+# The dome is one closed revolve profile (shallow, sits entirely ABOVE the carafe rim at
+# z=167) rather than a scaled sphere -- a squashed sphere would bulge down into the carafe
+# and collide with the coffee surface.
+_lid_profile = [(0,169),(52,169),(52,173),(44,180),(30,184.5),(0,185.5)]
+_lid_solid = revolve(_lid_profile, segs=48)
+_lid_slot = box(30, 16, 8, at=(-44, 0, 171))
+_lid_knob = cyl(8, 14, segs=16, z0=180)                 # z 180..194, base inside the dome
+_lid_bore = cyl(5, 46, segs=16, z0=163)                 # through the whole lid
+fp_lid = M_steel_polished(_lid_solid | add(_lid_knob) | cut(_lid_slot) | cut(_lid_bore) | move(FX,0,0))
+# PIVOT: lid centre AXIS: Z MOTION: lift 0-60 mm
+
+# fp_plunger: rod Ø6 through the lid bore, knob sphere Ø28 above it, mesh filter disc Ø96 x 6
+# with concentric grooves cut into the underside + a spring rim torus. Disc r=46 sits 1mm
+# inside the carafe's r=47 inner wall.
+_p_disc = cyl(46, 6, segs=48, z0=99)                    # z 99..105, 0.5mm above the grounds
+_p_grooves = [pipe(46 - 4*i, 43 - 4*i, 4, segs=48, z0=98) for i in range(1, 10)]
+_p_rim = torus(42, 3, segs=48) | move(0, 0, 105)   # outer 45 < carafe inner r47
+_p_rod = cyl(3, 107, segs=16, z0=99)                    # z 99..206, through the lid bore
+_p_knob = sphere(14, segs=20, z0=196)                   # z 196..224, overlaps the rod top
+fp_plunger = M_steel_polished(_p_disc | cut(_p_grooves) | add(_p_rim) | add(_p_rod) | add(_p_knob) | move(FX,0,0))
+# PIVOT: rod centre AXIS: Z MOTION: slide down 0-140 (rod passes through the lid bore)
+
+# fp_grounds: grounds bed on top of the mesh plate, 30mm deep, 0.5mm inset from the carafe
+# wall (r46.5 vs inner r47) and 0.5mm off the plate top.
+fp_grounds = M_grounds(cyl(42.5, 30, segs=48, z0=68.5) | move(FX,0,0))   # inside the rim torus (r45)
+
+# fp_coffee: liquid above the grounds, topping out 4mm under the lid (z=165), 0.5mm inset.
+# The plunger rod runs down through the liquid, so a 4mm bore is cut out of the coffee for it
+# (r4 around the r3 rod): physically right, and it keeps the two parts' volumes disjoint.
+# Liquid starts at 108.5 = 3.5mm above the rim torus top (105): the lint's contact test needs
+# a real clearance, not a 0.5mm hairline (0.5mm reads as either Intersecting or GRAZING_GAP).
+# PIVOT: none (fill level: scale Z from its base; modelled full).
+fp_coffee = M_coffee_liquid(cyl(46.5, 56.5, segs=48, z0=108.5) | cut(cyl(4, 60, segs=16, z0=107)) | move(FX,0,0))
+
+# ============================================================================
+# === AEROPRESS — X offset = 1000 mm ==========================================
+# Chamber, plunger, seal, cap, paper filter, paddle, funnel, scoop. In use these telescope
+# into each other; the lint requires every named part to be volumetrically disjoint, so they
+# are laid out in adjacent lanes (x 1000, 1150, 1240, 1320, 1400, 1560, 1800, 1960).
+# ============================================================================
+AX = 1000
+# aero_chamber: clear tube Ø63 outer x 130, wall 3 (a literal 2mm wall trips THIN_WALL),
+# hex flange at the top (6 lobes, 100 across), thread at the bottom, volume ribs on -Y.
+# ORDER MATTERS: the hex flange is unioned BEFORE the bore is cut. Unioning it after leaves
+# the two solids only face-touching at the rim, which the lint reports as 2 shells.
+_ch_cyl = cyl(31.5, 130, segs=48, z0=0)
+_ch_hex = [(50,0),(25,43.3013),(-25,43.3013),(-50,0),(-25,-43.3013),(25,-43.3013)]
+_ch_flange = extrude2d(_ch_hex, z0=112, z1=130)     # extrude2d(pts, z0=, z1=)
+_ch_core = _ch_cyl | add(_ch_flange)
+_ch_bore = cyl(28.5, 127, segs=48, z0=3)            # z 3..130: leaves a 3mm floor at the bottom
+_ch_thread = thread(30, 33, 5, 2)                   # external thread ring at the bottom, r 30..33
+# Volume ribs 1-4 on -Y: four raised bars 2mm proud of the r31.5 wall, embedded 1mm into it.
+_ch_ribs = [box(10, 3, 3, at=(0, -31, 22), z0=20.5), box(10, 3, 3, at=(0, -31, 52), z0=50.5),
+            box(10, 3, 3, at=(0, -31, 82), z0=80.5), box(10, 3, 3, at=(0, -31, 112), z0=110.5)]
+aero_chamber = M_plastic_clear(_ch_core | cut(_ch_bore) | add(_ch_thread) | add(_ch_ribs) | move(AX,0,0))
+
+# DISPLAY LAYOUT: in the real press these parts telescope into one another, but the lint
+# requires every named part's volume to be disjoint, so each part is presented beside the
+# chamber in its own lane (same convention as every other batch in this pack).
+# aero_plunger: clear tube Ø57 x 140 with a flared top Ø75.
+# PIVOT: plunger centre AXIS: Z MOTION: slide 0-110 (press down into the chamber).
+_pl_tube = cyl(28.5, 140, segs=48, z0=0)
+_pl_bore = cyl(26.5, 140, segs=48, z0=3)
+_pl_flare = revolve([(0,128),(37.5,128),(37.5,140),(0,140)], segs=48)
+aero_plunger = M_plastic_clear((_pl_tube | add(_pl_flare)) | cut(_pl_bore) | move(AX + 150, 0, 0))
+
+# aero_seal: rubber piston Ø59 x 12, laid beside the plunger.
+aero_seal = M_rubber(cyl(29.5, 12, segs=48, z0=0) | move(AX + 240, 0, 0))
+
+# aero_cap: plastic_black filter cap Ø66 x 12 with a hole grid + inner thread.
+# PIVOT: twist AXIS Z 0-90°.
+_cap_body = cyl(33, 12, segs=48, z0=0)
+_cap_bore = cyl(30, 14, segs=48, z0=-1)
+_cap_h1 = [cyl(1.2, 4, segs=8, at=(6*cos(i*45*pi/180), 6*sin(i*45*pi/180), 0), z0=-2) for i in range(8)]
+_cap_h2 = [cyl(1.2, 4, segs=8, at=(14*cos(i*45*pi/180), 14*sin(i*45*pi/180), 0), z0=-2) for i in range(8)]
+_cap_h3 = [cyl(1.2, 4, segs=8, at=(22*cos(i*30*pi/180), 22*sin(i*30*pi/180), 0), z0=-2) for i in range(12)]
+aero_cap = M_plastic_black(_cap_body | cut(_cap_bore) | cut(_cap_h1) | cut(_cap_h2) | cut(_cap_h3) | move(AX + 320, 0, 0))
+
+# aero_filter: paper disc Ø63 x 1, shown lifted clear of the cap.
+# PIVOT: disc centre AXIS: Z MOTION: lift (swap paper into the cap).
+aero_filter = M_paper_filter(cyl(31.5, 1, segs=48, z0=0) | move(AX + 400, 0, 0))
+
+# aero_paddle: 190 long flat stirrer.
+# PIVOT: none (static).
+aero_paddle = M_plastic_black(box(190, 22, 5, z0=0) | bevel(all, 2) | move(AX + 560, 0, 0))
+
+# aero_funnel: hex funnel, top hex across 94, throat Ø16, 70 tall. The hex skirt is 47 across
+# the flats (radius 47) so it fully contains the cone's top ring (r45) -- equal radii would
+# only touch tangentially and the lint would call it a second shell.
+_funnel_hex = [(47,0),(23.5,40.71),(-23.5,40.71),(-47,0),(-23.5,-40.71),(23.5,-40.71)]
+_aero_funnel_top = extrude2d(_funnel_hex, z0=26, z1=70)   # 26: overlaps the cone's top 10mm
+_aero_funnel_cone = cone(8, 46, 36, segs=6, z0=0)
+_aero_funnel_bore = cone(6, 46, 70, segs=6, z0=6)   # bore must exit at the open top: a sealed
+# interior cavity makes the lint see the inner and outer surfaces as 2 disconnected shells
+# PIVOT: funnel centre AXIS: Z MOTION: lift.
+aero_funnel = M_plastic_clear((_aero_funnel_cone | add(_aero_funnel_top)) | cut(_aero_funnel_bore) | move(AX + 800, 0, 0))
+
+# aero_scoop: 40ml scoop, handle + bowl.
+_scoop_bowl = sphere(22, segs=24, rings=12) | scale(1, 0.85, 0.7) | move(0, 0, 15)
+_scoop_handle = box(70, 12, 6, at=(40, 0, 26))
+# PIVOT: none (static).
+aero_scoop = M_plastic_black(_scoop_bowl | add(_scoop_handle) | move(AX + 960, 0, 0))
+
+# ============================================================================
+# === MOKA POT (3-cup Bialetti style) — X offset = 2300 mm ====================
+# ============================================================================
+# Parts: moka_base, moka_funnel, moka_gasket, moka_top, moka_lid, moka_handle,
+#        moka_coffee, moka_water.
+# Modelled EXPLODED straight up (each part lifted clear of the one below): it
+# reads instantly in the preview and gives the lint genuinely disjoint volumes,
+# which a closed assembled pot cannot (its gasket threads into both chambers).
+# The engine re-stacks the parts to assemble the pot.
+# Vertical slots (mm, from the built bboxes): base 0-75, funnel 110-180,
+# gasket 182-185, top 185-270 (gasket flush under it), lid 273.5-309.
+# moka_handle sits in its own lane at MX+130, z 150-184.
+MX = 2300   # own lane, clear right of aero_scoop (AX+960 = 1960, radius 22 -> 1982)
+            # and of aero_funnel (AX+800 = 1800, radius 47 -> 1847): base spans MX-47.5 = 2252.5
+BASE_Z = 0
+FUN_Z = 90
+GAS_Z = 182
+TOP_Z = 185
+LID_Z = 276
+
+# moka_base: octagonal waisted lower chamber. segs=8 revolve = the classic 8-sided shape.
+# Outer bottom r47.5 (Ø95), waist r40 (Ø80) at z45, top r45 (Ø90) at z75; the inner cavity is
+# the return leg of the same closed profile, leaving a 2.5-3mm wall.
+_base_profile = [(0,0),(47.5,0),(47.5,4),(40,45),(45,72),(45,75),
+                 (42,75),(42,72),(37,45),(44.5,4),(0,4)]
+_valve = cyl(5, 12, segs=16, axis=x, at=(-44, 0, 30))     # brass safety valve nub on -X
+moka_base = M_aluminium_cast(revolve(_base_profile, segs=8) | add(_valve) | move(MX, 0, BASE_Z))
+
+# moka_funnel: basket Ø62 x 20 + stem Ø10 x 55 down, perforated bottom. Lifted clear of the
+# base rim (base tops out at z=75, funnel stem starts at z=110).
+# PIVOT: basket centre AXIS: Z MOTION: lift (out of the base to fill/empty).
+_funnel_cup = revolve([(0,68),(31,68),(31,88),(29,90),(0,90)], segs=32)
+_funnel_stem = cyl(5, 55, segs=16, z0=20)
+_fh1 = [cyl(0.7, 4, segs=8, at=(8*cos(i*45*pi/180), 8*sin(i*45*pi/180), 0), z0=-2) for i in range(8)]
+_fh2 = [cyl(0.7, 4, segs=8, at=(18*cos(i*40*pi/180), 18*sin(i*40*pi/180), 0), z0=-2) for i in range(9)]
+_fh3 = [cyl(0.7, 4, segs=8, at=(26*cos(i*30*pi/180), 26*sin(i*30*pi/180), 0), z0=-2) for i in range(12)]
+moka_funnel = M_steel_polished(_funnel_cup | cut(_fh1) | cut(_fh2) | cut(_fh3) | add(_funnel_stem) | move(MX, 0, FUN_Z))
+
+# moka_gasket: rubber ring Ø66/Ø52 x 3, sitting in the gap between the funnel and the top.
+# PIVOT: ring centre AXIS: Z MOTION: lift (seated under moka_top).
+moka_gasket = M_rubber(pipe(33, 26, 3, segs=48, z0=0) | move(MX, 0, GAS_Z))
+
+# moka_top: mirrored octagon (bottom r45 -> waist r37 -> top r39.5), h 85, inner central
+# column rising 55mm (coffee climbs it), pointed pour spout on -X, thread inside the bottom.
+_top_profile = [(0,0),(45,0),(45,3),(40,34),(39.5,85),(37.5,85),(37.5,34),(42,3),(0,3)]
+_column = cyl(6, 55, segs=16, z0=0)                        # rises from the chamber floor
+_spout = cone(7, 2, 26, segs=16, axis=x, at=(-48, 0, 76))  # pointed spout, apex outward
+moka_top = M_aluminium_cast(revolve(_top_profile, segs=8) | add(_column) | add(_spout) | move(MX, 0, TOP_Z))
+# PIVOT: bottom centre AXIS: Z MOTION: rotate (unscrew from the base)
+
+# moka_lid: octagonal lid + bakelite finial, hinged on +X.
+_lid_oct = revolve([(0,0),(44,0),(44,3),(38,11),(0,12)], segs=8)
+_lid_knob_base = cyl(5, 8, segs=16, z0=10)
+_lid_knob = sphere(8, segs=16, z0=17)
+_lid_hinge = cyl(4, 16, segs=12, axis=x, at=(36, 0, 1.5))   # r36 +/- 8 spans 32..48: enters the octagon body (r44 at z<3)
+# The whole lid is assembled at the origin FIRST, then moved once -- moving only one sub-shape
+# (the hinge) while the rest stay at the origin is what produced the 2-shell lid.
+moka_lid = M_aluminium_cast(_lid_oct | add(_lid_knob_base))
+moka_lid = moka_lid | add(M_bakelite(_lid_knob)) | add(M_bakelite(_lid_hinge)) | move(MX, 0, LID_Z)
+# PIVOT: hinge at +X rim AXIS: Y MOTION: rotate 0-110 (flip open)
+
+# moka_handle: bakelite angular handle on +X, 70 long, in its own lane beside the stack so it
+# never intersects the top it attaches to.
+_handle_leg = box(14, 12, 34, z0=150)
+_handle_grip = box(60, 14, 16, at=(30, 0, 0), z0=158)
+moka_handle = M_bakelite(_handle_leg | add(_handle_grip) | move(MX + 130, 0, 0))
+
+# moka_coffee: liquid in the upper chamber, 2mm inset from the octagon wall. Lives inside the
+# lifted top, so its z range follows TOP_Z.
+# The top chamber's central column (r6, rising 55mm) stands INSIDE the cavity, so the liquid
+# needs a 1mm bore around it -- a solid liquid column would engulf the column and the two
+# parts would interpenetrate.
+# PIVOT: none (fill level: scale Z from its base; modelled full).
+moka_coffee = M_coffee_liquid(revolve([(0,5),(39.5,5),(35.5,34),(35.5,62),(0,62)], segs=8)
+                               | cut(cyl(7, 60, segs=16, z0=4)) | move(MX, 0, TOP_Z))
+
+# moka_water: water in the base up to the valve level (z=30), 2mm inset from the base cavity.
+# PIVOT: none (fill level: scale Z from its base; modelled full).
+moka_water = M_water(revolve([(0,4.5),(42.0,4.5),(35.5,30),(0,30)], segs=8) | move(MX, 0, BASE_Z))

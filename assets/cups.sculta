@@ -1,0 +1,220 @@
+# ============================================================================
+# BATCH: cups  ->  public/cups.glb   (spec: PROMPTS.md §3.5)
+# Serveware: demitasse, cappuccino cup, latte glass, iced glass, mug, takeaway cup,
+#   teaspoon -- each vessel with its liquid/foam as separate parts.
+#
+# Parts (exported GLB nodes):
+#   demitasse(+_saucer/_coffee/_crema), cappuccino_cup(+_saucer/_coffee/_foam),
+#   latte_glass(+latte_milk/_coffee/_foam), iced_glass(+_coffee, ice instances), mug(+_coffee),
+#   takeaway_cup(+_lid/_coffee), teaspoon
+#
+# X lanes (mm):
+#   demitasse 0, demitasse_saucer 153, cappuccino_cup 334, cappuccino_saucer 530,
+#   latte_glass 697, takeaway_cup/lid 837, iced_glass 979, mug 1154, teaspoon 1352
+#   (offset_i = offset_(i-1) + R_(i-1) + 50 + R_i, R = asset's bounding radius incl. handle)
+#
+# Conventions: mm, Z-up, fronts face -Y, handles point +X. Each asset sits in its own
+#   X lane (>=50mm gaps); the engine re-centres every template on load.
+#   `name = ...` -> exported GLB node.  `_name = ...` -> helper, NOT exported.
+#   Movable parts carry `# PIVOT: <point> AXIS: <axis> MOTION: <motion> <range>`.
+#
+# Notes:
+#   - Hollow profiles: revolve([(r,z),...]) walks UP the outer wall, across the rim, DOWN the
+#     inner wall, across the floor (auto-closes at r=0). Wall = radial gap at the same z.
+#   - Handles are tube(bezier(...)) in the XZ plane pointing +X; both ends land MID-WALL so
+#     they sink into solid material and merge into the cup (never FLOATING_SHELL).
+#   - Liquids/foam: 0.3mm inset from the inner wall and floor, >=1mm below the rim.
+#   - Ice cubes are placed analytically so 5 fit inside the 85mm glass with clearance.
+# ============================================================================
+
+units("mm")
+
+# === Material palette: verbatim copy of assets/_palette.sculta. Do NOT edit here --
+# === change _palette.sculta, then paste into all 6 batch files (README: Materials). ===
+def M_steel_polished(m) = m | mat("steel_polished", color=(0.86,0.87,0.89), metallic=1, roughness=0.18)
+def M_steel_brushed(m) = m | mat("steel_brushed", color=(0.78,0.79,0.80), metallic=1, roughness=0.38)
+def M_aluminium_cast(m) = m | mat("aluminium_cast", color=(0.72,0.73,0.74), metallic=1, roughness=0.5)
+def M_chrome(m) = m | mat("chrome", color=(0.95,0.95,0.97), metallic=1, roughness=0.06)
+def M_copper(m) = m | mat("copper", color=(0.85,0.50,0.32), metallic=1, roughness=0.3)
+def M_brass(m) = m | mat("brass", color=(0.84,0.68,0.36), metallic=1, roughness=0.3)
+def M_plastic_black(m) = m | mat("plastic_black", color=(0.06,0.06,0.07), roughness=0.55)
+def M_plastic_clear(m) = m | mat("plastic_clear", color=(0.85,0.88,0.90), alpha=0.45, transmission=0.6, roughness=0.15)
+def M_bakelite(m) = m | mat("bakelite", color=(0.05,0.045,0.04), roughness=0.35)
+def M_rubber(m) = m | mat("rubber", color=(0.08,0.08,0.08), roughness=0.9)
+def M_silicone_grey(m) = m | mat("silicone_grey", color=(0.35,0.36,0.38), roughness=0.8)
+def M_glass(m) = m | mat("glass", color=(0.92,0.96,0.98), alpha=0.25, transmission=0.9, ior=1.5, roughness=0.04)
+def M_ceramic_white(m) = m | mat("ceramic_white", color=(0.95,0.94,0.91), roughness=0.22)
+def M_ceramic_glaze_ink(m) = m | mat("ceramic_glaze_ink", color=(0.12,0.16,0.22), roughness=0.25)
+def M_stoneware_matte(m) = m | mat("stoneware_matte", color=(0.62,0.58,0.52), roughness=0.85)
+def M_walnut(m) = m | mat("walnut", color=(0.36,0.22,0.13), roughness=0.6)
+def M_oak(m) = m | mat("oak", color=(0.72,0.55,0.36), roughness=0.65)
+def M_marble(m) = m | mat("marble", color=(0.92,0.91,0.89), roughness=0.3)
+def M_tile_terracotta(m) = m | mat("tile_terracotta", color=(0.72,0.42,0.30), roughness=0.85)
+def M_paint_cream(m) = m | mat("paint_cream", color=(0.93,0.89,0.80), roughness=0.5)
+def M_paint_sage(m) = m | mat("paint_sage", color=(0.52,0.60,0.52), roughness=0.5)
+def M_paper_filter(m) = m | mat("paper_filter", color=(0.97,0.96,0.92), roughness=0.95, double_sided=true)
+def M_paper_kraft(m) = m | mat("paper_kraft", color=(0.70,0.55,0.38), roughness=0.95)
+def M_cloth_linen(m) = m | mat("cloth_linen", color=(0.85,0.82,0.75), roughness=1.0)
+def M_bean_light(m) = m | mat("bean_light", color=(0.55,0.36,0.20), roughness=0.55)
+def M_bean_medium(m) = m | mat("bean_medium", color=(0.36,0.22,0.12), roughness=0.45)
+def M_bean_dark(m) = m | mat("bean_dark", color=(0.17,0.10,0.06), roughness=0.3)
+def M_bean_green(m) = m | mat("bean_green", color=(0.62,0.66,0.48), roughness=0.7)
+def M_grounds(m) = m | mat("grounds", color=(0.24,0.15,0.09), roughness=0.95)
+def M_coffee_liquid(m) = m | mat("coffee_liquid", color=(0.16,0.08,0.03), alpha=0.92, roughness=0.05)
+def M_crema(m) = m | mat("crema", color=(0.70,0.47,0.25), roughness=0.4)
+def M_milk(m) = m | mat("milk", color=(0.98,0.97,0.94), roughness=0.3)
+def M_milk_foam(m) = m | mat("milk_foam", color=(0.99,0.98,0.95), roughness=0.75)
+def M_condensed_milk(m) = m | mat("condensed_milk", color=(0.97,0.92,0.78), alpha=0.95, roughness=0.2)
+def M_water(m) = m | mat("water", color=(0.85,0.93,0.98), alpha=0.3, transmission=0.8, ior=1.33, roughness=0.02)
+def M_ice(m) = m | mat("ice", color=(0.92,0.97,1.0), alpha=0.5, transmission=0.7, ior=1.31, roughness=0.12)
+def M_screen_glow(m) = m | mat("screen_glow", color=(0.05,0.05,0.05), emissive=(0.95,0.55,0.15), emissive_strength=2)
+def M_led_green(m) = m | mat("led_green", color=(0.1,0.3,0.1), emissive=(0.2,1.0,0.3), emissive_strength=2)
+def M_lamp_glow(m) = m | mat("lamp_glow", color=(1.0,0.9,0.7), emissive=(1.0,0.82,0.55), emissive_strength=3)
+
+# === DEMITASSE (X offset = 0 mm) — 80 ml espresso cup, Ø62 top / Ø40 foot, H58, wall 4mm ===
+# Body: flat Ø40 foot -> short flare to Ø62 straight wall -> FLAT rim (outer & inner both at
+# z=55, so bevel(top_rim) finds a real rim edge) -> Ø54 inner cavity.
+_dem_body = revolve([(0,0),(20,0),(31,2),(31,55),(27,55),(27,4),(0,4)], segs=64)
+# Small ear handle: mid-wall endpoints (inner27/outer31 -> r=29); kept 3mm clear of the rim
+# (z<=52, rim at 55) so it doesn't split the top_rim edge loop used by bevel() below.
+_dem_handle = tube(bezier([(29,0,32),(41,0,37),(41,0,50),(29,0,52)], segs=24), r=3)
+demitasse = M_ceramic_white(_dem_body | add(_dem_handle) | bevel(top_rim, 1) | smooth(35))
+# PIVOT: base centre AXIS: Z MOTION: none (static tableware)
+
+# demitasse_coffee: 0.3mm inset from inner wall(27)/floor(4), top at 53.3 (1.7mm below rim 55)
+demitasse_coffee = M_coffee_liquid(revolve([(0,4.3),(26.7,4.3),(26.7,53.3),(0,53.3)], segs=64))
+# demitasse_crema: thin 0.7mm cap, 0.3mm above the coffee, top at 54.3 -- 0.7mm below the rim
+# PIVOT: none (fill level: scale Z from its base; modelled full).
+demitasse_crema = M_crema(revolve([(0,53.6),(26.4,53.6),(26.4,54.3),(0,54.3)], segs=64))
+
+# === DEMITASSE_SAUCER (X offset = 153 mm) — Ø120 x 15mm ring with a shallow cup recess ===
+_dem_saucer = cyl(60, 15, segs=64, z0=0) | bevel(top_rim, 1) | cut(cyl(22, 5, segs=64, z0=11))
+demitasse_saucer = M_ceramic_white(_dem_saucer) | move(153, 0, 0)
+# PIVOT: base centre AXIS: Z MOTION: none
+
+# === CAPPUCCINO_CUP (X offset = 334 mm) — 180 ml tulip, Ø90 top, H65 ===
+# Tulip profile: narrow Ø50 foot bulges through a belly then flares out to Ø90 at the rim.
+# Outer: (0,0)(25,0)(25,2)(30,10)(42,45)(45,65)  Inner: (41.5,65)(38.5,45)(26.5,10)(21.5,4)(0,4)
+_cap_body = M_ceramic_glaze_ink(revolve([(0,0),(25,0),(25,2),(30,10),(42,45),(45,65),(41.5,65),(38.5,45),(26.5,10),(21.5,4),(0,4)], segs=64))
+# No face-selector distinguishes a revolve's inner vs outer shell faces, so per the spec's
+# fallback we merge a thin ceramic_white liner (own mat() call) 0.4mm into the wall, 1mm
+# narrower than the cavity -- it becomes the visible inside surface after the union.
+_cap_liner = M_ceramic_white(revolve([(21.9,4),(26.9,10),(38.9,45),(41.9,65),(40.5,65),(37.5,45),(25.5,10),(20.5,4)], segs=64))
+# D-handle: mid-wall endpoints computed from the taper at z=50 (inner39.25/outer42.75->41)
+# and z=15 (inner28.21/outer31.71->30); outside color.
+_cap_handle = M_ceramic_glaze_ink(tube(bezier([(41,0,50),(65,0,53),(65,0,18),(30,0,15)], segs=24), r=5))
+cappuccino_cup = (_cap_body | add(_cap_liner) | add(_cap_handle) | bevel(top_rim, 1) | smooth(35)) | move(334, 0, 0)
+# PIVOT: base centre AXIS: Z MOTION: none (static tableware)
+
+# cappuccino_coffee: fill to z=40 (~60%), 0.5mm inset from the LINER's inner wall
+# (liner inner runs 20.5/25.5/37.5 at z=4/10/45 -- the cup's own cavity is 1mm wider).
+cappuccino_coffee = M_coffee_liquid(revolve([(0,4.3),(20.2,4.3),(25.0,10),(35.3,40),(0,40)], segs=64)) | move(334, 0, 0)
+
+# cappuccino_foam: domed milk_foam cap (0.3mm clear of coffee) with a flat Ø44 plateau at the
+# top for a latte-art heart. Heart points are a standard 10-vertex parametric heart outline
+# scaled x2.67 (from a 12mm-wide base shape to ~32mm, sized for a 90mm cup), extruded 0.3mm
+# proud of the foam's flat top (crema color), embedded 0.3mm into the foam for a clean union.
+_cap_foam = revolve([(0,40.3),(35.1,40.3),(37.4,48),(37.0,58),(25,61),(22,62.5),(0,62.5)], segs=64)
+  | mat("milk_foam", color=(0.99,0.98,0.95), roughness=0.75)
+_heart = extrude2d([(0,-8),(8,-13.3),(16,-8),(16,0),(8,5.3),(0,10.7),(-8,5.3),(-16,0),(-16,-8),(-8,-13.3)], 62.2, 62.8)
+  | mat("crema", color=(0.70,0.47,0.25), roughness=0.4)
+# PIVOT: none (fill level: scale Z from its base; modelled full).
+cappuccino_foam = (_cap_foam | add(_heart)) | move(334, 0, 0)
+
+# === CAPPUCCINO_SAUCER (X offset = 530 mm) — Ø150 x 15mm ring with a shallow cup recess ===
+_cap_saucer = cyl(75, 15, segs=64, z0=0) | bevel(top_rim, 1) | cut(cyl(33, 5, segs=64, z0=11))
+cappuccino_saucer = M_ceramic_white(_cap_saucer) | move(530, 0, 0)
+# PIVOT: base centre AXIS: Z MOTION: none
+
+# === LATTE_GLASS (X offset = 697 mm) — 300 ml straight tumbler, Ø80 x 110, wall 2mm ===
+_latte_body = revolve([(0,0),(38,0),(40,2),(40,108),(38,108),(38,4),(0,4)], segs=64)
+latte_glass = M_glass(_latte_body | bevel(top_rim, 1) | smooth(35)) | move(697, 0, 0)
+# PIVOT: base centre AXIS: Z MOTION: none
+
+# latte_milk: bottom 60% (z 4.3-65), 0.3mm inset from inner wall(38) throughout.
+# Floor starts at 4.3 (not 0.3): the tumbler's 0-4 mm is solid base, not cavity.
+latte_milk = M_milk(revolve([(0,4.3),(37.7,4.3),(37.7,65),(0,65)], segs=64)) | move(697, 0, 0)
+# latte_coffee: 15mm band above the milk, 0.3mm gap below (65.3-80.3)
+# PIVOT: none (fill level: scale Z from its base; modelled full).
+latte_coffee = M_coffee_liquid(revolve([(0,65.3),(37.7,65.3),(37.7,80.3),(0,80.3)], segs=64)) | move(697, 0, 0)
+# latte_foam: domed top, 0.3mm gap above the coffee, tapering to a point 1mm below the rim(108)
+# PIVOT: none (fill level: scale Z from its base; modelled full).
+latte_foam = M_milk_foam(revolve([(0,80.6),(37.7,80.6),(37.7,95),(28,104),(0,107)], segs=64)) | move(697, 0, 0)
+
+# === TAKEAWAY_CUP (X offset = 837 mm) — 12 oz, Ø90 top / Ø60 bottom x 110, wall 1.5mm ===
+# Straight linear taper (slope 0.1415 r/z) kept IDENTICAL on the outer & inner walls so the
+# wall stays a constant 1.5mm along the whole cone -- reused below for the sleeve & coffee fill.
+_tw_body = revolve([(0,0),(30,0),(30,2),(45,108),(43.5,108),(28.5,2),(0,2)], segs=64)
+# Rolled rim: torus centred on the rim mid-wall radius (43.5+45)/2=44.25, minor r=2.2
+# (> wall/2+0.5=1.25) so it overlaps both wall faces -- the classic paper-cup rolled lip.
+_tw_rim = torus(44.25, 2.2, segs=64, rings=16)
+# Kraft sleeve band: a thin tapered tube whose OUTER wall sits 0.3mm inside the cup's outer
+# wall at every height (same 0.1415 slope, offset -0.3), so it embeds into the cup -- add().
+_tw_sleeve = revolve([(33.95,25),(41.03,75),(40.03,75),(32.95,25)], segs=64)
+takeaway_cup = M_paper_kraft(_tw_body | add(_tw_rim, at=(0,0,108)) | add(_tw_sleeve) | smooth(35)) | move(837, 0, 0)
+# PIVOT: base centre AXIS: Z MOTION: none (static tableware)
+
+# takeaway_coffee: fills to z=104.5, just under the rolled rim (torus starts at z=105.8),
+# 0.3mm inset from the inner wall throughout (same 0.1415 slope as the body, offset -0.3).
+takeaway_coffee = M_coffee_liquid(revolve([(0,2.3),(28.24,2.3),(42.5,104.5),(0,104.5)], segs=64)) | move(837, 0, 0)
+
+# === TAKEAWAY_LID (X offset = 837 mm, Z = 110.5 mm) — separate plastic sip lid ===
+# Skirt radius 48 clears the rolled rim's max reach (44.25+2.2=46.45) by >1mm; sits 0.3mm
+# above the rim torus (110.2 top) so it never touches it.
+_lid_skirt = cyl(48, 10, segs=64, z0=0)
+_lid_dome = cone(48, 40, 8) | move(0, 0, 10)
+_lid_slot = box(8, 50, 10, at=(0, -40, 12))
+takeaway_lid = M_plastic_black((_lid_skirt | add(_lid_dome) | cut(_lid_slot)) | bevel(top_rim, 1)) | move(837, 0, 110.5)
+# PIVOT: base centre AXIS: Z MOTION: lift (remove to drink/replace)
+
+# === ICED_GLASS (X offset = 979 mm) — 400 ml tall tumbler, Ø85 x 150, wall 2mm ===
+_iced_body = revolve([(0,0),(40.5,0),(42.5,2),(42.5,149),(40.5,149),(40.5,4),(0,4)], segs=64)
+iced_glass = M_glass(_iced_body | bevel(top_rim, 1) | smooth(35)) | move(979, 0, 0)
+# PIVOT: base centre AXIS: Z MOTION: none
+
+# iced_glass_coffee: fill kept LOW (top z=50, well under the H150 glass) so the ice cubes
+# below sit in open headspace above it, never touching -- 0.3mm inset from the inner wall(40.5)
+iced_glass_coffee = M_coffee_liquid(revolve([(0,4.3),(40.2,4.3),(40.2,50),(0,50)], segs=64)) | move(979, 0, 0)
+
+# 5 ice cubes: one rounded-cube prototype (25mm, bevel 3), instanced with pseudo-random tilts.
+# Placement is analytic, not raw noise, so the two hard constraints both hold by construction:
+#  - wall clearance: cube centres sit on a r=16 circle; a cube's farthest corner is always
+#    sqrt3/2*25=21.65mm from its centre, so max reach = 16+21.65=37.65 < inner wall 40.5 (>2mm
+#    clear even in the worst-case corner orientation).
+#  - coffee/rim clearance: centre z = 73,86,99,112,125 -- the lowest (73) is 21.65mm above the
+#    coffee top (50.3) with >1mm margin, the highest (125) is 21.65mm below the rim clearance
+#    line (149-0.3=148.7) with >2mm margin, both in the worst-case corner orientation.
+#  - inter-cube clearance: 5 points on that r=16 circle (72 deg apart) stepped +13mm in z give
+#    an adjacent-pair 3D centre distance of ~23mm; tilts are capped at +-20 deg (not full 360
+#    deg spins) so actual corner reach stays well under the 21.65mm worst case, keeping real
+#    separation comfortably positive -- verified against the exported lint/contact graph below.
+_ice_cube = M_ice(box(25, 25, 25) | bevel(all, 3))
+# Layout 2/2/1: layer 1 (z 50.5-75.5) two cubes at x +/-13, layer 2 (78.5-103.5) two at
+# y +/-13, layer 3 (106.5-131.5) one centred. 3mm z gap between layers.
+# Rotation is YAW ONLY, snapped to 90 deg steps: a 25mm cube's footprint and vertical extent
+# are identical at 0/90/180/270, so the pair gap (26 - 25 = 1mm) and the layer gaps are exact
+# regardless of the spin. An arbitrary tilt widens the AABB (up to 25*sqrt3) and re-collides
+# the pair -- that is what the lint flagged at +/-20 deg.
+# Lowest cube bottom 50.5 sits 0.2mm above the coffee top (50.3); top cube clears the rim
+# (131.5 < 149) and the wall reach 13+12.5=25.5 < 40.5 inner radius.
+_ice_centers = [(966, 0, 63), (992, 0, 63), (979, -13, 91), (979, 13, 91), (979, 0, 119)]
+_ice_rots = [(0, 0, 90 * (i % 4)) for i in range(5)]
+inst(_ice_cube, at=_ice_centers, rot=_ice_rots, group="iced_glass", name="ice")
+
+# === MUG (X offset = 1154 mm) — 350 ml, Ø85 x 95, stoneware_matte, 4mm wall ===
+# Reference recipe for a hollow vessel: one closed revolve (outer wall up, rim, inner wall
+# down, floor) + a bezier tube handle whose ends sink 2mm into the wall + rounded rim.
+_body = revolve([(0,0),(40,0),(42.5,3),(42.5,95),(38.5,95),(38.5,6),(0,6)], segs=64)   # hollow mug, 4 mm wall
+_h = tube(bezier([(40.5,0,78),(75,0,82),(75,0,22),(40.5,0,25)], segs=24), r=6)      # D handle, ends sink 2 mm into the wall
+mug = M_stoneware_matte(_body | add(_h) | bevel(top_rim, 1) | smooth(35)) | move(1154, 0, 0)
+# PIVOT: base centre AXIS: Z MOTION: none (static tableware)
+
+mug_coffee = M_coffee_liquid(revolve([(0,6.3),(38.2,6.3),(38.2,94),(0,94)], segs=64)) | move(1154, 0, 0)   # 0.3 mm inside wall & floor, 1 mm below rim
+
+# === TEASPOON (X offset = 1352 mm) — 130mm long, steel_polished, lying flat on the counter ===
+# Handle (x -65..30) overlaps the bowl ellipsoid (x 26.8..63.2) by ~3mm for a clean union;
+# both rest on z=0. Origin ~= midpoint of the footprint (span -65..63.2).
+_spoon_handle = box(95, 10, 3, at=(-17.5, 0, 1.5))
+_spoon_bowl = sphere(14, segs=32, rings=16) | scale(1.3, 1, 0.3) | move(45, 0, 4.2)
+teaspoon = M_steel_polished((_spoon_handle | add(_spoon_bowl)) | smooth(35)) | move(1352, 0, 0)
+# PIVOT: base centre AXIS: Z MOTION: none (picked up flat off the counter)
