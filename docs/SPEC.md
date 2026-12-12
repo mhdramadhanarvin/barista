@@ -1,142 +1,22 @@
-# Barista Game — 3D Asset Prompt Pack (Sculta)
+# Asset specification (source of truth)
 
-How to use:
-1. New Claude Code session in `barista-game/`.
-2. Paste **Master Prompt** (section 1) once.
-3. Paste one **Asset Prompt** (section 3) per batch. Review the preview PNG. Fix with the **Revision Prompt** (section 4).
-4. Order: Bar → Tools → Manual brew → Espresso → Serveware → Beans & consumables.
+This is the original brief every batch was built from. Part names, dimensions,
+materials and motions here are binding: a part name in the GLB must match exactly.
 
----
+Where a built asset deliberately differs, the `.sculta` comment at that part
+explains why. Most differences are walls bumped to 3 mm to clear `THIN_WALL`, and
+the moka pot modelled exploded. Global rules (coordinates, geometry, part
+splitting, palette, finish) live in [AUTHORING.md](AUTHORING.md#authoring-rules). The
+material values live in `../assets/_palette.sculta`; built part tables are in [PARTS.md](PARTS.md).
 
-## 1. Master Prompt (paste first, every session)
+**Scale reference:** counter height 900, counter depth 650. A mug is about 85 Ø × 95.
+Use these to sanity-check proportions in the blueprint.
 
-```text
-You are a 3D asset artist for a stylized-realistic coffee-shop barista game.
+**Build order** (as originally planned): bar → tools → manual → espresso → cups → beans.
 
-TOOLING — MANDATORY
-- Use the `sculta` skill. Invoke it with the Skill tool BEFORE writing any geometry, and follow its workflow.
-- Build every object with Sculta (Sculta-Pipe). Do NOT use Blender, Three.js geometry code, or any other modeler.
-- Before writing code, run `sculta spec` (binary: ../sculta/target/release/sculta, or `npx -y sculta-3d`).
-  Load extra topics when needed: `sculta spec --topic curves` (sweeps, bezier spouts/handles),
-  `--topic uv` (unwrap, vcolor), `--topic scene` (group, inst), `--topic deform`.
-- Prefer the Sculta MCP server if connected: `eval` with strict=true, scene=true,
-  out=["assets/<batch>_preview.png","public/<batch>.glb"], view="quad". Otherwise use the CLI:
-  ../sculta/target/release/sculta eval --strict --critique --scene \
-    --out public/<batch>.glb --render assets/<batch>_preview.png --view quad \
-    --draw assets/<batch>_blueprint.svg assets/<batch>.sculta
-- Work like the skill says: batch each asset into 1–2 eval calls; shared dimensions as scalars;
-  `def` macros for repeated parts; comprehensions `[... for i in range(n)]` for ribs, holes, beans, screws.
-  `tx checkpoint` before risky booleans, `rollback` if strict fails. Run `inspect lint=true`
-  (or `sculta lint --json`) for craftsmanship lint + contact graph. Use the blueprint SVG to check dimensions.
-- SELF-REVIEW LOOP: after each render, open the PNG and look at it. Compare against the real object.
-  Fix proportions, gaps, missing details, wrong colors. Re-render. Do not stop at the first watertight result.
-  Stop only when it reads as the real object at a glance from counter distance.
+## bar — Bar area
 
-COORDINATES & SCALE
-- `units("mm")` at top of every file. Real-world dimensions (given in each asset prompt).
-- Z-up. Glb export converts to Y-up metres automatically.
-- Each asset's origin = bottom-centre of its footprint; it rests on z=0 so the engine drops it on the counter.
-- Front of every object faces -Y (toward the player/customer side). Handles point +X unless stated.
-- Lay out multiple assets in one file side by side along X with 50 mm gaps, so the preview shows all of them.
-  Note each asset's X offset in a comment (engine re-centres on load).
-
-GEOMETRY RULES
-- Every exported part watertight: WT=ok NM=0. `--strict` must pass.
-- Lint must be clean of: FLOATING_SHELL (every handle/rib/foot overlaps its body), THIN_WALL
-  (min wall 0.8 mm, paper/filters included), PART_INTERSECTION (nested parts like filter-in-dripper,
-  liquid-in-cup, basket-in-portafilter keep 0.3–0.5 mm clearance; check with clearance(a, b)).
-- Ribs/fins on a cone or curved wall: place them ON that surface (follow the profile angle) and
-  overlap 0.5 mm into the wall — never float or poke through the outside.
-- Overlap joined shapes ~0.5 mm; never let faces just touch. Cutters overshoot by ≥1 mm.
-- `_name` = helper/cutter, not exported. Named parts = game objects.
-- Round vessels: `revolve` profile (smooth, segs=48–64). Hollow: `shell(t, open_top=true)` or revolve an
-  inner+outer profile directly. Screw joints: `thread`. Handles/spouts/wands/wires: `tube` / `arc_tube` /
-  sweep. Soft edges: `bevel(...)` before `shell`, `subsurf(1)` on organic shapes, then `smooth(35)`.
-  Hard machined parts: keep crisp edges + `bevel(sharp, 0.5–1mm)`.
-- `text3d` only for tiny engravings/logos (keep generic, no real brand names).
-- Poly budget: small tools 2–8k tris, vessels 5–15k, hero items (espresso machine, grinder) up to 30k.
-
-PART SPLITTING (gameplay needs this)
-- Naming: `<asset>_<part>`, snake_case (e.g. `moka_base`, `moka_funnel`, `moka_top`).
-- ANY part the player picks up, opens, presses, twists, fills or swaps = its own named part
-  (lids, plungers, filter papers, portafilter, basket, tamper, phin press, kettle lid, cups).
-- Static decoration on the same object = merged into its parent part.
-- Liquids/grounds/foam = separate thin parts inside vessels (`<asset>_liquid`, `<asset>_grounds`),
-  modeled at FULL fill level; engine scales Z for fill amount. Liquid top surface 1 mm below rim,
-  0.3 mm inset from inner wall (no z-fighting).
-- For every movable part, add a comment: `# PIVOT: <point> AXIS: <axis> MOTION: <rotate|slide|lift> <range>`.
-
-MATERIAL PALETTE — use EXACTLY these so all assets match (define with mat(...)):
-| Name              | mat(...) values |
-|-------------------|-----------------|
-| steel_polished    | color=(0.86,0.87,0.89), metallic=1, roughness=0.18 |
-| steel_brushed     | color=(0.78,0.79,0.80), metallic=1, roughness=0.38 |
-| aluminium_cast    | color=(0.72,0.73,0.74), metallic=1, roughness=0.5   (moka pot) |
-| chrome            | color=(0.95,0.95,0.97), metallic=1, roughness=0.06 |
-| copper            | color=(0.85,0.50,0.32), metallic=1, roughness=0.3 |
-| brass             | color=(0.84,0.68,0.36), metallic=1, roughness=0.3 |
-| plastic_black     | color=(0.06,0.06,0.07), roughness=0.55 |
-| plastic_clear     | color=(0.85,0.88,0.90), alpha=0.45, transmission=0.6, roughness=0.15  (AeroPress) |
-| bakelite          | color=(0.05,0.045,0.04), roughness=0.35 |
-| rubber            | color=(0.08,0.08,0.08), roughness=0.9 |
-| silicone_grey     | color=(0.35,0.36,0.38), roughness=0.8 |
-| glass             | color=(0.92,0.96,0.98), alpha=0.25, transmission=0.9, ior=1.5, roughness=0.04 |
-| ceramic_white     | color=(0.95,0.94,0.91), roughness=0.22 |
-| ceramic_glaze_ink | color=(0.12,0.16,0.22), roughness=0.25 |
-| stoneware_matte   | color=(0.62,0.58,0.52), roughness=0.85 |
-| walnut            | color=(0.36,0.22,0.13), roughness=0.6 |
-| oak               | color=(0.72,0.55,0.36), roughness=0.65 |
-| marble            | color=(0.92,0.91,0.89), roughness=0.3 |
-| tile_terracotta   | color=(0.72,0.42,0.30), roughness=0.85 |
-| paint_cream       | color=(0.93,0.89,0.80), roughness=0.5   (machine body accent) |
-| paint_sage        | color=(0.52,0.60,0.52), roughness=0.5 |
-| paper_filter      | color=(0.97,0.96,0.92), roughness=0.95, double_sided=true |
-| paper_kraft       | color=(0.70,0.55,0.38), roughness=0.95 |
-| cloth_linen       | color=(0.85,0.82,0.75), roughness=1.0 |
-| bean_light        | color=(0.55,0.36,0.20), roughness=0.55 |
-| bean_medium       | color=(0.36,0.22,0.12), roughness=0.45 |
-| bean_dark         | color=(0.17,0.10,0.06), roughness=0.3   (oily sheen) |
-| bean_green        | color=(0.62,0.66,0.48), roughness=0.7 |
-| grounds           | color=(0.24,0.15,0.09), roughness=0.95 |
-| coffee_liquid     | color=(0.16,0.08,0.03), alpha=0.92, roughness=0.05 |
-| crema             | color=(0.70,0.47,0.25), roughness=0.4 |
-| milk              | color=(0.98,0.97,0.94), roughness=0.3 |
-| milk_foam         | color=(0.99,0.98,0.95), roughness=0.75 |
-| condensed_milk    | color=(0.97,0.92,0.78), alpha=0.95, roughness=0.2 |
-| water             | color=(0.85,0.93,0.98), alpha=0.3, transmission=0.8, ior=1.33, roughness=0.02 |
-| ice               | color=(0.92,0.97,1.0), alpha=0.5, transmission=0.7, ior=1.31, roughness=0.12 |
-| screen_glow       | color=(0.05,0.05,0.05), emissive=(0.95,0.55,0.15), emissive_strength=2 |
-| led_green         | color=(0.1,0.3,0.1), emissive=(0.2,1.0,0.3), emissive_strength=2 |
-| lamp_glow         | color=(1.0,0.9,0.7), emissive=(1.0,0.82,0.55), emissive_strength=3 |
-Multi-material parts: use `mat(..., faces=<selector>)` (e.g. rubber grip band, painted panel).
-
-FINISH
-- Large/hero parts: AO pass `vcolor(color=(1,1,1), sun=(0.3,-0.5,0.8), ambient=0.45, ao=0.35, multiply=true)`.
-- Wood, marble, counter, paper bags: `unwrap` UVs (textures added later in engine).
-- Curved surfaces `smooth(35)`; machined/flat parts `flat()` where crisp looks better.
-
-OUTPUT FOR EACH BATCH
-1. `assets/<batch>.sculta` (commented: section per asset, PIVOT comments, X offsets).
-2. `public/<batch>.glb`, `assets/<batch>_preview.png`, `assets/<batch>_blueprint.svg`.
-3. A part table in your reply: | part | movable? | pivot/axis | material | tris |.
-4. Final eval log line per part showing WT=ok NM=0.
-Ask me nothing unless a dimension is genuinely impossible; pick realistic values and state them.
-```
-
----
-
-## 2. Scale reference (real objects, mm)
-
-Counter height 900, counter depth 650. Mug ~85 Ø × 95. Use these to sanity-check proportions in the blueprint.
-
----
-
-## 3. Asset Prompts
-
-### 3.1 Bar area — `bar`
-
-```text
-Use the `sculta` skill. Follow the Master Prompt. Batch name: bar.
+Source: `assets/bar.sculta` → `public/bar.glb`.
 
 Build the barista bar area (stylized-realistic, warm modern café):
 
@@ -161,12 +41,10 @@ Build the barista bar area (stylized-realistic, warm modern café):
 
 Details that must be visible: walnut grain-ready UVs, fluted front, sink drain, faucet curve,
 knock-bar rubber. AO pass on counter, shelf, stool.
-```
 
-### 3.2 Shared tools — `tools`
+## tools — Shared tools
 
-```text
-Use the `sculta` skill. Follow the Master Prompt. Batch name: tools.
+Source: `assets/tools.sculta` → `public/tools.glb`.
 
 1. Gooseneck kettle (pour-over kettle, 1.0 L):
    - kettle_body: revolve profile, base Ø 150, shoulder Ø 140, top opening Ø 85, H 130,
@@ -189,12 +67,10 @@ Use the `sculta` skill. Follow the Master Prompt. Batch name: tools.
 7. timer — 70×70×25 plastic_black, screen_glow display, one rubber button.
 
 Kettle is the hero: gooseneck curve must read clearly in the side view.
-```
 
-### 3.3 Manual brew — `manual`
+## manual — Manual brew
 
-```text
-Use the `sculta` skill. Follow the Master Prompt. Batch name: manual.
+Source: `assets/manual.sculta` → `public/manual.glb`.
 
 1. V60 dripper (size 02):
    - v60_cone: ceramic_white. Cone 60° inner angle, top inner Ø 116, outer top Ø 120,
@@ -254,12 +130,10 @@ Use the `sculta` skill. Follow the Master Prompt. Batch name: manual.
    - moka_water: water insert in base, up to valve level.
 
 Hero focus: V60 spiral ribs, phin perforations, French press cage, moka octagon facets.
-```
 
-### 3.4 Espresso — `espresso`
+## espresso — Espresso
 
-```text
-Use the `sculta` skill. Follow the Master Prompt. Batch name: espresso.
+Source: `assets/espresso.sculta` → `public/espresso.glb`.
 
 1. Espresso machine (2-group, commercial-style, hero asset, ~30k tris):
    - esp_body: 760 W × 560 D × 480 H. steel_polished frame, side panels paint_cream,
@@ -305,14 +179,13 @@ Use the `sculta` skill. Follow the Master Prompt. Batch name: espresso.
      or small instanced beans on surface).
 
 Machine must read as premium: chrome highlights, cream panels, walnut accents. AO pass on body + grinder.
-```
 
-### 3.5 Serveware — `cups`
+## cups — Serveware
 
-```text
-Use the `sculta` skill. Follow the Master Prompt. Batch name: cups.
+Source: `assets/cups.sculta` → `public/cups.glb`.
+
 All cups: revolve profile, rounded rim (bevel 1 mm), separate handle merged with overlap.
-Each cup gets a liquid insert part (<cup>_coffee) and where relevant a foam/crema top part.
+Each cup gets a liquid insert part (`<cup>_coffee`) and where relevant a foam/crema top part.
 
 1. demitasse (espresso, 80 ml): Ø 62 top, Ø 40 foot, H 58, wall 4 (thick, heat-holding),
    ceramic_white, small ear handle. demitasse_saucer: Ø 120 × 15 with cup recess.
@@ -328,12 +201,10 @@ Each cup gets a liquid insert part (<cup>_coffee) and where relevant a foam/crem
    + 5 ice cubes as inst() of one ice part (rounded cubes 25 mm, bevel 3), randomized rotation.
 6. mug: classic 350 ml Ø 85 × 95, stoneware_matte, D handle.
 7. teaspoon: 130 long steel_polished.
-```
 
-### 3.6 Beans & consumables — `beans`
+## beans — Beans & consumables
 
-```text
-Use the `sculta` skill. Follow the Master Prompt. Batch name: beans.
+Source: `assets/beans.sculta` → `public/beans.glb`.
 
 1. coffee_bean (hero micro-asset, must look real up close):
    - Ellipsoid 11 L × 8 W × 5.5 H: sphere scaled, flattened underside (cut with box, then bevel),
@@ -355,24 +226,16 @@ Use the `sculta` skill. Follow the Master Prompt. Batch name: beans.
    (faces=), plastic_black screw cap. unwrap UVs.
 9. sugar_cube: 15 mm cube bevel 1, ceramic_white roughness 0.95; sugar_bowl Ø 90 ceramic_white.
 10. condensed_milk_can: Ø 75 × 80 steel_brushed can, ring rims, paper label band (paper_filter).
-```
 
----
+## Revision request template
 
-## 4. Revision Prompt (use after reviewing a preview)
+After reviewing a preview PNG, ask for fixes in this shape (paste into Claude Code):
 
 ```text
-Use the `sculta` skill. Continue batch <batch>. Do not rebuild unrelated parts.
-`tx checkpoint` first. Fix:
+Continue batch <batch>. Do not rebuild unrelated parts.
+Fix:
 - <part>: <problem> (e.g. "too thick — wall 4 → 2 mm", "spout too low", "color too orange").
 - <part>: add <detail>.
-Re-render quad view + blueprint, look at the PNG, confirm the fix, report part table delta
-(only changed parts) and WT=ok NM=0 lines.
+Re-render quad view + blueprint, look at the PNG, confirm the fix, report the part
+table delta (only changed parts) and confirm build + lint stay clean.
 ```
-
-## 5. Engine hand-off notes (for later)
-
-- Load each `public/<batch>.glb` with GLTFLoader; each named mesh = template, `.clone()` to spawn.
-- Sculta bakes positions into vertices → re-centre each template on load (see `../game-test/src/main.js`).
-- Set `scene.environment` (RoomEnvironment) or metal renders black.
-- Fill levels: scale `*_liquid`/`*_coffee`/`*_foam` parts on Y (engine up) from their base.

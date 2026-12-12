@@ -1,5 +1,5 @@
 # ============================================================================
-# BATCH: espresso  ->  public/espresso.glb   (spec: PROMPTS.md §3.4)
+# BATCH: espresso  ->  public/espresso.glb   (spec: docs/SPEC.md › espresso)
 # Espresso station: 2-group machine (hero), portafilter + basket + puck, tamper,
 #   distributor, milk pitcher, shot glass, on-demand grinder (hero).
 #

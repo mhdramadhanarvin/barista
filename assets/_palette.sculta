@@ -1,5 +1,6 @@
 # Shared material palette: the SINGLE SOURCE for every material in the pack.
-# Values are copied verbatim from the PROMPTS.md Master Prompt palette.
+# Values are the binding palette from the original Master Prompt (see docs/AUTHORING.md:
+# "Authoring rules" for usage hints: aluminium_cast = moka, plastic_clear = AeroPress, ...).
 #
 # Sculta has no import, so each batch file (assets/<b>.sculta) pastes these 39 lines
 # verbatim right after units("mm"). To change a material:
