@@ -64,8 +64,9 @@ out all 23 batches in rows, fronts facing +Z, under ACES tonemapping, bloom and 
 CI (`.github/workflows/unity-build.yml`, GameCI) builds a Linux player and a debug-signed Android APK:
 Actions → "Unity build" → Run workflow, or push a `v*` tag (which also publishes a GitHub Release).
 Download `MyCoffeeShop-linux-x86_64.tar.gz` / `MyCoffeeShop-android.apk` from the run's Artifacts.
-Needs repo secrets `UNITY_LICENSE` (`~/.local/share/unity3d/Unity/Unity_lic.ulf`), `UNITY_EMAIL`,
-`UNITY_PASSWORD`; a Personal `.ulf` expires, so refresh `UNITY_LICENSE` when activation fails.
+Needs repo secrets `UNITY_EMAIL`, `UNITY_PASSWORD` (account with 2FA off): GameCI takes a Personal seat
+online and returns it after the build. Don't set `UNITY_LICENSE` — Unity rejects Personal `.ulf` files
+(`TimeStamp validation failed`).
 
 ## Batches
 
