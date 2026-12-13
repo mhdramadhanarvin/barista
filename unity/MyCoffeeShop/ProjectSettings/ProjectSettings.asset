@@ -13,7 +13,7 @@ PlayerSettings:
   targetDevice: 2
   useOnDemandResources: 0
   accelerometerFrequency: 60
-  companyName: DefaultCompany
+  companyName: mhdramadhanarvin
   productName: MyCoffeeShop
   defaultCursor: {fileID: 0}
   cursorHotspot: {x: 0, y: 0}
@@ -180,9 +180,9 @@ PlayerSettings:
   androidMaxAspectRatio: 2.4
   androidMinAspectRatio: 1
   applicationIdentifier:
-    Android: com.UnityTechnologies.URPBlank
-    Standalone: com.Unity-Technologies.URP-Blank
-    iPhone: com.Unity-Technologies.URP-Blank
+    Android: com.mhdramadhanarvin.mycoffeeshop
+    Standalone: com.mhdramadhanarvin.mycoffeeshop
+    iPhone: com.mhdramadhanarvin.mycoffeeshop
   buildNumber:
     Standalone: 0
     VisionOS: 0

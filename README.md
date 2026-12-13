@@ -61,6 +61,12 @@ glTFast imports every `public/<batch>.glb` from `Assets/Models/` as a prefab who
 carry the SPEC part names; `./build.sh` refreshes those copies. `Assets/Scenes/Showroom.unity` lays
 out all 23 batches in rows, fronts facing +Z, under ACES tonemapping, bloom and vignette.
 
+CI (`.github/workflows/unity-build.yml`, GameCI) builds a Linux player and a debug-signed Android APK:
+Actions → "Unity build" → Run workflow, or push a `v*` tag (which also publishes a GitHub Release).
+Download `MyCoffeeShop-linux-x86_64.tar.gz` / `MyCoffeeShop-android.apk` from the run's Artifacts.
+Needs repo secrets `UNITY_LICENSE` (`~/.local/share/unity3d/Unity/Unity_lic.ulf`), `UNITY_EMAIL`,
+`UNITY_PASSWORD`; a Personal `.ulf` expires, so refresh `UNITY_LICENSE` when activation fails.
+
 ## Batches
 
 | batch | file | parts | tris | notes |
