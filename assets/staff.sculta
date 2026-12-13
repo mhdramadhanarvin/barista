@@ -1,0 +1,316 @@
+# ============================================================================
+# BATCH: staff  ->  public/staff.glb   (spec: docs/SPEC.md › staff)
+# Staff and money: barista management UI, locker, safe, office equipment.
+#
+# Parts (exported GLB nodes):
+#   apron, nametag, time_clock, schedule_board, locker, locker_door,
+#   wage_envelope, calculator, cash_register, bill_stack, coin_stack,
+#   ledger, safe, safe_door, laptop, laptop_lid, rent_notice, utility_bill
+#
+# X lanes (mm):
+#   apron 0, nametag 350, time_clock 500, schedule_board 1250, wage_envelope 2200,
+#   calculator 2550, cash_register 3050, bill_stack 3650, coin_stack 3900,
+#   ledger 4250, locker 4750, locker_door 4750 (front of locker, -Y, 2mm air -- NOT a
+#   separate lane: it must sit docked to the body, not beside it), safe 5850,
+#   safe_door 6350, laptop 6950, laptop_lid 7350, rent_notice 7900, utility_bill 8200
+#
+# Conventions: mm, Z-up, fronts face -Y, handles point +X. Each asset sits in its own
+#   X lane (>=50mm gaps); the engine re-centres every template on load.
+#   `name = ...` -> exported GLB node.  `_name = ...` -> helper, NOT exported.
+#   Movable parts carry `# PIVOT: <point> AXIS: <axis> MOTION: <motion> <range>`.
+# ============================================================================
+
+units("mm")
+
+# === Material palette: verbatim copy of assets/_palette.sculta. Do NOT edit here --
+# === change _palette.sculta, then paste into every batch file (README: Materials). ===
+def M_steel_polished(m) = m | mat("steel_polished", color=(0.86,0.87,0.89), metallic=1, roughness=0.18)
+def M_steel_brushed(m) = m | mat("steel_brushed", color=(0.78,0.79,0.80), metallic=1, roughness=0.38)
+def M_aluminium_cast(m) = m | mat("aluminium_cast", color=(0.72,0.73,0.74), metallic=1, roughness=0.5)
+def M_chrome(m) = m | mat("chrome", color=(0.95,0.95,0.97), metallic=1, roughness=0.06)
+def M_copper(m) = m | mat("copper", color=(0.85,0.50,0.32), metallic=1, roughness=0.3)
+def M_brass(m) = m | mat("brass", color=(0.84,0.68,0.36), metallic=1, roughness=0.3)
+def M_plastic_black(m) = m | mat("plastic_black", color=(0.06,0.06,0.07), roughness=0.55)
+def M_plastic_clear(m) = m | mat("plastic_clear", color=(0.85,0.88,0.90), alpha=0.45, transmission=0.6, roughness=0.15)
+def M_bakelite(m) = m | mat("bakelite", color=(0.05,0.045,0.04), roughness=0.35)
+def M_rubber(m) = m | mat("rubber", color=(0.08,0.08,0.08), roughness=0.9)
+def M_silicone_grey(m) = m | mat("silicone_grey", color=(0.35,0.36,0.38), roughness=0.8)
+def M_glass(m) = m | mat("glass", color=(0.92,0.96,0.98), alpha=0.25, transmission=0.9, ior=1.5, roughness=0.04)
+def M_ceramic_white(m) = m | mat("ceramic_white", color=(0.95,0.94,0.91), roughness=0.22)
+def M_ceramic_glaze_ink(m) = m | mat("ceramic_glaze_ink", color=(0.12,0.16,0.22), roughness=0.25)
+def M_stoneware_matte(m) = m | mat("stoneware_matte", color=(0.62,0.58,0.52), roughness=0.85)
+def M_walnut(m) = m | mat("walnut", color=(0.36,0.22,0.13), roughness=0.6)
+def M_oak(m) = m | mat("oak", color=(0.72,0.55,0.36), roughness=0.65)
+def M_marble(m) = m | mat("marble", color=(0.92,0.91,0.89), roughness=0.3)
+def M_tile_terracotta(m) = m | mat("tile_terracotta", color=(0.72,0.42,0.30), roughness=0.85)
+def M_paint_cream(m) = m | mat("paint_cream", color=(0.93,0.89,0.80), roughness=0.5)
+def M_paint_sage(m) = m | mat("paint_sage", color=(0.52,0.60,0.52), roughness=0.5)
+def M_paper_filter(m) = m | mat("paper_filter", color=(0.97,0.96,0.92), roughness=0.95, double_sided=true)
+def M_paper_kraft(m) = m | mat("paper_kraft", color=(0.70,0.55,0.38), roughness=0.95)
+def M_cloth_linen(m) = m | mat("cloth_linen", color=(0.85,0.82,0.75), roughness=1.0)
+def M_bean_light(m) = m | mat("bean_light", color=(0.55,0.36,0.20), roughness=0.55)
+def M_bean_medium(m) = m | mat("bean_medium", color=(0.36,0.22,0.12), roughness=0.45)
+def M_bean_dark(m) = m | mat("bean_dark", color=(0.17,0.10,0.06), roughness=0.3)
+def M_bean_green(m) = m | mat("bean_green", color=(0.62,0.66,0.48), roughness=0.7)
+def M_grounds(m) = m | mat("grounds", color=(0.24,0.15,0.09), roughness=0.95)
+def M_coffee_liquid(m) = m | mat("coffee_liquid", color=(0.16,0.08,0.03), alpha=0.92, roughness=0.05)
+def M_crema(m) = m | mat("crema", color=(0.70,0.47,0.25), roughness=0.4)
+def M_milk(m) = m | mat("milk", color=(0.98,0.97,0.94), roughness=0.3)
+def M_milk_foam(m) = m | mat("milk_foam", color=(0.99,0.98,0.95), roughness=0.75)
+def M_condensed_milk(m) = m | mat("condensed_milk", color=(0.97,0.92,0.78), alpha=0.95, roughness=0.2)
+def M_water(m) = m | mat("water", color=(0.85,0.93,0.98), alpha=0.3, transmission=0.8, ior=1.33, roughness=0.02)
+def M_ice(m) = m | mat("ice", color=(0.92,0.97,1.0), alpha=0.5, transmission=0.7, ior=1.31, roughness=0.12)
+def M_screen_glow(m) = m | mat("screen_glow", color=(0.05,0.05,0.05), emissive=(0.95,0.55,0.15), emissive_strength=2)
+def M_led_green(m) = m | mat("led_green", color=(0.1,0.3,0.1), emissive=(0.2,1.0,0.3), emissive_strength=2)
+def M_lamp_glow(m) = m | mat("lamp_glow", color=(1.0,0.9,0.7), emissive=(1.0,0.82,0.55), emissive_strength=3)
+def M_leaf_green(m) = m | mat("leaf_green", color=(0.30,0.52,0.24), roughness=0.6)
+def M_leaf_dark(m) = m | mat("leaf_dark", color=(0.13,0.30,0.15), roughness=0.55)
+def M_leather_brown(m) = m | mat("leather_brown", color=(0.42,0.24,0.13), roughness=0.45)
+def M_velvet_green(m) = m | mat("velvet_green", color=(0.12,0.30,0.24), roughness=0.85)
+def M_rattan(m) = m | mat("rattan", color=(0.78,0.62,0.38), roughness=0.75)
+def M_brick(m) = m | mat("brick", color=(0.62,0.30,0.22), roughness=0.9)
+def M_concrete(m) = m | mat("concrete", color=(0.62,0.62,0.60), roughness=0.9)
+def M_paint_charcoal(m) = m | mat("paint_charcoal", color=(0.16,0.17,0.18), roughness=0.6)
+
+# === APRON (X offset = 0 mm) ========================================
+# ~600 W x 10 D x 805 H: shaped cloth_linen apron (narrow bib over a wide skirt),
+# chest pocket, looped neck strap, hanging from a steel_brushed wall hook.
+
+_hook = M_steel_brushed(box(40, 20, 15, z0=790, at=(0, 0, 0)))
+_skirt = box(600, 10, 505, z0=0, at=(0, 0, 0))                 # wide lower skirt
+_bib = box(340, 10, 305, z0=500, at=(0, 0, 0))                  # narrower bib, 5mm overlap into skirt
+_pocket = box(110, 4, 80, z0=260, at=(0, -6, 0))                # chest pocket, straddles the front face
+# neck strap: a small torus loop straddling the bib's top edge (always watertight,
+# no miter self-intersection risk like a sharp-turn tube would have here)
+_strap = torus(6, 3, segs=20, rings=10) | rot(0, 90, 0) | move(0, 0, 800)
+
+_apron_body = M_cloth_linen(_skirt | add(_bib) | add(_pocket) | add(_strap))
+
+# PIVOT: none (hanging)
+apron = _apron_body | add(_hook) | move(0, 0, 0)
+
+# === NAMETAG (X offset = 350 mm) ===================================
+# 60 W x 3 D x 25 H: brass nameplate
+# PIVOT: none (wall-mounted)
+nametag = M_brass(box(60, 3, 25, z0=0, at=(0, 0, 0))) | move(350, 0, 0)
+
+# === TIME_CLOCK (X offset = 500 mm) ===============================
+# 200 W x 120 D x 300ish H: paint_cream wall unit, screen_glow display, top-open
+# card slot, plastic_black card rack with grooved slots standing on top.
+
+_clock_body = box(200, 120, 300, z0=0, at=(0, 0, 0))
+_screen = M_screen_glow(box(140, 4, 70, z0=180, at=(0, -61, 0)))   # proud display, 1mm embed
+_slot_cut = box(90, 10, 20, z0=290, at=(0, 30, 0))                 # open-top card slot (blind, not sealed)
+_rack_base = box(60, 20, 26, z0=299, at=(0, 40, 0))                # sits on top, 1mm embed
+_rack_grooves = [box(2, 22, 22, at=(-18 + 9*i, 40, 0), z0=301) for i in range(5)]
+_rack = M_plastic_black(_rack_base | cut(_rack_grooves))
+
+# PIVOT: none (wall-mounted)
+time_clock = M_paint_cream(_clock_body | cut(_slot_cut)) | add(_screen) | add(_rack) | move(500, 0, 0)
+
+# === SCHEDULE_BOARD (X offset = 1250 mm) ==========================
+# 900 W x 25 D x 600 H: walnut frame (hollow, open front face) with a paper_filter
+# sheet pinned inside on brass push-pins.
+
+_outer = box(900, 25, 600, z0=0, at=(0, 0, 0))
+_inner = box(850, 15, 550, z0=10, at=(0, -5, 0))                    # opens the front face
+_paper = M_paper_filter(box(830, 6, 540, z0=15, at=(0, 3.5, 0)))    # backed into the recess
+_pin1 = M_brass(sphere(3, segs=12, at=(-370, -0.5, 70)))
+_pin2 = M_brass(sphere(3, segs=12, at=(370, -0.5, 70)))
+_pin3 = M_brass(sphere(3, segs=12, at=(-370, -0.5, 545)))
+_pin4 = M_brass(sphere(3, segs=12, at=(370, -0.5, 545)))
+
+# PIVOT: none (wall-mounted)
+schedule_board = M_walnut(_outer | cut(_inner)) | add(_paper) | add(_pin1) | add(_pin2) | add(_pin3) | add(_pin4) | move(1250, 0, 0)
+
+# === WAGE_ENVELOPE (X offset = 2200 mm) ===========================
+# 220 W x 110 D x 5 H: paper_kraft envelope, flap, peeking paper edge, brass seal dot.
+
+_envelope_body = box(220, 110, 5, z0=0, at=(0, 0, 0))
+_flap = box(220, 20, 3, z0=5, at=(0, 55, 0))
+_paper_edge = box(200, 6, 3, z0=4, at=(0, 40, 0))
+_seal = M_brass(cyl(8, 3, segs=16, z0=6, at=(0, 55, 0)))
+
+# PIVOT: none (desk prop)
+wage_envelope = M_paper_kraft(_envelope_body | add(_flap) | add(_paper_edge)) | add(_seal) | move(2200, 0, 0)
+
+# === CALCULATOR (X offset = 2550 mm) ==============================
+# 150 W x 200 D x ~55 H: plastic_black body, angled keypad fascia (hinged above the
+# flat base) carrying a screen_glow display and a 4x5 grid of proud rubber keys.
+
+_base = box(150, 200, 8, z0=0, at=(0, 0, 0))
+_fascia_flat = box(150, 175, 10, z0=0, at=(0, 87.5, 0))             # built flat, hinge at local y=0,z=0
+_screen = M_screen_glow(box(110, 40, 4, z0=9, at=(0, 150, 0)))
+_row0 = [box(20, 20, 4, z0=9, at=(-55 + 27.5*i, 30, 0)) for i in range(5)]
+_row1 = [box(20, 20, 4, z0=9, at=(-55 + 27.5*i, 60, 0)) for i in range(5)]
+_row2 = [box(20, 20, 4, z0=9, at=(-55 + 27.5*i, 90, 0)) for i in range(5)]
+_row3 = [box(20, 20, 4, z0=9, at=(-55 + 27.5*i, 120, 0)) for i in range(5)]
+_keys = M_rubber(_row0 | add(_row1) | add(_row2) | add(_row3))
+_fascia = M_plastic_black(_fascia_flat) | add(_screen) | add(_keys)
+# rot() pivots at the origin: the fascia was built with its hinge edge at local
+# (x,0,0), so tilting it here and THEN moving the hinge 15mm inside the base's
+# front edge (not flush with it) keeps a real overlap volume at the seam.
+_fascia_tilted = _fascia | rot(15, 0, 0) | move(0, -85, 7)
+
+# PIVOT: none (desk prop)
+calculator = M_plastic_black(_base) | add(_fascia_tilted) | move(2550, 0, 0)
+
+# === CASH_REGISTER (X offset = 3050 mm) ===========================
+# 380 W x 420 D x 110ish H: plastic_black till silhouette -- base with a cut drawer
+# seam line, angled keypad fascia with rubber keys, and a raised screen_glow
+# customer display on a chrome post at the back.
+
+_reg_base = box(380, 420, 110, z0=0, at=(0, 0, 0))
+_reg_seam_cut = box(390, 8, 3, z0=54, at=(0, -212, 0))              # drawer seam line, open-face cut
+
+_reg_kp_flat = box(160, 90, 8, z0=0, at=(0, 45, 0))                 # hinge at local y=0,z=0
+_reg_kp_row0 = [box(24, 22, 3, z0=7, at=(-40 + 40*i, 25, 0)) for i in range(3)]
+_reg_kp_row1 = [box(24, 22, 3, z0=7, at=(-40 + 40*i, 50, 0)) for i in range(3)]
+_reg_kp_row2 = [box(24, 22, 3, z0=7, at=(-40 + 40*i, 75, 0)) for i in range(3)]
+_reg_kp_keys = M_rubber(_reg_kp_row0 | add(_reg_kp_row1) | add(_reg_kp_row2))
+_reg_kp_fascia = M_plastic_black(_reg_kp_flat) | add(_reg_kp_keys)
+_reg_kp_tilted = _reg_kp_fascia | rot(18, 0, 0) | move(0, -160, 108)
+
+_reg_post = M_steel_brushed(box(14, 14, 140, z0=108, at=(0, 170, 0)))
+_reg_display = M_screen_glow(box(90, 5, 50, z0=200, at=(0, 163, 0)))
+
+# PIVOT: none (counter-mounted)
+cash_register = M_plastic_black(_reg_base | cut(_reg_seam_cut)) | add(_reg_kp_tilted) | add(_reg_post) | add(_reg_display) | move(3050, 0, 0)
+
+# === BILL_STACK (X offset = 3650 mm) ==============================
+# 160 W x 80 D x ~21 H: paint_sage notes (top note askew for a fanned page edge)
+# + paper_filter band.
+
+_notes = box(160, 80, 16, z0=0, at=(0, 0, 0))
+_note_top = box(152, 76, 3, z0=15, at=(0, 0, 0), rot=(0, 0, 2))      # 1mm embed, slight skew
+_band = box(160, 10, 3, z0=17, at=(0, 0, 0))
+
+# PIVOT: none (desk prop)
+bill_stack = M_paint_sage(_notes | add(_note_top)) | add(M_paper_filter(_band)) | move(3650, 0, 0)
+
+# === COIN_STACK (X offset = 3900 mm) ==============================
+# Ø25 x 30 H: brass stacked coins
+# Stack of thin cylinders (ponytail: single extruded coin to represent stack)
+
+_coin1 = M_brass(cyl(12.5, 3, segs=24, z0=0, at=(0, 0, 0)))
+_coin2 = M_brass(cyl(12.5, 3, segs=24, z0=3, at=(0, 0, 0)))
+_coin3 = M_brass(cyl(12.5, 3, segs=24, z0=6, at=(0, 0, 0)))
+_coin4 = M_brass(cyl(12.5, 3, segs=24, z0=9, at=(0, 0, 0)))
+_coin5 = M_brass(cyl(12.5, 3, segs=24, z0=12, at=(0, 0, 0)))
+
+# PIVOT: none (desk prop)
+coin_stack = _coin1 | add(_coin2) | add(_coin3) | add(_coin4) | add(_coin5) | move(3900, 0, 0)
+
+# === LEDGER (X offset = 4250 mm) ==================================
+# 300 W x 220 D x 30 H: walnut cover + paper_filter page block with 3 grooved
+# page-edge lines cut into its +Y face.
+
+_ledger_cover = box(300, 220, 10, z0=0, at=(0, 0, 0))
+_ledger_pages = box(290, 210, 20, z0=10, at=(0, 0, 0))
+_page_grooves = [box(292, 4, 1.5, z0=12 + 4*i, at=(0, 105.5, 0)) for i in range(3)]
+
+# PIVOT: none (desk prop)
+ledger = M_walnut(_ledger_cover) | add(M_paper_filter(_ledger_pages | cut(_page_grooves))) | move(4250, 0, 0)
+
+# === LOCKER (X offset = 4750 mm) ==================================
+# 400 W x 450 D x 1800 H: plain paint_sage body -- the door sits directly in
+# front of it (nearly full coverage), so the vent slots live on the DOOR where
+# they are actually visible, not on the body where the closed door would hide them.
+
+_locker_body = box(400, 450, 1800, z0=0, at=(0, 0, 0))
+
+# PIVOT: none (floor-standing)
+locker = M_paint_sage(_locker_body) | vcolor(color=(1,1,1), sun=(0.3,-0.5,0.8), ambient=0.45, ao=0.35, multiply=true) | move(4750, 0, 0)
+
+# === LOCKER_DOOR (docked to locker, same X lane = 4750, in front of the body) ===
+# ~396 W x 20 D x 1790 H: paint_sage door sitting 2mm clear of the locker's front
+# face, aligned on X with the body (not a separate side lane). 3 bands of cut
+# (blind) vent slots on its outer face, chrome D-handle opposite the hinge,
+# steel_brushed nameplate holder with a recessed card slot.
+# PIVOT: hinge at +X edge AXIS: Z MOTION: rotate 0-110
+
+_door_body = box(396, 20, 1790, z0=5, at=(0, -237, 0))              # body front -225; 2mm air -> door back -227
+_vent_cuts_a = [box(140, 11, 12, z0=190 + 20*i, at=(0, -242.5, 0)) for i in range(4)]
+_vent_cuts_b = [box(140, 11, 12, z0=590 + 20*i, at=(0, -242.5, 0)) for i in range(4)]
+_vent_cuts_c = [box(140, 11, 12, z0=990 + 20*i, at=(0, -242.5, 0)) for i in range(4)]
+_vents = _vent_cuts_a | add(_vent_cuts_b) | add(_vent_cuts_c)
+_handle = M_chrome(box(10, 8, 60, z0=895, at=(-170, -249, 0)))
+_plate_base = box(70, 4, 30, z0=1700, at=(0, -248, 0))
+_plate_slot = box(55, 3, 20, z0=1705, at=(0, -250.5, 0))
+_plate = M_steel_brushed(_plate_base | cut(_plate_slot))
+
+# PIVOT: right edge (198, -227, 900) AXIS: Z MOTION: rotate 0-110
+locker_door = M_paint_sage(_door_body | cut(_vents)) | add(_handle) | add(_plate) | move(4750, 0, 0)
+
+# === SAFE (X offset = 5850 mm) =====================================
+# 450 W x 450 D x 600 H: steel_brushed chunky body, bevelled vertical edges,
+# 4 rubber feet.
+
+_safe_body = box(450, 450, 600, z0=8, at=(0, 0, 0)) | bevel(vertical, 15)
+_foot1 = M_rubber(cyl(20, 10, segs=16, at=(190, 190, 0), z0=0))
+_foot2 = M_rubber(cyl(20, 10, segs=16, at=(-190, 190, 0), z0=0))
+_foot3 = M_rubber(cyl(20, 10, segs=16, at=(190, -190, 0), z0=0))
+_foot4 = M_rubber(cyl(20, 10, segs=16, at=(-190, -190, 0), z0=0))
+
+# PIVOT: none (floor-standing)
+safe = M_steel_brushed(_safe_body) | add(_foot1) | add(_foot2) | add(_foot3) | add(_foot4) | vcolor(color=(1,1,1), sun=(0.3,-0.5,0.8), ambient=0.45, ao=0.35, multiply=true) | move(5850, 0, 0)
+
+# === SAFE_DOOR (X offset = 6350 mm) ================================
+# ~430 W x 40 D x 580 H: steel_brushed door with a raised picture-frame rim, a
+# chrome dial with 12 ticks, and a chrome handle opposite the hinge.
+
+_door_body = box(430, 40, 580, z0=10, at=(0, 0, 0))
+_rim_outer = box(410, 5, 560, z0=20, at=(0, -21.5, 0))
+_rim_inner = box(380, 7, 530, z0=20, at=(0, -21.5, 0))
+_rim = _rim_outer | cut(_rim_inner)
+_dial_body = M_chrome(cyl(45, 10, segs=32, axis=y, at=(-140, -23, 290)))
+_dial_ticks = [M_chrome(box(2, 4, 8, at=(-140 + 42*cos(30.0*i*pi/180), -27, 290 + 42*sin(30.0*i*pi/180)), rot=(0, 30.0*i, 0))) for i in range(12)]
+_dial = _dial_body | add(_dial_ticks)
+_handle_boss = M_chrome(box(18, 10, 18, z0=150, at=(-150, -22, 0)))
+_handle_bar = M_chrome(box(8, 8, 50, z0=167, at=(-150, -22, 0)))
+_door_assembly = _door_body | add(_rim)
+
+# PIVOT: hinge at +X edge AXIS: Z MOTION: rotate 0-110
+safe_door = M_steel_brushed(_door_assembly) | add(_dial) | add(_handle_boss) | add(_handle_bar) | move(6350, 0, 0)
+
+# === LAPTOP (X offset = 6950 mm) ===================================
+# 350 W x 250 D x 20 H: aluminium_cast base, cut trackpad inset, 4x10 grid of
+# proud plastic_black keyboard keys.
+
+_laptop_base = box(350, 250, 20, z0=0, at=(0, 0, 0))
+_trackpad_cut = box(110, 70, 6, z0=16, at=(0, -70, 0))
+_kb_row0 = [box(18, 14, 4, z0=19, at=(-99 + 22*i, -10, 0)) for i in range(10)]
+_kb_row1 = [box(18, 14, 4, z0=19, at=(-99 + 22*i, 10, 0)) for i in range(10)]
+_kb_row2 = [box(18, 14, 4, z0=19, at=(-99 + 22*i, 30, 0)) for i in range(10)]
+_kb_row3 = [box(18, 14, 4, z0=19, at=(-99 + 22*i, 50, 0)) for i in range(10)]
+_keys = M_plastic_black(_kb_row0 | add(_kb_row1) | add(_kb_row2) | add(_kb_row3))
+
+# PIVOT: none (desk prop, closed)
+laptop = M_aluminium_cast(_laptop_base | cut(_trackpad_cut)) | add(_keys) | move(6950, 0, 0)
+
+# === LAPTOP_LID (X offset = 7350 mm) ==============================
+# 350 W x 240 D x 8 H panel: aluminium_cast, screen_glow inner face, built flat
+# (closed) with its hinge at the local origin, then rotated open to ~100 deg and
+# lifted ~3mm clear of the counter at the hinge (the "air" an assembled hinge
+# barrel would need above the base).
+
+_lid_flat = box(350, 240, 8, z0=0, at=(0, -120, 0))
+_lid_screen = M_screen_glow(box(320, 220, 4, z0=7, at=(0, -120, 0)))
+_lid = M_aluminium_cast(_lid_flat) | add(_lid_screen)
+
+# PIVOT: rear hinge (7350, 0, 3) AXIS: X MOTION: rotate 0-110 (modelled open ~100)
+laptop_lid = _lid | rot(-100, 0, 0) | move(7350, 0, 3)
+
+# === RENT_NOTICE (X offset = 7900 mm) =============================
+# 210 W x 2 D x 297 H: paper_filter sheet (A4 size), blank
+# Single flat sheet
+
+# PIVOT: none (wall-mounted, can be moved)
+rent_notice = M_paper_filter(box(210, 2, 297, z0=0, at=(0, 0, 0))) | move(7900, 0, 0)
+
+# === UTILITY_BILL (X offset = 8200 mm) =============================
+# 210 W x 2 D x 297 H: paper_filter sheet (A4 size), blank
+# Single flat sheet
+
+# PIVOT: none (wall-mounted, can be moved)
+utility_bill = M_paper_filter(box(210, 2, 297, z0=0, at=(0, 0, 0))) | move(8200, 0, 0)

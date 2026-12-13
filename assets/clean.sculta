@@ -1,0 +1,203 @@
+# ============================================================================
+# BATCH: clean  ->  public/clean.glb   (spec: docs/SPEC.md › clean)
+# Cleanup props: trash bin, bus tub, dish rack, cleaning rag, spray bottle,
+#   broom, dustpan, mop, mop bucket, wet floor sign.
+#   Unblocks game mechanic 5 (clean tables).
+#
+# Parts (exported GLB nodes):
+#   trash_bin, trash_bin_lid, bus_tub, dish_rack, cleaning_rag, spray_bottle,
+#   broom, dustpan, mop, mop_bucket, wet_floor_sign
+#
+# X lanes (mm):
+#   trash_bin 0, bus_tub 450, dish_rack 1000, cleaning_rag 1550, spray_bottle 1900,
+#   broom 2200, dustpan 2600, mop 3100, mop_bucket 3650, wet_floor_sign 4200
+#
+# Conventions: mm, Z-up, fronts face -Y, handles point +X. Each asset sits in its own
+#   X lane (>=50mm gaps); the engine re-centres every template on load.
+#   `name = ...` -> exported GLB node.  `_name = ...` -> helper, NOT exported.
+#   Movable parts carry `# PIVOT: <point> AXIS: <axis> MOTION: <motion> <range>`.
+#
+# Notes:
+#   - Cleanup props are built at the origin, then moved once into their lane.
+#   - Trash bin lid sits clear of the bin rim; dish rack is a simple tube grid.
+# ============================================================================
+
+units("mm")
+
+# === Material palette: verbatim copy of assets/_palette.sculta. Do NOT edit here --
+# === change _palette.sculta, then paste into every batch file (README: Materials). ===
+def M_steel_polished(m) = m | mat("steel_polished", color=(0.86,0.87,0.89), metallic=1, roughness=0.18)
+def M_steel_brushed(m) = m | mat("steel_brushed", color=(0.78,0.79,0.80), metallic=1, roughness=0.38)
+def M_aluminium_cast(m) = m | mat("aluminium_cast", color=(0.72,0.73,0.74), metallic=1, roughness=0.5)
+def M_chrome(m) = m | mat("chrome", color=(0.95,0.95,0.97), metallic=1, roughness=0.06)
+def M_copper(m) = m | mat("copper", color=(0.85,0.50,0.32), metallic=1, roughness=0.3)
+def M_brass(m) = m | mat("brass", color=(0.84,0.68,0.36), metallic=1, roughness=0.3)
+def M_plastic_black(m) = m | mat("plastic_black", color=(0.06,0.06,0.07), roughness=0.55)
+def M_plastic_clear(m) = m | mat("plastic_clear", color=(0.85,0.88,0.90), alpha=0.45, transmission=0.6, roughness=0.15)
+def M_bakelite(m) = m | mat("bakelite", color=(0.05,0.045,0.04), roughness=0.35)
+def M_rubber(m) = m | mat("rubber", color=(0.08,0.08,0.08), roughness=0.9)
+def M_silicone_grey(m) = m | mat("silicone_grey", color=(0.35,0.36,0.38), roughness=0.8)
+def M_glass(m) = m | mat("glass", color=(0.92,0.96,0.98), alpha=0.25, transmission=0.9, ior=1.5, roughness=0.04)
+def M_ceramic_white(m) = m | mat("ceramic_white", color=(0.95,0.94,0.91), roughness=0.22)
+def M_ceramic_glaze_ink(m) = m | mat("ceramic_glaze_ink", color=(0.12,0.16,0.22), roughness=0.25)
+def M_stoneware_matte(m) = m | mat("stoneware_matte", color=(0.62,0.58,0.52), roughness=0.85)
+def M_walnut(m) = m | mat("walnut", color=(0.36,0.22,0.13), roughness=0.6)
+def M_oak(m) = m | mat("oak", color=(0.72,0.55,0.36), roughness=0.65)
+def M_marble(m) = m | mat("marble", color=(0.92,0.91,0.89), roughness=0.3)
+def M_tile_terracotta(m) = m | mat("tile_terracotta", color=(0.72,0.42,0.30), roughness=0.85)
+def M_paint_cream(m) = m | mat("paint_cream", color=(0.93,0.89,0.80), roughness=0.5)
+def M_paint_sage(m) = m | mat("paint_sage", color=(0.52,0.60,0.52), roughness=0.5)
+def M_paper_filter(m) = m | mat("paper_filter", color=(0.97,0.96,0.92), roughness=0.95, double_sided=true)
+def M_paper_kraft(m) = m | mat("paper_kraft", color=(0.70,0.55,0.38), roughness=0.95)
+def M_cloth_linen(m) = m | mat("cloth_linen", color=(0.85,0.82,0.75), roughness=1.0)
+def M_bean_light(m) = m | mat("bean_light", color=(0.55,0.36,0.20), roughness=0.55)
+def M_bean_medium(m) = m | mat("bean_medium", color=(0.36,0.22,0.12), roughness=0.45)
+def M_bean_dark(m) = m | mat("bean_dark", color=(0.17,0.10,0.06), roughness=0.3)
+def M_bean_green(m) = m | mat("bean_green", color=(0.62,0.66,0.48), roughness=0.7)
+def M_grounds(m) = m | mat("grounds", color=(0.24,0.15,0.09), roughness=0.95)
+def M_coffee_liquid(m) = m | mat("coffee_liquid", color=(0.16,0.08,0.03), alpha=0.92, roughness=0.05)
+def M_crema(m) = m | mat("crema", color=(0.70,0.47,0.25), roughness=0.4)
+def M_milk(m) = m | mat("milk", color=(0.98,0.97,0.94), roughness=0.3)
+def M_milk_foam(m) = m | mat("milk_foam", color=(0.99,0.98,0.95), roughness=0.75)
+def M_condensed_milk(m) = m | mat("condensed_milk", color=(0.97,0.92,0.78), alpha=0.95, roughness=0.2)
+def M_water(m) = m | mat("water", color=(0.85,0.93,0.98), alpha=0.3, transmission=0.8, ior=1.33, roughness=0.02)
+def M_ice(m) = m | mat("ice", color=(0.92,0.97,1.0), alpha=0.5, transmission=0.7, ior=1.31, roughness=0.12)
+def M_screen_glow(m) = m | mat("screen_glow", color=(0.05,0.05,0.05), emissive=(0.95,0.55,0.15), emissive_strength=2)
+def M_led_green(m) = m | mat("led_green", color=(0.1,0.3,0.1), emissive=(0.2,1.0,0.3), emissive_strength=2)
+def M_lamp_glow(m) = m | mat("lamp_glow", color=(1.0,0.9,0.7), emissive=(1.0,0.82,0.55), emissive_strength=3)
+def M_leaf_green(m) = m | mat("leaf_green", color=(0.30,0.52,0.24), roughness=0.6)
+def M_leaf_dark(m) = m | mat("leaf_dark", color=(0.13,0.30,0.15), roughness=0.55)
+def M_leather_brown(m) = m | mat("leather_brown", color=(0.42,0.24,0.13), roughness=0.45)
+def M_velvet_green(m) = m | mat("velvet_green", color=(0.12,0.30,0.24), roughness=0.85)
+def M_rattan(m) = m | mat("rattan", color=(0.78,0.62,0.38), roughness=0.75)
+def M_brick(m) = m | mat("brick", color=(0.62,0.30,0.22), roughness=0.9)
+def M_concrete(m) = m | mat("concrete", color=(0.62,0.62,0.60), roughness=0.9)
+def M_paint_charcoal(m) = m | mat("paint_charcoal", color=(0.16,0.17,0.18), roughness=0.6)
+
+# === TRASH_BIN (X offset = 0 mm) === ----------------------------------------
+# Ø300 × 600 steel_brushed hollow cylinder, open top, 4mm wall
+_bin_body = revolve([(0,0),(150,0),(150,4),(150,600),(146,600),(146,4),(0,4)], segs=48)
+# PIVOT: base centre AXIS: Z MOTION: none (static; can be moved manually).
+trash_bin = M_steel_brushed(_bin_body) | move(0, 0, 0)
+
+# === TRASH_BIN_LID (X offset = 0 mm, Z = 602 mm) === ------------------------
+# Ø306 shallow dome flap (55mm rise, reads as a lid not a cone) + an 80mm
+# hinge-bar knuckle across the back edge. steel_brushed. Sits 2mm clear above
+# the bin rim (600).
+_lid_dome = revolve([(0,0),(153,0),(153,2),(140,10),(90,35),(30,50),(0,55)], segs=48)
+_hinge = cyl(8, 80, segs=16, z0=-40) | rot(0, 90, 0) | move(0, 135, 8)
+_lid = _lid_dome | add(_hinge)
+# PIVOT: rim centre at +Y AXIS: X MOTION: rotate 0-100
+trash_bin_lid = M_steel_brushed(_lid) | move(0, 0, 602)
+
+# === BUS_TUB (X offset = 450 mm) === ----------------------------------------
+# 500 × 350 × 150, plastic_black open tub, 4mm wall, rounded corners
+_tub = box(500, 350, 150, z0=0) | shell(4, open_top=true) | bevel(top_rim, 2)
+# PIVOT: base centre AXIS: Z MOTION: none (static; can be lifted).
+bus_tub = M_plastic_black(_tub) | move(450, 0, 0)
+
+# === DISH_RACK (X offset = 1000 mm) === ----------------------------------------
+# 500 × 500 × 150, steel_brushed frame with X and Y box bars
+# Simple frame structure: base, X bars, Y bars all merged into one part
+# ponytail: 10 bars in each direction; simplified from wire grid to avoid FLOATING_SHELL
+_frame_base = box(500, 500, 10, z0=0)
+_b1 = box(500, 10, 70, z0=10, at=(0, -200, 0))
+_b2 = box(500, 10, 70, z0=10, at=(0, -150, 0))
+_b3 = box(500, 10, 70, z0=10, at=(0, -100, 0))
+_b4 = box(500, 10, 70, z0=10, at=(0, -50, 0))
+_b5 = box(500, 10, 70, z0=10, at=(0, 0, 0))
+_b6 = box(500, 10, 70, z0=10, at=(0, 50, 0))
+_b7 = box(500, 10, 70, z0=10, at=(0, 100, 0))
+_b8 = box(500, 10, 70, z0=10, at=(0, 150, 0))
+_b9 = box(500, 10, 70, z0=10, at=(0, 200, 0))
+_bars_y = _b1 | add(_b2) | add(_b3) | add(_b4) | add(_b5) | add(_b6) | add(_b7) | add(_b8) | add(_b9)
+_c1 = box(10, 500, 70, z0=10, at=(-200, 0, 0))
+_c2 = box(10, 500, 70, z0=10, at=(-150, 0, 0))
+_c3 = box(10, 500, 70, z0=10, at=(-100, 0, 0))
+_c4 = box(10, 500, 70, z0=10, at=(-50, 0, 0))
+_c5 = box(10, 500, 70, z0=10, at=(0, 0, 0))
+_c6 = box(10, 500, 70, z0=10, at=(50, 0, 0))
+_c7 = box(10, 500, 70, z0=10, at=(100, 0, 0))
+_c8 = box(10, 500, 70, z0=10, at=(150, 0, 0))
+_c9 = box(10, 500, 70, z0=10, at=(200, 0, 0))
+_bars_x = _c1 | add(_c2) | add(_c3) | add(_c4) | add(_c5) | add(_c6) | add(_c7) | add(_c8) | add(_c9)
+_rack = _frame_base | add(_bars_y) | add(_bars_x)
+# PIVOT: base centre AXIS: Z MOTION: none (static; can be lifted).
+dish_rack = M_steel_brushed(_rack) | move(1000, 0, 0)
+
+# === CLEANING_RAG (X offset = 1550 mm) === -----------------------------------
+# 300 × 300 × ~10, cloth_linen folded slab, subsurf(1) soft
+_rag = box(300, 300, 10, z0=0) | bevel(all, 8) | subsurf(1)
+# PIVOT: centre AXIS: Z MOTION: picked up (held/dragged).
+cleaning_rag = M_cloth_linen(_rag) | move(1550, 0, 0)
+
+# === SPRAY_BOTTLE (X offset = 1900 mm) === ----------------------------------
+# Ø80 x 260, plastic_clear solid body + neck, plastic_black trigger head with
+# a nozzle pointing -Y and a lever hanging below it -- both visible outside
+# the body silhouette, not buried inside it. Solid (no hollow interior).
+_body = cyl(40, 190, segs=32, z0=0)
+_neck = cyl(12, 40, segs=24, z0=180)
+_head = box(50, 60, 50, z0=210, at=(0, -5, 0))
+_nozzle = cyl(6, 40, segs=16, z0=0) | rot(90, 0, 0) | move(0, -30, 235)
+_lever = box(10, 8, 45, z0=195, at=(0, -35, 0))
+# PIVOT: bottle neck AXIS: Z MOTION: picked up.
+spray_bottle = M_plastic_clear(_body | add(_neck)) | add(M_plastic_black(_head | add(_nozzle) | add(_lever))) | move(1900, 0, 0)
+
+# === BROOM (X offset = 2200 mm) === ------------------------------------------
+# 300W x 60D x 80H plastic_black head + rubber bristles at z=0 (floor), oak
+# handle rising from inside the head to 1500mm -- bristles down, as a broom
+# actually stands.
+_bristles = box(300, 70, 40, z0=0)
+_head = box(300, 60, 80, z0=25)
+_handle = tube(bezier([(0,0,90),(0,0,1500)], segs=24), r=12)
+# PIVOT: handle grip centre AXIS: Z MOTION: picked up (held by handle).
+broom = M_rubber(_bristles) | add(M_plastic_black(_head)) | add(M_oak(_handle)) | move(2200, 0, 0)
+
+# === DUSTPAN (X offset = 2600 mm) === ----------------------------------------
+# 300W x 260D flat pan (6mm floor) with 30mm back/side walls (open front, -Y)
+# and a short 100mm handle rising off the back wall. plastic_black.
+_pan_base = box(300, 260, 6, z0=0)
+_wall_back = box(300, 10, 30, z0=4, at=(0, 125, 0))
+_wall_left = box(10, 260, 30, z0=4, at=(-145, 0, 0))
+_wall_right = box(10, 260, 30, z0=4, at=(145, 0, 0))
+_handle_dp = cyl(12, 100, segs=16, z0=29, at=(0, 125, 0))
+_dustpan = _pan_base | add(_wall_back) | add(_wall_left) | add(_wall_right) | add(_handle_dp)
+# PIVOT: handle grip AXIS: Z MOTION: picked up.
+dustpan = M_plastic_black(_dustpan) | move(2600, 0, 0)
+
+# === MOP (X offset = 3100 mm) === -------------------------------------------
+# Ø350 cloth_linen mop head mass at z=0 (floor), oak handle rising from inside
+# the head to 1400mm -- head down, as a mop actually stands.
+_mop_head = sphere(1, segs=32) | scale(175, 175, 90) | move(0, 0, 90)
+_mop_handle = tube(bezier([(0,0,90),(0,0,1400)], segs=24), r=12)
+# PIVOT: handle grip AXIS: Z MOTION: picked up (held by handle).
+mop = M_cloth_linen(_mop_head) | add(M_oak(_mop_handle)) | move(3100, 0, 0)
+
+# === MOP_BUCKET (X offset = 3650 mm) === ------------------------------------
+# 450 × 350 × 350, plastic_black open bucket, wringer box on top edge, 4 casters
+# Main bucket: revolved cylinder
+_bucket = revolve([(0,0),(225,0),(225,3),(225,350),(222,350),(222,3),(0,3)], segs=48)
+# Wringer box: sits on top edge of bucket at +Y
+_wringer = box(400, 50, 80, z0=350, at=(0, 160, 0))
+# 4 casters: small cylinders at corners (Ø20 × 20), computed via single loop
+# ponytail: flat 1D iteration for 2x2 grid, positions hardcoded.
+_c1 = cyl(10, 20, segs=16, z0=0, at=(-90, -70, 0))
+_c2 = cyl(10, 20, segs=16, z0=0, at=(90, -70, 0))
+_c3 = cyl(10, 20, segs=16, z0=0, at=(-90, 70, 0))
+_c4 = cyl(10, 20, segs=16, z0=0, at=(90, 70, 0))
+_casters = _c1 | add(_c2) | add(_c3) | add(_c4)
+_bucket_full = _bucket | add(_wringer) | add(_casters)
+# PIVOT: base centre AXIS: Z MOTION: none (static; can be lifted).
+mop_bucket = M_plastic_black(_bucket_full) | move(3650, 0, 0)
+
+# === WET_FLOOR_SIGN (X offset = 4200 mm) === --------------------------------
+# 300W paint_cream A-frame, 900mm tall apex, feet 350mm apart in Y.
+# Each panel is a 917mm box rotated 11deg about its own floor-contact origin
+# (rot happens before move, so the pivot is the panel's own base edge), so the
+# two tops meet at (0,900) and the two feet land at y=-175 / y=+175 exactly:
+# tan(11deg) = 175/900, L = 900/cos(11deg) = 917.
+_panel_l = box(300, 20, 917, z0=0) | rot(-11, 0, 0) | move(0, -175, 0)
+_panel_r = box(300, 20, 917, z0=0) | rot(11, 0, 0) | move(0, 175, 0)
+_sign = _panel_l | add(_panel_r)
+# PIVOT: none (static; placed and left).
+wet_floor_sign = M_paint_cream(_sign) | move(4200, 0, 0)

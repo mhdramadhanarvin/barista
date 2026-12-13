@@ -1,0 +1,324 @@
+# ============================================================================
+# BATCH: plants  ->  public/plants.glb   (spec: docs/SPEC.md › plants)
+# Desk and container plants for the café: succulent, cactus, snake plant,
+#   pothos, herb trough, fiddle-leaf fig, monstera, olive tree, divider trough.
+#
+# Parts (exported GLB nodes, 2 per plant = pot/container + foliage):
+#   plant_succulent, plant_succulent_foliage, plant_cactus, plant_cactus_foliage,
+#   plant_snake, plant_snake_foliage, plant_pothos, plant_pothos_foliage,
+#   plant_herb, plant_herb_foliage, plant_fiddle, plant_fiddle_foliage,
+#   plant_monstera, plant_monstera_foliage, plant_olive, plant_olive_foliage,
+#   planter_trough, planter_trough_foliage
+#
+# X lanes (mm):
+#   succulent 0, cactus 300, snake 650, pothos 1000, herb 1400, fiddle 2050,
+#   monstera 2950, olive 3800, trough 4800
+#   (pot and its _foliage share the same lane, stacked at the same origin.)
+#
+# Conventions: mm, Z-up, fronts face -Y, handles point +X (n/a here). Each plant
+#   sits in its own X lane (>=50mm gaps). `name = ...` -> exported GLB node.
+#   `_name = ...` -> helper, NOT exported. All parts are static:
+#   `# PIVOT: none (static; lift the whole plant).` above every export.
+#
+# Notes:
+#   - Every plant = pot (container) + <plant>_foliage (soil + stems/trunk +
+#     leaves, unioned into one shell). Soil sits inside the pot with >=3mm air
+#     to the inner wall (CAFE_PLANTER pattern in furn.sculta); leaves/stems
+#     straddle the soil surface so the foliage stays one watertight shell.
+#   - Pots are straight-walled open-top revolves (one closed profile: outer
+#     wall up, across the rim, inner wall down, floor) -- no taper, to keep
+#     the hollow-cavity radius constant and the clearance math simple.
+#   - EXCEPTION: plant_pothos_foliage's trailing vines dip below z=0 (down to
+#     ~ -220mm) once they clear the pot rim and drape outside it; the pot's
+#     own origin stays at its bottom (z=0) as usual, only the vine geometry
+#     goes negative. Vines keep >=20mm clearance from the pot wall band.
+#   - Only palette macros used for foliage: M_leaf_green (succulent, cactus,
+#     snake, pothos, herb, fiddle, monstera, trough hedge), M_leaf_dark
+#     (olive canopy+trunk, per spec), M_grounds (all soil). No new material
+#     values invented.
+# ============================================================================
+
+units("mm")
+
+# === Material palette: verbatim copy of assets/_palette.sculta. Do NOT edit here --
+# === change _palette.sculta, then paste into every batch file (README: Materials). ===
+def M_steel_polished(m) = m | mat("steel_polished", color=(0.86,0.87,0.89), metallic=1, roughness=0.18)
+def M_steel_brushed(m) = m | mat("steel_brushed", color=(0.78,0.79,0.80), metallic=1, roughness=0.38)
+def M_aluminium_cast(m) = m | mat("aluminium_cast", color=(0.72,0.73,0.74), metallic=1, roughness=0.5)
+def M_chrome(m) = m | mat("chrome", color=(0.95,0.95,0.97), metallic=1, roughness=0.06)
+def M_copper(m) = m | mat("copper", color=(0.85,0.50,0.32), metallic=1, roughness=0.3)
+def M_brass(m) = m | mat("brass", color=(0.84,0.68,0.36), metallic=1, roughness=0.3)
+def M_plastic_black(m) = m | mat("plastic_black", color=(0.06,0.06,0.07), roughness=0.55)
+def M_plastic_clear(m) = m | mat("plastic_clear", color=(0.85,0.88,0.90), alpha=0.45, transmission=0.6, roughness=0.15)
+def M_bakelite(m) = m | mat("bakelite", color=(0.05,0.045,0.04), roughness=0.35)
+def M_rubber(m) = m | mat("rubber", color=(0.08,0.08,0.08), roughness=0.9)
+def M_silicone_grey(m) = m | mat("silicone_grey", color=(0.35,0.36,0.38), roughness=0.8)
+def M_glass(m) = m | mat("glass", color=(0.92,0.96,0.98), alpha=0.25, transmission=0.9, ior=1.5, roughness=0.04)
+def M_ceramic_white(m) = m | mat("ceramic_white", color=(0.95,0.94,0.91), roughness=0.22)
+def M_ceramic_glaze_ink(m) = m | mat("ceramic_glaze_ink", color=(0.12,0.16,0.22), roughness=0.25)
+def M_stoneware_matte(m) = m | mat("stoneware_matte", color=(0.62,0.58,0.52), roughness=0.85)
+def M_walnut(m) = m | mat("walnut", color=(0.36,0.22,0.13), roughness=0.6)
+def M_oak(m) = m | mat("oak", color=(0.72,0.55,0.36), roughness=0.65)
+def M_marble(m) = m | mat("marble", color=(0.92,0.91,0.89), roughness=0.3)
+def M_tile_terracotta(m) = m | mat("tile_terracotta", color=(0.72,0.42,0.30), roughness=0.85)
+def M_paint_cream(m) = m | mat("paint_cream", color=(0.93,0.89,0.80), roughness=0.5)
+def M_paint_sage(m) = m | mat("paint_sage", color=(0.52,0.60,0.52), roughness=0.5)
+def M_paper_filter(m) = m | mat("paper_filter", color=(0.97,0.96,0.92), roughness=0.95, double_sided=true)
+def M_paper_kraft(m) = m | mat("paper_kraft", color=(0.70,0.55,0.38), roughness=0.95)
+def M_cloth_linen(m) = m | mat("cloth_linen", color=(0.85,0.82,0.75), roughness=1.0)
+def M_bean_light(m) = m | mat("bean_light", color=(0.55,0.36,0.20), roughness=0.55)
+def M_bean_medium(m) = m | mat("bean_medium", color=(0.36,0.22,0.12), roughness=0.45)
+def M_bean_dark(m) = m | mat("bean_dark", color=(0.17,0.10,0.06), roughness=0.3)
+def M_bean_green(m) = m | mat("bean_green", color=(0.62,0.66,0.48), roughness=0.7)
+def M_grounds(m) = m | mat("grounds", color=(0.24,0.15,0.09), roughness=0.95)
+def M_coffee_liquid(m) = m | mat("coffee_liquid", color=(0.16,0.08,0.03), alpha=0.92, roughness=0.05)
+def M_crema(m) = m | mat("crema", color=(0.70,0.47,0.25), roughness=0.4)
+def M_milk(m) = m | mat("milk", color=(0.98,0.97,0.94), roughness=0.3)
+def M_milk_foam(m) = m | mat("milk_foam", color=(0.99,0.98,0.95), roughness=0.75)
+def M_condensed_milk(m) = m | mat("condensed_milk", color=(0.97,0.92,0.78), alpha=0.95, roughness=0.2)
+def M_water(m) = m | mat("water", color=(0.85,0.93,0.98), alpha=0.3, transmission=0.8, ior=1.33, roughness=0.02)
+def M_ice(m) = m | mat("ice", color=(0.92,0.97,1.0), alpha=0.5, transmission=0.7, ior=1.31, roughness=0.12)
+def M_screen_glow(m) = m | mat("screen_glow", color=(0.05,0.05,0.05), emissive=(0.95,0.55,0.15), emissive_strength=2)
+def M_led_green(m) = m | mat("led_green", color=(0.1,0.3,0.1), emissive=(0.2,1.0,0.3), emissive_strength=2)
+def M_lamp_glow(m) = m | mat("lamp_glow", color=(1.0,0.9,0.7), emissive=(1.0,0.82,0.55), emissive_strength=3)
+def M_leaf_green(m) = m | mat("leaf_green", color=(0.30,0.52,0.24), roughness=0.6)
+def M_leaf_dark(m) = m | mat("leaf_dark", color=(0.13,0.30,0.15), roughness=0.55)
+def M_leather_brown(m) = m | mat("leather_brown", color=(0.42,0.24,0.13), roughness=0.45)
+def M_velvet_green(m) = m | mat("velvet_green", color=(0.12,0.30,0.24), roughness=0.85)
+def M_rattan(m) = m | mat("rattan", color=(0.78,0.62,0.38), roughness=0.75)
+def M_brick(m) = m | mat("brick", color=(0.62,0.30,0.22), roughness=0.9)
+def M_concrete(m) = m | mat("concrete", color=(0.62,0.62,0.60), roughness=0.9)
+def M_paint_charcoal(m) = m | mat("paint_charcoal", color=(0.16,0.17,0.18), roughness=0.6)
+
+# Shared helper: straight-walled open-top pot (outer wall up, across the rim,
+# inner wall down, floor), one closed revolve profile per rule #2 (AUTHORING.md).
+def simple_pot(r_out, h, wall, floor_t) = revolve([(0,0),(r_out,0),(r_out,h),(r_out-wall,h),(r_out-wall,floor_t),(0,floor_t)], segs=48)
+
+# === PLANT_SUCCULENT (X offset = 0 mm) === pot --------------------------
+# Ø110 x 90 ceramic_white desk pot. 6mm wall, 10mm floor -> inner r=49.
+SUCCULENT_X = 0
+_succulent_pot = simple_pot(55, 90, 6, 10)
+# PIVOT: none (static; lift the whole plant).
+plant_succulent = M_ceramic_white(_succulent_pot)
+  | vcolor(color=(1,1,1), sun=(0.3,-0.5,0.8), ambient=0.45, ao=0.35, multiply=true)
+  | move(SUCCULENT_X, 0, 0)
+
+# === PLANT_SUCCULENT_FOLIAGE (X offset = 0 mm, stacked in same lane) === --
+# Soil disc (6mm clear of the r=49 inner wall) + 9-leaf rosette in two rings
+# of scaled spheres rotated about Z. Leaves are tall (z half-extent 20-22)
+# so they dip into the soil (overlap) and poke ~10mm above the rim (z=90)
+# for visibility, while staying well clear of the inner wall radially.
+_succulent_soil = cyl(43, 60, segs=48, z0=10)
+_succulent_leaf_in = [sphere(1, segs=16) | scale(22, 12, 20) | rot(0, 0, 90 * k)
+  | move(12 * cos(pi * 90 * k / 180), 12 * sin(pi * 90 * k / 180), 80) for k in range(4)]
+_succulent_leaf_out = [sphere(1, segs=16) | scale(22, 12, 22) | rot(0, 0, 72 * k + 36)
+  | move(20 * cos(pi * (72 * k + 36) / 180), 20 * sin(pi * (72 * k + 36) / 180), 82) for k in range(5)]
+# PIVOT: none (static; lift the whole plant).
+plant_succulent_foliage = M_grounds(_succulent_soil)
+  | add(M_leaf_green(_succulent_leaf_in))
+  | add(M_leaf_green(_succulent_leaf_out))
+  | move(SUCCULENT_X, 0, 0)
+
+# === PLANT_CACTUS (X offset = 300 mm) === pot ---------------------------
+# Ø100 x 90 tile_terracotta desk pot. 6mm wall, 10mm floor -> inner r=44.
+CACTUS_X = 300
+_cactus_pot = simple_pot(50, 90, 6, 10)
+# PIVOT: none (static; lift the whole plant).
+plant_cactus = M_tile_terracotta(_cactus_pot)
+  | vcolor(color=(1,1,1), sun=(0.3,-0.5,0.8), ambient=0.45, ao=0.35, multiply=true)
+  | move(CACTUS_X, 0, 0)
+
+# === PLANT_CACTUS_FOLIAGE (X offset = 300 mm, stacked) === --------------
+# Soil + ribbed column (Ø60 x 180, 8 ribs bulging 9mm proud with 3mm overlap
+# into the column per rule #4/#6) + domed top + 1 elbow-tube side arm whose
+# base end sinks into the column (rule: overlap, never flush).
+_cactus_soil = cyl(38, 40, segs=32, z0=10)
+_cactus_column = cyl(30, 180, segs=24, z0=45)
+_cactus_ribs = [cyl(6, 170, segs=10, z0=50, at=(33 * cos(pi * 45 * k / 180), 33 * sin(pi * 45 * k / 180), 0)) for k in range(8)]
+_cactus_dome = sphere(1, segs=24) | scale(32, 32, 20) | move(0, 0, 225)
+_cactus_arm = tube([(20,0,130),(55,0,145),(55,0,195)], r=12)
+_cactus_arm_cap = sphere(1, segs=16) | scale(13, 13, 13) | move(55, 0, 195)
+# PIVOT: none (static; lift the whole plant).
+plant_cactus_foliage = M_grounds(_cactus_soil)
+  | add(M_leaf_green(_cactus_column | add(_cactus_ribs) | add(_cactus_dome) | add(_cactus_arm) | add(_cactus_arm_cap)))
+  | move(CACTUS_X, 0, 0)
+
+# === PLANT_SNAKE (X offset = 650 mm) === pot ----------------------------
+# Ø160 x 170 ceramic_glaze_ink pot. 8mm wall, 14mm floor -> inner r=72.
+SNAKE_X = 650
+_snake_pot = simple_pot(80, 170, 8, 14)
+# PIVOT: none (static; lift the whole plant).
+plant_snake = M_ceramic_glaze_ink(_snake_pot)
+  | vcolor(color=(1,1,1), sun=(0.3,-0.5,0.8), ambient=0.45, ao=0.35, multiply=true)
+  | move(SNAKE_X, 0, 0)
+
+# === PLANT_SNAKE_FOLIAGE (X offset = 650 mm, stacked) === ---------------
+# Soil + 7 tapered sword leaves (wide-base cone scaled flat, 7.7mm thick),
+# varied height 400-550, slight outward lean (rot Y then Z), bases planted
+# well inside the soil disc (z0=100, soil spans 14-124).
+def snake_leaf(h, w) = cone(w, 3, h, segs=16, z0=100) | scale(1, 0.35, 1)
+_snake_soil = cyl(66, 110, segs=48, z0=14)
+_snake_leaves = [snake_leaf(400 + 25 * k, 22) | rot(0, 6, 0) | rot(0, 0, 51.43 * k)
+  | move(26 * cos(pi * 51.43 * k / 180), 26 * sin(pi * 51.43 * k / 180), 0) for k in range(7)]
+# PIVOT: none (static; lift the whole plant).
+plant_snake_foliage = M_grounds(_snake_soil)
+  | add(M_leaf_green(_snake_leaves))
+  | move(SNAKE_X, 0, 0)
+
+# === PLANT_POTHOS (X offset = 1000 mm) === pot --------------------------
+# Ø140 x 120 stoneware_matte shelf pot. 7mm wall, 12mm floor -> inner r=63.
+POTHOS_X = 1000
+_pothos_pot = simple_pot(70, 120, 7, 12)
+# PIVOT: none (static; lift the whole plant).
+plant_pothos = M_stoneware_matte(_pothos_pot)
+  | vcolor(color=(1,1,1), sun=(0.3,-0.5,0.8), ambient=0.45, ao=0.35, multiply=true)
+  | move(POTHOS_X, 0, 0)
+
+# === PLANT_POTHOS_FOLIAGE (X offset = 1000 mm, stacked) === -------------
+# Soil + leafy mound (6 overlapping flattened spheres) + 5 trailing vine
+# tubes. Each vine is built pointing +X then rotated about Z per copy: it
+# starts embedded in the mound (r=10-20), rises to z=145 (25mm above the
+# rim, clear of the tube's own perpendicular bulge) before crossing
+# radially out past the wall, then drapes down close beside the pot
+# (clearing the r=63..70 wall band by >=15mm) down to z=-220 (see header
+# exception) with 2 heart-ish leaf discs straddling it.
+_pothos_soil = cyl(57, 95, segs=48, z0=12)
+_pothos_mound = [sphere(1, segs=16) | scale(30, 30, 22)
+  | move(18 * cos(pi * 60 * k / 180), 18 * sin(pi * 60 * k / 180), 118) for k in range(6)]
+def pothos_vine() = tube([(10,0,128),(15,0,145),(85,0,145),(88,0,60),(82,0,-40),(72,0,-140),(55,0,-220)], r=5)
+  | add(sphere(1, segs=14) | scale(15, 12, 4) | rot(0, 0, 25) | move(87, 0, 20))
+  | add(sphere(1, segs=14) | scale(15, 12, 4) | rot(0, 0, 25) | move(76, 0, -95))
+_pothos_vines = [pothos_vine() | rot(0, 0, 72 * k) for k in range(5)]
+# PIVOT: none (static; lift the whole plant).
+plant_pothos_foliage = M_grounds(_pothos_soil)
+  | add(M_leaf_green(_pothos_mound))
+  | add(M_leaf_green(_pothos_vines))
+  | move(POTHOS_X, 0, 0)
+
+# === PLANT_HERB (X offset = 1400 mm) === trough -------------------------
+# 400 x 120 x 100 oak windowsill trough: box with an open-top cavity cut,
+# 12mm walls/floor. Cutter is taller (200) than the remaining height so the
+# cut exits cleanly through the open top.
+HERB_X = 1400
+_herb_cut = box(376, 96, 200, z0=12)
+# PIVOT: none (static; lift the whole plant).
+plant_herb = M_oak(box(400, 120, 100, z0=0) | cut(_herb_cut))
+  | move(HERB_X, 0, 0)
+
+# === PLANT_HERB_FOLIAGE (X offset = 1400 mm, stacked) === ---------------
+# Soil block (3mm clear of the cavity on every side) + 3 herb clumps of 5
+# small spheres each, straddling the soil top.
+_herb_soil = box(370, 90, 40, z0=12)
+def herb_clump(cx) = [sphere(1, segs=12) | scale(9, 10, 14) | rot(0, 0, 72 * j)
+  | move(cx + 9 * cos(pi * 72 * j / 180), 9 * sin(pi * 72 * j / 180), 50) for j in range(5)]
+# PIVOT: none (static; lift the whole plant).
+plant_herb_foliage = M_grounds(_herb_soil)
+  | add(M_leaf_green(herb_clump(-120)))
+  | add(M_leaf_green(herb_clump(0)))
+  | add(M_leaf_green(herb_clump(120)))
+  | move(HERB_X, 0, 0)
+
+# === PLANT_FIDDLE (X offset = 2050 mm) === pot --------------------------
+# Ø450 x 450 concrete floor pot. 14mm wall, 20mm floor -> inner r=211.
+FIDDLE_X = 2050
+_fiddle_pot = simple_pot(225, 450, 14, 20)
+# PIVOT: none (static; lift the whole plant).
+plant_fiddle = M_concrete(_fiddle_pot)
+  | vcolor(color=(1,1,1), sun=(0.3,-0.5,0.8), ambient=0.45, ao=0.35, multiply=true)
+  | move(FIDDLE_X, 0, 0)
+
+# === PLANT_FIDDLE_FOLIAGE (X offset = 2050 mm, stacked) === -------------
+# Soil + slightly curved trunk (tube, r=35) to z=1600 + 14 large oval leaves
+# (flattened spheres 250x150x6) on short petioles (cyl axis=x), spiralling
+# up the upper trunk at the golden angle (137.5 deg) for natural spread.
+# Each petiole starts near the trunk's own centreline (x=5, inside its
+# r=35 envelope at every rotation -- rotating the frond about Z moves the
+# attachment point too, so it must stay close to the axis, not at a fixed
+# offset) and reaches to x=130, well past the leaf's taper so the overlap
+# is real volume, not a graze at the ellipsoid's pointed tip.
+_fiddle_soil = cyl(205, 200, segs=48, z0=20)
+_fiddle_trunk = tube([(0,0,210),(15,0,900),(10,0,1600)], r=35)
+def fiddle_frond(h_mm) = cyl(8, 125, segs=10, axis=x, at=(67.5, 0, h_mm))
+  | add(sphere(1, segs=16) | scale(125, 75, 3) | move(190, 0, h_mm))
+_fiddle_leaves = [fiddle_frond(900 + 45 * k) | rot(0, 0, 137.5 * k) for k in range(14)]
+# PIVOT: none (static; lift the whole plant).
+plant_fiddle_foliage = M_grounds(_fiddle_soil)
+  | add(M_leaf_green(_fiddle_trunk))
+  | add(M_leaf_green(_fiddle_leaves))
+  | move(FIDDLE_X, 0, 0)
+
+# === PLANT_MONSTERA (X offset = 2950 mm) === pot ------------------------
+# Ø500 x 400 rattan basket pot: base revolve (15mm wall, 18mm floor,
+# inner r=235) + 16 vertical ribs bulging 9mm proud (3mm overlap into the
+# wall) for the woven-basket read.
+MONSTERA_X = 2950
+_monstera_base = simple_pot(250, 400, 15, 18)
+_monstera_ribs = [cyl(8, 380, segs=12, z0=15, at=(243 * cos(pi * 22.5 * k / 180), 243 * sin(pi * 22.5 * k / 180), 0)) for k in range(16)]
+# PIVOT: none (static; lift the whole plant).
+plant_monstera = M_rattan(_monstera_base | add(_monstera_ribs))
+  | move(MONSTERA_X, 0, 0)
+
+# === PLANT_MONSTERA_FOLIAGE (X offset = 2950 mm, stacked) === -----------
+# Soil + 7 stems fanning out (tube, bent polyline, r=14) ending in a big
+# split leaf (flattened disc, 3-4 edge slot cuts stopping short of centre
+# so the leaf stays one piece). Stems start at r=20 inside the hollow
+# cavity (inner r=235) and only flare past the rim (z>400, open air), so
+# they never cross the solid wall band. Spread ~Ø900, top ~1000.
+_monstera_soil = cyl(225, 250, segs=48, z0=18)
+def monstera_leaf(r_disc) = sphere(1, segs=28) | scale(r_disc, r_disc * 0.8, 8)
+  | cut(box(36, r_disc * 0.7, 20, at=(0, r_disc * 0.75, 0)))
+  | cut(box(36, r_disc * 0.7, 20, at=(0, r_disc * 0.75, 0)) | rot(0, 0, 55))
+  | cut(box(36, r_disc * 0.7, 20, at=(0, r_disc * 0.75, 0)) | rot(0, 0, -55))
+  | cut(box(36, r_disc * 0.7, 20, at=(0, r_disc * 0.75, 0)) | rot(0, 0, 115))
+def monstera_frond(end_r, end_h, leaf_r) = tube([(20,0,250),(end_r * 0.5,0,end_h * 0.6),(end_r,0,end_h)], r=14)
+  | add(sphere(1, segs=14) | scale(20, 20, 20) | move(end_r, 0, end_h))
+  | add(monstera_leaf(leaf_r) | move(end_r, 0, end_h))
+_monstera_fronds = [monstera_frond(380 + 10 * k, 850 + 15 * k, 130 + 3 * k) | rot(0, 0, 51.43 * k) for k in range(7)]
+# PIVOT: none (static; lift the whole plant).
+plant_monstera_foliage = M_grounds(_monstera_soil)
+  | add(M_leaf_green(_monstera_fronds))
+  | move(MONSTERA_X, 0, 0)
+
+# === PLANT_OLIVE (X offset = 3800 mm) === planter -----------------------
+# 450 x 450 x 450 concrete square planter: box with a cut cavity, 18mm
+# walls/floor (>=15 required). Cutter (height 500) is taller than the
+# remaining cavity so it exits cleanly through the open top.
+OLIVE_X = 3800
+_olive_cut = box(414, 414, 500, z0=18)
+# PIVOT: none (static; lift the whole plant).
+plant_olive = M_concrete(box(450, 450, 450, z0=0) | cut(_olive_cut))
+  | move(OLIVE_X, 0, 0)
+
+# === PLANT_OLIVE_FOLIAGE (X offset = 3800 mm, stacked) === --------------
+# Soil + slim curved trunk (tube r=22) to ~1100 + a short flaring crown
+# cone (10mm overlap into the trunk top, never flush) that guarantees the
+# canopy connects, + ~10 overlapping leaf_dark spheres up to ~1500... here
+# clustered 1160-1220 so every sphere overlaps its neighbours and the crown.
+_olive_soil = box(400, 400, 60, z0=18)
+_olive_trunk = tube([(0,0,65),(10,0,500),(5,0,1040)], r=22)
+_olive_crown = cone(22, 55, 160, segs=16, z0=1040)
+_olive_canopy = [sphere(1, segs=18) | scale(95, 95, 95)
+  | move(90 * cos(pi * 36 * k / 180), 90 * sin(pi * 36 * k / 180), 1160 + 30 * (k % 3)) for k in range(10)]
+# PIVOT: none (static; lift the whole plant).
+plant_olive_foliage = M_grounds(_olive_soil)
+  | add(M_leaf_dark(_olive_trunk | add(_olive_crown) | add(_olive_canopy)))
+  | move(OLIVE_X, 0, 0)
+
+# === PLANTER_TROUGH (X offset = 4800 mm) === room-divider trough --------
+# 1200 x 300 x 450 walnut box: cavity cut, 18mm walls/floor (>=15
+# required). Cutter (height 500) taller than the remaining cavity.
+TROUGH_X = 4800
+_trough_cut = box(1164, 264, 500, z0=18)
+# PIVOT: none (static; lift the whole trough).
+planter_trough = M_walnut(box(1200, 300, 450, z0=0) | cut(_trough_cut))
+  | move(TROUGH_X, 0, 0)
+
+# === PLANTER_TROUGH_FOLIAGE (X offset = 4800 mm, stacked) === -----------
+# Soil (3mm clear of the cavity walls) + a bevelled/subsurf'd hedge block,
+# embedded 10mm into the soil, rising 150mm above the 450mm rim (top 600).
+_trough_soil = box(1158, 258, 80, z0=18)
+_trough_hedge = box(1158, 258, 512, z0=88) | bevel(all, 15, segs=2) | subsurf(1)
+# PIVOT: none (static; lift the whole trough).
+planter_trough_foliage = M_grounds(_trough_soil)
+  | add(M_leaf_green(_trough_hedge))
+  | move(TROUGH_X, 0, 0)

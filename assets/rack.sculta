@@ -1,0 +1,199 @@
+# ============================================================================
+# BATCH: rack  ->  public/rack.glb   (spec: docs/SPEC.md › rack)
+# Wall racks: floating shelf, industrial pipe shelf, Shaker peg rail,
+#   mug J-hook rack, charcoal wire grid w/ S-hooks, 2-tier cup shelf
+#   (over the espresso machine). All six parts are wall-mounted fixtures.
+#
+# Parts (exported GLB nodes):
+#   wall_shelf_floating, wall_rack_pipe, wall_rack_peg, wall_rack_mug,
+#   wall_rack_grid, wall_rack_cup
+#
+# X lanes (mm):
+#   wall_shelf_floating 0, wall_rack_pipe 1200, wall_rack_peg 2500,
+#   wall_rack_mug 3700, wall_rack_grid 4500, wall_rack_cup 5300
+#
+# Conventions: mm, Z-up. ALL parts here are wall-mounted: back face sits at
+#   Y=0 (the wall plane), front faces -Y, origin is the bottom-centre of the
+#   footprint (Z=0 = bottom of the part's own geometry, not the room floor --
+#   the engine positions the mounting height). Each asset sits in its own
+#   X lane (>=50mm gaps); the engine re-centres every template on load.
+#   `name = ...` -> exported GLB node.  `_name = ...` -> helper, NOT exported.
+#   All parts are static: `# PIVOT: none (static, wall-mounted).`
+#
+# Notes:
+#   - Every hook/peg/bracket/arm overlaps its board/bar by >=2mm so each
+#     named part stays one watertight shell (rule 6/10, AUTHORING.md).
+#   - Hook/S-hook curves use plain tube(polyline) rather than bezier(): a
+#     raw polyline passes through every listed point exactly, which is
+#     predictable for small hardware silhouettes (bezier's middle control
+#     points are only tangent handles, not points the curve passes through).
+#   - wall_rack_grid's S-hooks hang off the top horizontal grid rod itself
+#     (no separate hanging bar) -- reusing existing structure, YAGNI.
+# ============================================================================
+
+units("mm")
+
+# === Material palette: verbatim copy of assets/_palette.sculta. Do NOT edit here --
+# === change _palette.sculta, then paste into every batch file (README: Materials). ===
+def M_steel_polished(m) = m | mat("steel_polished", color=(0.86,0.87,0.89), metallic=1, roughness=0.18)
+def M_steel_brushed(m) = m | mat("steel_brushed", color=(0.78,0.79,0.80), metallic=1, roughness=0.38)
+def M_aluminium_cast(m) = m | mat("aluminium_cast", color=(0.72,0.73,0.74), metallic=1, roughness=0.5)
+def M_chrome(m) = m | mat("chrome", color=(0.95,0.95,0.97), metallic=1, roughness=0.06)
+def M_copper(m) = m | mat("copper", color=(0.85,0.50,0.32), metallic=1, roughness=0.3)
+def M_brass(m) = m | mat("brass", color=(0.84,0.68,0.36), metallic=1, roughness=0.3)
+def M_plastic_black(m) = m | mat("plastic_black", color=(0.06,0.06,0.07), roughness=0.55)
+def M_plastic_clear(m) = m | mat("plastic_clear", color=(0.85,0.88,0.90), alpha=0.45, transmission=0.6, roughness=0.15)
+def M_bakelite(m) = m | mat("bakelite", color=(0.05,0.045,0.04), roughness=0.35)
+def M_rubber(m) = m | mat("rubber", color=(0.08,0.08,0.08), roughness=0.9)
+def M_silicone_grey(m) = m | mat("silicone_grey", color=(0.35,0.36,0.38), roughness=0.8)
+def M_glass(m) = m | mat("glass", color=(0.92,0.96,0.98), alpha=0.25, transmission=0.9, ior=1.5, roughness=0.04)
+def M_ceramic_white(m) = m | mat("ceramic_white", color=(0.95,0.94,0.91), roughness=0.22)
+def M_ceramic_glaze_ink(m) = m | mat("ceramic_glaze_ink", color=(0.12,0.16,0.22), roughness=0.25)
+def M_stoneware_matte(m) = m | mat("stoneware_matte", color=(0.62,0.58,0.52), roughness=0.85)
+def M_walnut(m) = m | mat("walnut", color=(0.36,0.22,0.13), roughness=0.6)
+def M_oak(m) = m | mat("oak", color=(0.72,0.55,0.36), roughness=0.65)
+def M_marble(m) = m | mat("marble", color=(0.92,0.91,0.89), roughness=0.3)
+def M_tile_terracotta(m) = m | mat("tile_terracotta", color=(0.72,0.42,0.30), roughness=0.85)
+def M_paint_cream(m) = m | mat("paint_cream", color=(0.93,0.89,0.80), roughness=0.5)
+def M_paint_sage(m) = m | mat("paint_sage", color=(0.52,0.60,0.52), roughness=0.5)
+def M_paper_filter(m) = m | mat("paper_filter", color=(0.97,0.96,0.92), roughness=0.95, double_sided=true)
+def M_paper_kraft(m) = m | mat("paper_kraft", color=(0.70,0.55,0.38), roughness=0.95)
+def M_cloth_linen(m) = m | mat("cloth_linen", color=(0.85,0.82,0.75), roughness=1.0)
+def M_bean_light(m) = m | mat("bean_light", color=(0.55,0.36,0.20), roughness=0.55)
+def M_bean_medium(m) = m | mat("bean_medium", color=(0.36,0.22,0.12), roughness=0.45)
+def M_bean_dark(m) = m | mat("bean_dark", color=(0.17,0.10,0.06), roughness=0.3)
+def M_bean_green(m) = m | mat("bean_green", color=(0.62,0.66,0.48), roughness=0.7)
+def M_grounds(m) = m | mat("grounds", color=(0.24,0.15,0.09), roughness=0.95)
+def M_coffee_liquid(m) = m | mat("coffee_liquid", color=(0.16,0.08,0.03), alpha=0.92, roughness=0.05)
+def M_crema(m) = m | mat("crema", color=(0.70,0.47,0.25), roughness=0.4)
+def M_milk(m) = m | mat("milk", color=(0.98,0.97,0.94), roughness=0.3)
+def M_milk_foam(m) = m | mat("milk_foam", color=(0.99,0.98,0.95), roughness=0.75)
+def M_condensed_milk(m) = m | mat("condensed_milk", color=(0.97,0.92,0.78), alpha=0.95, roughness=0.2)
+def M_water(m) = m | mat("water", color=(0.85,0.93,0.98), alpha=0.3, transmission=0.8, ior=1.33, roughness=0.02)
+def M_ice(m) = m | mat("ice", color=(0.92,0.97,1.0), alpha=0.5, transmission=0.7, ior=1.31, roughness=0.12)
+def M_screen_glow(m) = m | mat("screen_glow", color=(0.05,0.05,0.05), emissive=(0.95,0.55,0.15), emissive_strength=2)
+def M_led_green(m) = m | mat("led_green", color=(0.1,0.3,0.1), emissive=(0.2,1.0,0.3), emissive_strength=2)
+def M_lamp_glow(m) = m | mat("lamp_glow", color=(1.0,0.9,0.7), emissive=(1.0,0.82,0.55), emissive_strength=3)
+def M_leaf_green(m) = m | mat("leaf_green", color=(0.30,0.52,0.24), roughness=0.6)
+def M_leaf_dark(m) = m | mat("leaf_dark", color=(0.13,0.30,0.15), roughness=0.55)
+def M_leather_brown(m) = m | mat("leather_brown", color=(0.42,0.24,0.13), roughness=0.45)
+def M_velvet_green(m) = m | mat("velvet_green", color=(0.12,0.30,0.24), roughness=0.85)
+def M_rattan(m) = m | mat("rattan", color=(0.78,0.62,0.38), roughness=0.75)
+def M_brick(m) = m | mat("brick", color=(0.62,0.30,0.22), roughness=0.9)
+def M_concrete(m) = m | mat("concrete", color=(0.62,0.62,0.60), roughness=0.9)
+def M_paint_charcoal(m) = m | mat("paint_charcoal", color=(0.16,0.17,0.18), roughness=0.6)
+
+# === WALL_SHELF_FLOATING (X offset = 0 mm) === -------------------------
+# 900 W x 220 D x 40 H oak floating shelf. No bracket geometry (hidden
+# support implied, per spec); all 12 edges get a light 2mm bevel since
+# the DSL's named rim selectors (top_rim/vertical) are for revolve/box-edge
+# cases elsewhere in the pack -- "all" is the safe, established choice for
+# a plain box bevel (see cafe_chair/cafe_sofa in furn.sculta).
+SHELF_X = 0
+_shelf = box(900, 220, 40, z0=0, at=(0, -110, 0)) | bevel(all, 2, segs=1)
+# PIVOT: none (static, wall-mounted).
+wall_shelf_floating = M_oak(_shelf) | move(SHELF_X, 0, 0)
+
+# === WALL_RACK_PIPE (X offset = 1200 mm) === ----------------------------
+# Industrial shelf, total ~800 H. 2 oak boards 1000x250x30 at z=350/770,
+# carried by a paint_charcoal pipe frame: 2 vertical Ø27 uprights against
+# the wall at x=+-400, a short horizontal arm under each board (centred on
+# the upright's own axis so it unions deep into it, then rising 2mm into
+# the board's underside), and a round wall flange at each upright's end.
+PIPE_X = 1200
+_board1 = box(1000, 250, 30, z0=350, at=(0, -125, 0))
+_board2 = box(1000, 250, 30, z0=770, at=(0, -125, 0))
+_boards = _board1 | add(_board2)
+
+_up1 = cyl(13.5, 800, segs=24, axis=z, z0=0, at=(-400, -13.5, 0))
+_up2 = cyl(13.5, 800, segs=24, axis=z, z0=0, at=(400, -13.5, 0))
+
+def _arm(x, z) = tube([(x, -13.5, z), (x, -200, z)], r=10)
+# arm centre z = board bottom - 8: arm top = z+10 = board bottom + 2 (2mm embed)
+_arms = _arm(-400, 342) | add(_arm(400, 342)) | add(_arm(-400, 762)) | add(_arm(400, 762))
+
+def _flange(x, z) = cyl(25, 8, segs=24, axis=y, at=(x, -4, z))
+_flanges = _flange(-400, 0) | add(_flange(400, 0)) | add(_flange(-400, 800)) | add(_flange(400, 800))
+
+_frame = _up1 | add(_up2) | add(_arms) | add(_flanges)
+# PIVOT: none (static, wall-mounted).
+wall_rack_pipe = M_oak(_boards) | add(M_paint_charcoal(_frame)) | move(PIPE_X, 0, 0)
+
+# === WALL_RACK_PEG (X offset = 2500 mm) === -----------------------------
+# Shaker peg rail: oak board 1000x20x90, 6 turned oak pegs (revolve solid,
+# auto-capped at r=0 both ends). Board front face is at y=-20; each peg's
+# profile keeps z=0..20 buried inside the board (radius ramps 0->8 by z=4,
+# well inside by z=20) and z=20..100 is the 80mm visible length beyond the
+# board -- "80 long" read as the protruding length, not the buried base.
+PEG_X = 2500
+_prail = box(1000, 20, 90, z0=0, at=(0, -10, 0))
+
+def _peg(i) = revolve([(0,0),(8,4),(8,20),(9,40),(12.5,85),(12.5,92),(6,97),(0,100)], segs=20)
+  | rot(90, 0, 0) | move(-400 + i * 160, 0, 45)
+_pegs = [_peg(i) for i in range(6)]
+
+# PIVOT: none (static, wall-mounted).
+wall_rack_peg = M_oak(_prail | add(_pegs)) | move(PEG_X, 0, 0)
+
+# === WALL_RACK_MUG (X offset = 3700 mm) === -----------------------------
+# 600x20x300 walnut board, 2 rows x 5 chrome J-hooks. Each hook is a
+# polyline tube (r=4.5): starts 3mm inside the board (y=-17, board front
+# at y=-20), runs out, dips, curls back toward the wall -- a J silhouette.
+MUG_X = 3700
+_mboard = box(600, 20, 300, z0=0, at=(0, -10, 0))
+
+def _jhook(i) = tube([(0,-17,0), (0,-45,2), (0,-62,-18), (0,-42,-30)], r=4.5)
+  | move(-240 + (i % 5) * 120, 0, 110 + floor(i / 5) * 90)
+_jhooks = [_jhook(i) for i in range(10)]
+
+# PIVOT: none (static, wall-mounted).
+wall_rack_mug = M_walnut(_mboard) | add(M_chrome(_jhooks)) | move(MUG_X, 0, 0)
+
+# === WALL_RACK_GRID (X offset = 4500 mm) === ----------------------------
+# 600x20x900 paint_charcoal wire grid: a 15mm-section frame, 7 vertical +
+# 11 horizontal r=4.5 rods all sharing the frame's y-centre (-10) so every
+# crossing and every frame contact is a deep volume overlap, not a graze.
+# 4 merged S-hooks hang off the topmost horizontal rod (z=825), reusing it
+# instead of adding a dedicated hanging bar.
+GRID_X = 4500
+_gf_top = box(600, 20, 15, z0=885, at=(0, -10, 0))
+_gf_bot = box(600, 20, 15, z0=0, at=(0, -10, 0))
+_gf_l = box(15, 20, 900, z0=0, at=(-292.5, -10, 0))
+_gf_r = box(15, 20, 900, z0=0, at=(292.5, -10, 0))
+_gframe = _gf_top | add(_gf_bot) | add(_gf_l) | add(_gf_r)
+
+def _vrod(i) = cyl(4.5, 900, segs=12, axis=z, z0=0, at=(-225 + i * 75, -10, 0))
+_vrods = [_vrod(i) for i in range(7)]
+
+def _hrod(i) = cyl(4.5, 600, segs=12, axis=x, at=(0, -10, 75 + i * 75))
+_hrods = [_hrod(i) for i in range(11)]
+
+def _shook(i) = tube([
+    (0, -10, 829), (0, -30, 834), (0, -42, 822), (0, -30, 808),
+    (0, -16, 782), (0, -16, 750), (0, -36, 744), (0, -42, 724), (0, -27, 714)
+  ], r=4.5) | move(-180 + i * 120, 0, 0)
+_shooks = [_shook(i) for i in range(4)]
+
+# PIVOT: none (static, wall-mounted).
+wall_rack_grid = M_paint_charcoal(_gframe | add(_vrods) | add(_hrods) | add(_shooks)) | move(GRID_X, 0, 0)
+
+# === WALL_RACK_CUP (X offset = 5300 mm) === -----------------------------
+# 2-tier steel_brushed cup shelf, 800x200x400, above the espresso machine.
+# Open-sided mini bookcase: 15mm back strip + 2x 15mm side panels carry
+# 2x 8mm shelf plates (770 wide, fit flush between the sides, matching
+# storage_rack's known-good 8mm shelf thickness). Each tier gets a 3-sided
+# (left/front/right) r=5 gallery rail, embedded 2mm into the shelf top.
+CUP_X = 5300
+_back = box(800, 15, 400, z0=0, at=(0, -7.5, 0))
+_sideL = box(15, 200, 400, z0=0, at=(-392.5, -100, 0))
+_sideR = box(15, 200, 400, z0=0, at=(392.5, -100, 0))
+_shelf1 = box(770, 200, 8, z0=150, at=(0, -100, 0))
+_shelf2 = box(770, 200, 8, z0=370, at=(0, -100, 0))
+
+def _rail(top_z) = tube([(-385, 0, top_z + 3), (-385, -200, top_z + 3), (385, -200, top_z + 3), (385, 0, top_z + 3)], r=5)
+_rail1 = _rail(158)
+_rail2 = _rail(378)
+
+# PIVOT: none (static, wall-mounted).
+wall_rack_cup = M_steel_brushed(_back | add(_sideL) | add(_sideR) | add(_shelf1) | add(_shelf2) | add(_rail1) | add(_rail2))
+  | move(CUP_X, 0, 0)

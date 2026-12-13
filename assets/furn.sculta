@@ -1,0 +1,217 @@
+# ============================================================================
+# BATCH: furn  ->  public/furn.glb   (spec: docs/SPEC.md › furn)
+# Café furniture: table, chair, bench, sofa, rug, planter, display case
+#   (+ glass front), 2 wall artworks, table-number tent, napkin holder.
+#   Unblocks game mechanic 8 (shop upgrades), 5 (clean tables) and 2 (serving).
+#
+# Parts (exported GLB nodes):
+#   cafe_table, cafe_chair, cafe_bench, cafe_sofa, cafe_rug, cafe_planter,
+#   display_case, display_case_glass, wall_art_1, wall_art_2, table_number,
+#   napkin_holder
+#
+# X lanes (mm):
+#   table 0, chair 650, bench 1550, sofa 3050, rug 4700, planter 5700,
+#   display_case 6600 (+glass), wall_art_1 7600, wall_art_2 8400,
+#   table_number 9000, napkin_holder 9200
+#
+# Conventions: mm, Z-up, fronts face -Y, handles point +X. Each asset sits in its own
+#   X lane (>=50mm gaps); the engine re-centres every template on load.
+#   `name = ...` -> exported GLB node.  `_name = ...` -> helper, NOT exported.
+#   Movable parts carry `# PIVOT: <point> AXIS: <axis> MOTION: <motion> <range>`.
+#
+# Notes:
+#   - Furniture is built at the origin, then moved once into its lane.
+#   - Unions overlap 0.5-1mm (more where a slim member meets a big slab) so each
+#     part stays one watertight shell. Separate parts (display_case_glass) keep
+#     3mm+ of air, never flush volume contact.
+#   - Foliage has no palette macro; the planter uses M_bean_green (olive) for the
+#     leaves. No new material value is invented.
+# ============================================================================
+
+units("mm")
+
+# === Material palette: verbatim copy of assets/_palette.sculta. Do NOT edit here --
+# === change _palette.sculta, then paste into every batch file (README: Materials). ===
+def M_steel_polished(m) = m | mat("steel_polished", color=(0.86,0.87,0.89), metallic=1, roughness=0.18)
+def M_steel_brushed(m) = m | mat("steel_brushed", color=(0.78,0.79,0.80), metallic=1, roughness=0.38)
+def M_aluminium_cast(m) = m | mat("aluminium_cast", color=(0.72,0.73,0.74), metallic=1, roughness=0.5)
+def M_chrome(m) = m | mat("chrome", color=(0.95,0.95,0.97), metallic=1, roughness=0.06)
+def M_copper(m) = m | mat("copper", color=(0.85,0.50,0.32), metallic=1, roughness=0.3)
+def M_brass(m) = m | mat("brass", color=(0.84,0.68,0.36), metallic=1, roughness=0.3)
+def M_plastic_black(m) = m | mat("plastic_black", color=(0.06,0.06,0.07), roughness=0.55)
+def M_plastic_clear(m) = m | mat("plastic_clear", color=(0.85,0.88,0.90), alpha=0.45, transmission=0.6, roughness=0.15)
+def M_bakelite(m) = m | mat("bakelite", color=(0.05,0.045,0.04), roughness=0.35)
+def M_rubber(m) = m | mat("rubber", color=(0.08,0.08,0.08), roughness=0.9)
+def M_silicone_grey(m) = m | mat("silicone_grey", color=(0.35,0.36,0.38), roughness=0.8)
+def M_glass(m) = m | mat("glass", color=(0.92,0.96,0.98), alpha=0.25, transmission=0.9, ior=1.5, roughness=0.04)
+def M_ceramic_white(m) = m | mat("ceramic_white", color=(0.95,0.94,0.91), roughness=0.22)
+def M_ceramic_glaze_ink(m) = m | mat("ceramic_glaze_ink", color=(0.12,0.16,0.22), roughness=0.25)
+def M_stoneware_matte(m) = m | mat("stoneware_matte", color=(0.62,0.58,0.52), roughness=0.85)
+def M_walnut(m) = m | mat("walnut", color=(0.36,0.22,0.13), roughness=0.6)
+def M_oak(m) = m | mat("oak", color=(0.72,0.55,0.36), roughness=0.65)
+def M_marble(m) = m | mat("marble", color=(0.92,0.91,0.89), roughness=0.3)
+def M_tile_terracotta(m) = m | mat("tile_terracotta", color=(0.72,0.42,0.30), roughness=0.85)
+def M_paint_cream(m) = m | mat("paint_cream", color=(0.93,0.89,0.80), roughness=0.5)
+def M_paint_sage(m) = m | mat("paint_sage", color=(0.52,0.60,0.52), roughness=0.5)
+def M_paper_filter(m) = m | mat("paper_filter", color=(0.97,0.96,0.92), roughness=0.95, double_sided=true)
+def M_paper_kraft(m) = m | mat("paper_kraft", color=(0.70,0.55,0.38), roughness=0.95)
+def M_cloth_linen(m) = m | mat("cloth_linen", color=(0.85,0.82,0.75), roughness=1.0)
+def M_bean_light(m) = m | mat("bean_light", color=(0.55,0.36,0.20), roughness=0.55)
+def M_bean_medium(m) = m | mat("bean_medium", color=(0.36,0.22,0.12), roughness=0.45)
+def M_bean_dark(m) = m | mat("bean_dark", color=(0.17,0.10,0.06), roughness=0.3)
+def M_bean_green(m) = m | mat("bean_green", color=(0.62,0.66,0.48), roughness=0.7)
+def M_grounds(m) = m | mat("grounds", color=(0.24,0.15,0.09), roughness=0.95)
+def M_coffee_liquid(m) = m | mat("coffee_liquid", color=(0.16,0.08,0.03), alpha=0.92, roughness=0.05)
+def M_crema(m) = m | mat("crema", color=(0.70,0.47,0.25), roughness=0.4)
+def M_milk(m) = m | mat("milk", color=(0.98,0.97,0.94), roughness=0.3)
+def M_milk_foam(m) = m | mat("milk_foam", color=(0.99,0.98,0.95), roughness=0.75)
+def M_condensed_milk(m) = m | mat("condensed_milk", color=(0.97,0.92,0.78), alpha=0.95, roughness=0.2)
+def M_water(m) = m | mat("water", color=(0.85,0.93,0.98), alpha=0.3, transmission=0.8, ior=1.33, roughness=0.02)
+def M_ice(m) = m | mat("ice", color=(0.92,0.97,1.0), alpha=0.5, transmission=0.7, ior=1.31, roughness=0.12)
+def M_screen_glow(m) = m | mat("screen_glow", color=(0.05,0.05,0.05), emissive=(0.95,0.55,0.15), emissive_strength=2)
+def M_led_green(m) = m | mat("led_green", color=(0.1,0.3,0.1), emissive=(0.2,1.0,0.3), emissive_strength=2)
+def M_lamp_glow(m) = m | mat("lamp_glow", color=(1.0,0.9,0.7), emissive=(1.0,0.82,0.55), emissive_strength=3)
+def M_leaf_green(m) = m | mat("leaf_green", color=(0.30,0.52,0.24), roughness=0.6)
+def M_leaf_dark(m) = m | mat("leaf_dark", color=(0.13,0.30,0.15), roughness=0.55)
+def M_leather_brown(m) = m | mat("leather_brown", color=(0.42,0.24,0.13), roughness=0.45)
+def M_velvet_green(m) = m | mat("velvet_green", color=(0.12,0.30,0.24), roughness=0.85)
+def M_rattan(m) = m | mat("rattan", color=(0.78,0.62,0.38), roughness=0.75)
+def M_brick(m) = m | mat("brick", color=(0.62,0.30,0.22), roughness=0.9)
+def M_concrete(m) = m | mat("concrete", color=(0.62,0.62,0.60), roughness=0.9)
+def M_paint_charcoal(m) = m | mat("paint_charcoal", color=(0.16,0.17,0.18), roughness=0.6)
+
+# === CAFE_TABLE (X offset = 0 mm) === ---------------------------------
+# 700 Ø top x 30 thick at 750 H; steel column + round base. Column overshoots
+# 2mm into the base and 4mm into the top so the union is one shell.
+TABLE_X = 0
+_top = cyl(350, 30, segs=64, z0=720) | bevel(top_rim, 3)
+_column = cyl(30, 706, segs=32, z0=18)
+_base = cyl(225, 20, segs=48, z0=0)
+# PIVOT: none (static; slide on the floor to move).
+cafe_table = M_oak(_top)
+  | unwrap()
+  | add(M_steel_brushed(_column))
+  | add(M_steel_brushed(_base))
+  | vcolor(color=(1,1,1), sun=(0.3,-0.5,0.8), ambient=0.45, ao=0.35, multiply=true)
+  | move(TABLE_X, 0, 0)
+
+# === CAFE_CHAIR (X offset = 650 mm) === --------------------------------
+# 450 W x 460 D seat, seat top 470, back to 850. Oak seat + back slat,
+# brushed-steel legs and back uprights. Uprights start 10mm below the seat
+# and the slat sits inside them, so every member overlaps.
+CHAIR_X = 650
+_seat = box(450, 460, 30, z0=440) | bevel(all, 6, segs=2)
+_slat = box(370, 25, 120, z0=700, at=(0, 200, 0)) | bevel(all, 4, segs=2)
+_legs = [box(30, 30, 442, z0=0, at=(floor(k / 2) * 390 - 195, (k % 2) * 400 - 200, 0)) for k in range(4)]
+_uprights = [box(30, 30, 390, z0=460, at=(i * 360 - 180, 200, 0)) for i in range(2)]
+# PIVOT: none (static; slide on the floor to move).
+cafe_chair = M_oak(_seat | add(_slat))
+  | add(M_steel_brushed(_legs | add(_uprights)))
+  | vcolor(color=(1,1,1), sun=(0.3,-0.5,0.8), ambient=0.45, ao=0.35, multiply=true)
+  | move(CHAIR_X, 0, 0)
+
+# === CAFE_BENCH (X offset = 1550 mm) === -------------------------------
+# 1200 W x 400 D, seat 450 H. Five oak slats joined by an under-rail
+# (5mm overlap into every slat) so they read as one shell.
+BENCH_X = 1550
+_slats = [box(1200, 60, 25, z0=425, at=(0, i * 80 - 160, 0)) for i in range(5)]
+_rail = box(1100, 380, 25, z0=405)
+_blegs = [box(40, 40, 407, z0=0, at=(floor(k / 2) * 1040 - 520, (k % 2) * 300 - 150, 0)) for k in range(4)]
+# PIVOT: none (static; slide on the floor to move).
+cafe_bench = M_oak(_slats | add(_rail))
+  | add(M_steel_brushed(_blegs))
+  | move(BENCH_X, 0, 0)
+
+# === CAFE_SOFA (X offset = 3050 mm) === --------------------------------
+# 1600 W x 800 D x 800 H. Linen body/back/arms + linen seat cushion + oak feet.
+# Cushions are merged into the body (separate cushions would need 2-3mm air and
+# would read as floating in game).
+SOFA_X = 3050
+_sbase = box(1600, 800, 420, z0=60) | bevel(vertical, 10, segs=2)
+_sback = box(1600, 200, 320, z0=470, at=(0, 300, 0)) | bevel(all, 10, segs=2)
+_sarms = [box(200, 800, 260, z0=470, at=(i * 1400 - 700, 0, 0)) | bevel(vertical, 10, segs=2) for i in range(2)]
+_scushion = box(1240, 520, 80, z0=470, at=(0, -110, 0)) | bevel(all, 12, segs=2)
+_sfeet = [box(60, 60, 62, z0=0, at=(floor(k / 2) * 1340 - 670, (k % 2) * 700 - 350, 0)) for k in range(4)]
+# PIVOT: none (static; slide on the floor to move).
+cafe_sofa = M_cloth_linen(_sbase | add(_sback) | add(_sarms) | add(_scushion))
+  | add(M_oak(_sfeet))
+  | vcolor(color=(1,1,1), sun=(0.3,-0.5,0.8), ambient=0.45, ao=0.35, multiply=true)
+  | move(SOFA_X, 0, 0)
+
+# === CAFE_RUG (X offset = 4700 mm) === ---------------------------------
+# 1400 (X) x 2000 (Y) x 12 slab. Long axis on Y keeps the lane narrow.
+RUG_X = 4700
+# PIVOT: none (static; slide/rotate on the floor).
+cafe_rug = M_cloth_linen(box(1400, 2000, 15, z0=0) | bevel(all, 3))
+  | move(RUG_X, 0, 0)
+
+# === CAFE_PLANTER (X offset = 5700 mm) === ---  pot only ------------------
+# Ø400 x 400 terracotta pot (20mm wall, open top).
+PLANTER_X = 5700
+_pot = revolve([(0,0),(150,0),(200,400),(180,400),(135,15),(0,15)], segs=64)
+# PIVOT: none (static; lift the whole planter).
+cafe_planter = M_tile_terracotta(_pot)
+  | vcolor(color=(1,1,1), sun=(0.3,-0.5,0.8), ambient=0.45, ao=0.35, multiply=true)
+  | move(PLANTER_X, 0, 0)
+
+# === CAFE_PLANTER_FOLIAGE (X offset = 5700 mm, stacked in same lane) === ----
+# Soil with 5 radial leaves. Fits inside pot with 3mm clearance.
+_soil = cyl(165, 110, segs=48, z0=310)
+_leaves = [sphere(1, segs=20) | scale(75, 20, 95) | rot(0, 0, 72 * k) | move(55 * cos(pi * 72 * k / 180), 55 * sin(pi * 72 * k / 180), 420) for k in range(5)]
+# PIVOT: none (static; lift with the planter).
+cafe_planter_foliage = M_grounds(_soil)
+  | add(M_bean_green(_leaves))
+  | move(PLANTER_X, 0, 0)
+
+# === DISPLAY_CASE (X offset = 6600 mm) === -----------------------------
+# 1200 W x 500 D x 1200 H oak frame: 4 posts, top, bottom, back panel, 2 shelves.
+CASE_X = 6600
+_posts = [box(40, 40, 1200, z0=0, at=(floor(k / 2) * 1120 - 560, (k % 2) * 460 - 230, 0)) for k in range(4)]
+_case_top = box(1200, 500, 40, z0=1160)
+_case_bot = box(1200, 500, 60, z0=0)
+_case_back = box(1120, 30, 1140, z0=30, at=(0, 235, 0))
+_case_shelves = [box(1120, 460, 20, z0=440 + i * 360) for i in range(2)]
+# PIVOT: none (static; pastries are dropped in from the front).
+display_case = M_oak(_posts | add(_case_top) | add(_case_bot) | add(_case_back) | add(_case_shelves))
+  | vcolor(color=(1,1,1), sun=(0.3,-0.5,0.8), ambient=0.45, ao=0.35, multiply=true)
+  | move(CASE_X, 0, 0)
+
+# Front pane sits 10mm inside the posts and 10mm clear of the shelves.
+# PIVOT: bottom front edge AXIS: Y MOTION: lift (remove the glass for cleaning).
+display_case_glass = M_glass(box(1060, 8, 1070, z0=80, at=(0, -243, 0)))
+  | move(CASE_X, 0, 0)
+
+# === WALL_ART_1 (X offset = 7600 mm) — portrait, 600 W === -------------
+# Upright wall piece: walnut frame, canvas face 4.5mm proud on the front (-Y).
+ART1_X = 7600
+_f1 = box(600, 25, 800, z0=0)
+_c1 = box(560, 12, 760, z0=20, at=(0, -11, 0))
+# PIVOT: none (static; wall-mounted, top-centre in game).
+wall_art_1 = M_walnut(_f1) | add(M_paper_filter(_c1)) | move(ART1_X, 0, 0)
+
+# === WALL_ART_2 (X offset = 8400 mm) — landscape, 800 W === ------------
+ART2_X = 8400
+_f2 = box(800, 25, 600, z0=0)
+_c2 = box(760, 12, 560, z0=20, at=(0, -11, 0))
+# PIVOT: none (static; wall-mounted, top-centre in game).
+wall_art_2 = M_walnut(_f2) | add(M_paper_filter(_c2)) | move(ART2_X, 0, 0)
+
+# === TABLE_NUMBER (X offset = 9000 mm) === -----------------------------
+# 60 x 60 x 80 tent card. Triangular prism in XY extruded 60 along Z, then
+# rot(90,0,0) stands it up: base along Y, apex at z=80. Face is blank for texture.
+TN_X = 9000
+# PIVOT: none (static; picked up and re-placed).
+table_number = M_ceramic_white(extrude2d([(-30,0),(30,0),(0,80)], 0, 60) | rot(90, 0, 0))
+  | bevel(all, 1)
+  | move(TN_X, 30, 0)
+
+# === NAPKIN_HOLDER (X offset = 9200 mm) === ----------------------------
+# 130 x 130 x 120: 4mm steel shell, open top, front slot cut through; the
+# paper block overlaps all four inner walls by 2mm so it fuses into one shell.
+NH_X = 9200
+_nh_body = box(130, 130, 120, z0=0) | shell(4, open_top=true) | cut(box(100, 16, 60, at=(0, -65, 60)))
+_nh_napkins = box(118, 118, 112, z0=4)
+# PIVOT: none (static; refill from the top).
+napkin_holder = M_steel_brushed(_nh_body)
+  | add(M_paper_filter(_nh_napkins))
+  | move(NH_X, 0, 0)
