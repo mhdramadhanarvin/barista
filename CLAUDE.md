@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-3D asset pack for a stylized-realistic coffee-shop barista game, authored in the **Sculta** DSL (sibling repo `../sculta`, binary `../sculta/target/release/sculta` v0.4.6, or `npx -y sculta-3d`). No game/engine code here — only asset sources, generated outputs and docs.
+3D asset pack for a stylized-realistic coffee-shop barista game, authored in the **Sculta** DSL (sibling repo `../sculta`, binary `../sculta/target/release/sculta` v0.4.6, or `npx -y sculta-3d`). No game code here — only asset sources, generated outputs and docs. `unity/MyCoffeeShop` is a Unity 6000.7 URP project that imports the GLBs (glTFast) into `Assets/Models` and lays them out in `Assets/Scenes/Showroom.unity`.
 
 ## Docs map (read before working)
 
@@ -23,7 +23,7 @@ Before any geometry change, read `docs/AUTHORING.md` → "Authoring rules" and "
 
 ```bash
 ./build.sh                 # build all batches (stops on first failure)
-./build.sh espresso        # one batch
+./build.sh espresso        # one batch (also copies each GLB to unity/MyCoffeeShop/Assets/Models/ when that folder exists)
 ./preview.sh [batch]       # build, then serve viewer.html on :8000 for visual review
 SCULTA=/path/to/sculta ./build.sh
 

@@ -445,5 +445,8 @@ they are in authored coordinates, so subtract the template's bbox centre after r
 - Fill levels: scale `*_coffee` / `*_milk` / `*_foam` / `*_water` parts on Y
   from their base; they are modelled at full fill.
 - Reference loader with re-centring: `../game-test/src/main.js`.
+- Unity (`unity/MyCoffeeShop`, glTFast): each `Assets/Models/<batch>.glb` imports as a prefab
+  whose mesh children carry the SPEC part names (positions still baked: re-centre the same way).
+  glTFast maps Sculta `(x, y, z)` mm to Unity `(-x, z, -y)` m, so fronts face +Z and handles −X.
 - Pivot comments are the authority for joints: build a `THREE.Object3D` pivot
   at the stated point/axis and parent the mesh to it.
