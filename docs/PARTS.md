@@ -304,6 +304,137 @@ Totals: barista 3,862 · customer 3,726 · influencer 3,726 (11,314 for the batc
 | condiment_caddy | 200 | static |
 | straw_caddy | 660 | static |
 
+### counter
+
+| part | tris | motion |
+| --- | --- | --- |
+| bar_counter_l | 15,240 | static |
+| bar_stool_back | 2,594 | static |
+| bar_stool_high | 2,288 | static |
+
+### till
+
+| part | tris | motion |
+| --- | --- | --- |
+| cash_drawer | 144 | static |
+| cash_drawer_tray | 1,288 | slide −Y 0–300 |
+| tablet | 72 | follows stand; lift out |
+| tablet_stand | 680 | rotate Z 0–180 (swivel) |
+
+### seat
+
+| part | tris | motion |
+| --- | --- | --- |
+| chair_bistro | 2,552 | static |
+| chair_lounge | 784 | static |
+| chair_rattan | 454 | static |
+| chair_shell | 492 | static |
+| sofa_armless_2 | 330 | static |
+| sofa_armless_3 | 1,232 | static |
+| sofa_banquette | 778 | static |
+| sofa_module | 132 | static |
+
+### table
+
+| part | tris | motion |
+| --- | --- | --- |
+| table_bistro_marble | 1,136 | static |
+| table_coffee | 912 | static |
+| table_high | 2,090 | static |
+| table_oval | 1,196 | static |
+| table_rect_4 | 176 | static |
+| table_square_2 | 992 | static |
+
+### plants
+
+| part | tris | motion |
+| --- | --- | --- |
+| plant_cactus | 384 | static |
+| plant_cactus_foliage | 1,494 | static |
+| plant_fiddle | 384 | static |
+| plant_fiddle_foliage | 6,310 | static |
+| plant_herb | 28 | static |
+| plant_herb_foliage | 2,276 | static |
+| plant_monstera | 720 | static |
+| plant_monstera_foliage | 9,598 | static |
+| plant_olive | 28 | static |
+| plant_olive_foliage | 2,424 | static |
+| plant_pothos | 384 | static |
+| plant_pothos_foliage | 5,688 | static |
+| plant_snake | 384 | static |
+| plant_snake_foliage | 1,080 | static |
+| plant_succulent | 384 | static |
+| plant_succulent_foliage | 2,088 | static |
+| planter_trough | 28 | static |
+| planter_trough_foliage | 210 | static |
+
+### decor
+
+| part | tris | motion |
+| --- | --- | --- |
+| book_rack | 1,864 | static |
+| book_stack | 124 | picked up |
+| menu_chalkboard | 76 | static (wall) |
+| menu_chalkboard_tall | 64 | static (wall) |
+| tissue_box | 160 | static |
+| tissue_box_tuft | 3,360 | pull +Z 0–150 |
+| tissue_popup | 3,360 | pull +Z 0–150 |
+| tissue_popup_holder | 156 | static |
+| vase | 512 | picked up |
+| wall_clock | 1,694 | static (wall) |
+| wall_clock_hand_h | 12 | rotate Y 0–360 |
+| wall_clock_hand_m | 12 | rotate Y 0–360 |
+
+### rack
+
+| part | tris | motion |
+| --- | --- | --- |
+| wall_rack_cup | 248 | static (wall) |
+| wall_rack_grid | 5,774 | static (wall) |
+| wall_rack_mug | 1,214 | static (wall) |
+| wall_rack_peg | 1,258 | static (wall) |
+| wall_rack_pipe | 1,568 | static (wall) |
+| wall_shelf_floating | 44 | static (wall) |
+
+### lights
+
+| part | tris | motion |
+| --- | --- | --- |
+| floor_lamp | 2,470 | static |
+| floor_lamp_bulb | 352 | unscrew Z 0–360 |
+| pendant_cage | 2,712 | hangs from z=0 at ceiling |
+| pendant_cage_bulb | 352 | unscrew Z 0–360 |
+| pendant_globe | 3,792 | hangs from z=0 at ceiling |
+| pendant_globe_bulb | 352 | unscrew Z 0–360 |
+| spot_head | 488 | yaw Z 0–360, tilt X 0–90 |
+| spot_recessed | 768 | hangs from z=0 at ceiling |
+| spot_recessed_lens | 92 | lifted to replace |
+| spot_track | 214 | hangs from z=0 at ceiling |
+| table_lamp | 1,604 | picked up |
+| table_lamp_bulb | 352 | unscrew Z 0–360 |
+| wall_sconce | 700 | static (wall) |
+| wall_sconce_bulb | 352 | unscrew Z 0–360 |
+
+### room
+
+| part | tris | motion |
+| --- | --- | --- |
+| baseboard | 28 | static (tileable) |
+| ceiling_panel | 460 | static (ceiling, z=0) |
+| column_round | 1,020 | static (tileable) |
+| floor_checker | 204 | static (tileable) |
+| floor_concrete | 28 | static (tileable) |
+| floor_wood | 252 | static (tileable) |
+| partition_half | 56 | static (tileable) |
+| partition_half_glass | 12 | static (tileable) |
+| wall_brick | 5,034 | static (tileable) |
+| wall_corner | 28 | static (tileable) |
+| wall_tile | 6,630 | static (tileable) |
+| wall_wainscot | 132 | static (tileable) |
+
+`bar_counter_l` seat anchors (4 stools) are listed in [SPEC.md](SPEC.md#counter--l-bar-with-customer-seating);
+they are in authored coordinates, so subtract the template's bbox centre after re-centring.
+
 ## Engine hand-off
 
 - Load each `public/<batch>.glb` with `GLTFLoader`; each named mesh is a

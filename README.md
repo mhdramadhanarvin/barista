@@ -1,8 +1,9 @@
 # Barista game — 3D asset pack
 
-Fourteen batches (238 parts) built with [Sculta](../sculta) from the asset specification in
+Twenty-three batches (321 parts) built with [Sculta](../sculta) from the asset specification in
 [docs/SPEC.md](docs/SPEC.md): six for making drinks, eight for running the shop (the game's
-management mechanics, see [docs/GAMEPLAY.md](docs/GAMEPLAY.md)). Every batch is watertight
+management mechanics, see [docs/GAMEPLAY.md](docs/GAMEPLAY.md)), and nine shop-upgrade batches
+(L bar with seating, till, furniture/plant/lamp variants, wall racks, room kit). Every batch is watertight
 (`--strict`, exit 0) and lint-clean.
 
 ## How the project fits together
@@ -13,7 +14,7 @@ docs/AUTHORING.md             authoring rules + Sculta lessons
   │
   ▼
 assets/<batch>.sculta         Sculta source, one file per batch (code + per-part comments)
-assets/_palette.sculta        39 material macros, pasted verbatim into every batch
+assets/_palette.sculta        47 material macros, pasted verbatim into every batch
   │   ./build.sh
   ▼
 public/<batch>.glb            one named GLB node per part  ──►  game engine (Three.js)
@@ -71,6 +72,15 @@ comes from a CDN.
 | promo | `promo.sculta` | 7 | 5,396 | smartphone, camera, ring light, poster, flyers, A-frame sign, roll-up banner |
 | people | `people.sculta` | 30 | 11,314 | barista, customer, influencer — 10 riggable segments each |
 | shop | `shop.sculta` | 9 | 9,474 | wall panel, door (+frame), window (+glass), ceiling light (+bulb), exterior sign, awning |
+| counter | `counter.sculta` | 3 | 20,122 | L-shaped bar with rounded corner, raised customer ledge, foot rail, 4 seat anchors; high stool, back stool |
+| till | `till.sculta` | 4 | 2,184 | cash drawer (+note/coin tray), swivel tablet stand, tablet |
+| seat | `seat.sculta` | 8 | 6,754 | armless 2- and 3-seat sofas, sofa module, booth banquette; bistro, rattan, shell and lounge chairs |
+| table | `table.sculta` | 6 | 6,502 | oval, rectangle, square, bar-height, coffee and marble bistro tables |
+| plants | `plants.sculta` | 18 | 33,892 | 9 plants (pot + foliage): succulent, cactus, snake plant, pothos, herbs, fiddle-leaf, monstera, olive, hedge trough |
+| decor | `decor.sculta` | 12 | 11,394 | wall chalkboards (wide, tall), book rack, book stack, pop-up and facial tissue holders (+tufts), vase, wall clock (+hands) |
+| rack | `rack.sculta` | 6 | 10,106 | floating shelf, pipe shelf, peg rail, mug rack, wire grid, cup shelf |
+| lights | `lights.sculta` | 14 | 14,600 | track spot (+head), recessed spot, globe and cage pendants, wall sconce, arc floor lamp, table lamp (+bulbs) |
+| room | `room.sculta` | 12 | 13,884 | tileable floors (wood, concrete, checker), walls (brick, wainscot, tile), corner, column, baseboard, ceiling panel, half partition (+glass) |
 
 Layout: assets sit side by side along **+X** with ≥50 mm gaps. X offsets are
 commented per asset. The engine re-centres each template on load (Sculta bakes

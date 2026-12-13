@@ -1,0 +1,275 @@
+# ============================================================================
+# BATCH: room  ->  public/room.glb   (spec: docs/SPEC.md › room)
+# Coffee-shop ENVIRONMENT KIT: modular, tileable pieces the engine snaps
+#   together into a room -- 3 floor tiles, 3 wall modules, a corner post,
+#   a round column, a baseboard strip, a ceiling panel and a half-height
+#   glass partition.
+#
+# Parts (exported GLB nodes):
+#   floor_wood, floor_concrete, floor_checker, wall_brick, wall_wainscot,
+#   wall_tile, wall_corner, column_round, baseboard, ceiling_panel,
+#   partition_half, partition_half_glass
+#
+# X lanes (mm):
+#   floor_wood 0, floor_concrete 1300, floor_checker 2600, wall_brick 3900,
+#   wall_wainscot 5200, wall_tile 6500, wall_corner 7800, column_round 9100,
+#   baseboard 10400, ceiling_panel 11700, partition_half 13000 (+glass, same lane)
+#
+# Conventions: mm, Z-up, fronts face -Y (room side), backs face +Y. Each
+#   asset sits in its own X lane (>=50mm gaps); the engine re-centres every
+#   template on load. `name = ...` -> exported GLB node. `_name = ...` ->
+#   helper, NOT exported. All parts static:
+#   `# PIVOT: none (static; tileable module).`
+#
+# Tiling rule: every floor/wall/ceiling module is EXACTLY its nominal size
+#   on the tiling axes (floor/ceiling: X,Y footprint; wall: X width, Z
+#   height). Relief (planks, bricks, tiles, panels, slats) sinks >=1mm into
+#   the base surface and is proud 0.5-8mm -- it never pokes past the module
+#   edge on a tiling axis; the Y "depth" axis of a wall is NOT a tiling axis
+#   (relief is allowed to protrude past the nominal 100mm there, same as
+#   WALL_PANEL's chair rail in shop.sculta).
+#
+# Notes:
+#   - ceiling_panel's origin is the CEILING (z=0 is the ceiling plane); the
+#     panel hangs at z<0, same exception as shop.sculta's ceiling_light.
+#   - Running-bond courses (wall_brick, wall_tile) are generated as a
+#     macro per course (one batch-placed box per row) then clipped to the
+#     module's X extent with intersect(), per CLAUDE.md's BAR_FLOOR_TILE /
+#     WALL_PANEL references -- see "Rules learned" #13 below.
+# ============================================================================
+
+units("mm")
+
+# === Material palette: verbatim copy of assets/_palette.sculta. Do NOT edit here --
+# === change _palette.sculta, then paste into every batch file (README: Materials). ===
+def M_steel_polished(m) = m | mat("steel_polished", color=(0.86,0.87,0.89), metallic=1, roughness=0.18)
+def M_steel_brushed(m) = m | mat("steel_brushed", color=(0.78,0.79,0.80), metallic=1, roughness=0.38)
+def M_aluminium_cast(m) = m | mat("aluminium_cast", color=(0.72,0.73,0.74), metallic=1, roughness=0.5)
+def M_chrome(m) = m | mat("chrome", color=(0.95,0.95,0.97), metallic=1, roughness=0.06)
+def M_copper(m) = m | mat("copper", color=(0.85,0.50,0.32), metallic=1, roughness=0.3)
+def M_brass(m) = m | mat("brass", color=(0.84,0.68,0.36), metallic=1, roughness=0.3)
+def M_plastic_black(m) = m | mat("plastic_black", color=(0.06,0.06,0.07), roughness=0.55)
+def M_plastic_clear(m) = m | mat("plastic_clear", color=(0.85,0.88,0.90), alpha=0.45, transmission=0.6, roughness=0.15)
+def M_bakelite(m) = m | mat("bakelite", color=(0.05,0.045,0.04), roughness=0.35)
+def M_rubber(m) = m | mat("rubber", color=(0.08,0.08,0.08), roughness=0.9)
+def M_silicone_grey(m) = m | mat("silicone_grey", color=(0.35,0.36,0.38), roughness=0.8)
+def M_glass(m) = m | mat("glass", color=(0.92,0.96,0.98), alpha=0.25, transmission=0.9, ior=1.5, roughness=0.04)
+def M_ceramic_white(m) = m | mat("ceramic_white", color=(0.95,0.94,0.91), roughness=0.22)
+def M_ceramic_glaze_ink(m) = m | mat("ceramic_glaze_ink", color=(0.12,0.16,0.22), roughness=0.25)
+def M_stoneware_matte(m) = m | mat("stoneware_matte", color=(0.62,0.58,0.52), roughness=0.85)
+def M_walnut(m) = m | mat("walnut", color=(0.36,0.22,0.13), roughness=0.6)
+def M_oak(m) = m | mat("oak", color=(0.72,0.55,0.36), roughness=0.65)
+def M_marble(m) = m | mat("marble", color=(0.92,0.91,0.89), roughness=0.3)
+def M_tile_terracotta(m) = m | mat("tile_terracotta", color=(0.72,0.42,0.30), roughness=0.85)
+def M_paint_cream(m) = m | mat("paint_cream", color=(0.93,0.89,0.80), roughness=0.5)
+def M_paint_sage(m) = m | mat("paint_sage", color=(0.52,0.60,0.52), roughness=0.5)
+def M_paper_filter(m) = m | mat("paper_filter", color=(0.97,0.96,0.92), roughness=0.95, double_sided=true)
+def M_paper_kraft(m) = m | mat("paper_kraft", color=(0.70,0.55,0.38), roughness=0.95)
+def M_cloth_linen(m) = m | mat("cloth_linen", color=(0.85,0.82,0.75), roughness=1.0)
+def M_bean_light(m) = m | mat("bean_light", color=(0.55,0.36,0.20), roughness=0.55)
+def M_bean_medium(m) = m | mat("bean_medium", color=(0.36,0.22,0.12), roughness=0.45)
+def M_bean_dark(m) = m | mat("bean_dark", color=(0.17,0.10,0.06), roughness=0.3)
+def M_bean_green(m) = m | mat("bean_green", color=(0.62,0.66,0.48), roughness=0.7)
+def M_grounds(m) = m | mat("grounds", color=(0.24,0.15,0.09), roughness=0.95)
+def M_coffee_liquid(m) = m | mat("coffee_liquid", color=(0.16,0.08,0.03), alpha=0.92, roughness=0.05)
+def M_crema(m) = m | mat("crema", color=(0.70,0.47,0.25), roughness=0.4)
+def M_milk(m) = m | mat("milk", color=(0.98,0.97,0.94), roughness=0.3)
+def M_milk_foam(m) = m | mat("milk_foam", color=(0.99,0.98,0.95), roughness=0.75)
+def M_condensed_milk(m) = m | mat("condensed_milk", color=(0.97,0.92,0.78), alpha=0.95, roughness=0.2)
+def M_water(m) = m | mat("water", color=(0.85,0.93,0.98), alpha=0.3, transmission=0.8, ior=1.33, roughness=0.02)
+def M_ice(m) = m | mat("ice", color=(0.92,0.97,1.0), alpha=0.5, transmission=0.7, ior=1.31, roughness=0.12)
+def M_screen_glow(m) = m | mat("screen_glow", color=(0.05,0.05,0.05), emissive=(0.95,0.55,0.15), emissive_strength=2)
+def M_led_green(m) = m | mat("led_green", color=(0.1,0.3,0.1), emissive=(0.2,1.0,0.3), emissive_strength=2)
+def M_lamp_glow(m) = m | mat("lamp_glow", color=(1.0,0.9,0.7), emissive=(1.0,0.82,0.55), emissive_strength=3)
+def M_leaf_green(m) = m | mat("leaf_green", color=(0.30,0.52,0.24), roughness=0.6)
+def M_leaf_dark(m) = m | mat("leaf_dark", color=(0.13,0.30,0.15), roughness=0.55)
+def M_leather_brown(m) = m | mat("leather_brown", color=(0.42,0.24,0.13), roughness=0.45)
+def M_velvet_green(m) = m | mat("velvet_green", color=(0.12,0.30,0.24), roughness=0.85)
+def M_rattan(m) = m | mat("rattan", color=(0.78,0.62,0.38), roughness=0.75)
+def M_brick(m) = m | mat("brick", color=(0.62,0.30,0.22), roughness=0.9)
+def M_concrete(m) = m | mat("concrete", color=(0.62,0.62,0.60), roughness=0.9)
+def M_paint_charcoal(m) = m | mat("paint_charcoal", color=(0.16,0.17,0.18), roughness=0.6)
+
+# === FLOOR_WOOD (X offset = 0 mm) === ---------------------------------------
+# 1000x1000x15 oak plank floor. 8 planks (125mm wide) separated by 7
+# full-length grooves (3mm wide, cut 2mm deep from the top, like
+# bar_floor_tile), plus one staggered butt-joint groove per plank
+# (121mm long so it stays inside the plank, cycling through 3 Y offsets).
+FLOOR_WOOD_X = 0
+_fw_base = box(1000, 1000, 15, z0=0)
+_fw_plank_grooves = box(3, 1004, 4, z0=13, at=[(-375,0,0),(-250,0,0),(-125,0,0),(0,0,0),(125,0,0),(250,0,0),(375,0,0)])
+_fw_butt_grooves = box(121, 3, 4, z0=13, at=[(-437.5,-300,0),(-312.5,0,0),(-187.5,300,0),(-62.5,-300,0),(62.5,0,0),(187.5,300,0),(312.5,-300,0),(437.5,0,0)])
+# PIVOT: none (static; tileable module).
+floor_wood = M_oak(_fw_base | cut(_fw_plank_grooves) | cut(_fw_butt_grooves))
+  | unwrap()
+  | move(FLOOR_WOOD_X, 0, 0)
+
+# === FLOOR_CONCRETE (X offset = 1300 mm) === --------------------------------
+# 1000x1000x15 polished concrete slab, one shallow saw-cut seam groove
+# (6mm wide, 2mm deep) straight across the middle on the X axis.
+FLOOR_CONCRETE_X = 1300
+_fc_base = box(1000, 1000, 15, z0=0)
+_fc_seam = box(1004, 6, 4, z0=13)
+# PIVOT: none (static; tileable module).
+floor_concrete = M_concrete(_fc_base | cut(_fc_seam))
+  | unwrap()
+  | move(FLOOR_CONCRETE_X, 0, 0)
+
+# === FLOOR_CHECKER (X offset = 2600 mm) === ---------------------------------
+# 1000x1000x10 ceramic_white slab + 8 paint_charcoal inlays in a 4x4 checker
+# (250x250 grid cells). Every inlay is 248x248 -- 1mm smaller than its cell
+# on every side -- so it sinks 1mm into the top face, sits 0.75mm proud, and
+# never pokes past a cell boundary or the module edge (satisfies both the
+# straddle rule and the "1mm inside the module edge" requirement with one
+# uniform size).
+FLOOR_CHECKER_X = 2600
+_fck_base = box(1000, 1000, 10, z0=0)
+_fck_inlays = box(248, 248, 1.75, z0=9, at=[(-375,-375,0),(-375,125,0),(-125,-125,0),(-125,375,0),(125,-375,0),(125,125,0),(375,-125,0),(375,375,0)])
+# PIVOT: none (static; tileable module).
+floor_checker = M_ceramic_white(_fck_base)
+  | unwrap()
+  | add(M_paint_charcoal(_fck_inlays))
+  | move(FLOOR_CHECKER_X, 0, 0)
+
+# === WALL_BRICK (X offset = 3900 mm) === ------------------------------------
+# 1000x100x2400 wall: concrete core (reused as the mortar colour -- no new
+# palette value) + brick-material bricks (215x65 face, 10mm mortar pitch)
+# in running bond, 8mm proud of the -Y face and 1mm sunk into the core.
+# Bricks are generated 5-wide per course (centres +-450/+-225/0, odd
+# courses shifted +112.5mm) -- wide enough that every brick always
+# overlaps the module (max |centre| 562.5, half-width 107.5, so the inner
+# edge never clears +-500) -- then the whole stack is clipped to the
+# module's X extent with intersect(), leaving half-bricks at both ends.
+WALL_BRICK_X = 3900
+BRICK_W = 215
+BRICK_H = 65
+_wb_core = box(1000, 100, 2400, z0=0)
+def _brick_course(zb, off) = box(BRICK_W, 9, BRICK_H, z0=zb, at=[(-450+off,-53.5,0),(-225+off,-53.5,0),(0+off,-53.5,0),(225+off,-53.5,0),(450+off,-53.5,0)])
+_wb_bricks_raw = [_brick_course(row * 75, (row % 2) * 112.5) for row in range(32)]
+_wb_clip = box(1000, 20, 2400, z0=0, at=(0, -53.5, 0))
+_wb_bricks = _wb_bricks_raw | intersect(_wb_clip)
+_wb_core_mat = M_concrete(_wb_core) | unwrap()
+_wb_bricks_mat = M_brick(_wb_bricks)
+# PIVOT: none (static; tileable module).
+wall_brick = _wb_core_mat | add(_wb_bricks_mat)
+  | vcolor(color=(1,1,1), sun=(0.3,-0.5,0.8), ambient=0.45, ao=0.35, multiply=true)
+  | move(WALL_BRICK_X, 0, 0)
+
+# === WALL_WAINSCOT (X offset = 5200 mm) === ---------------------------------
+# 1000x100x2400: paint_sage upper wall (z 1100-2400) over an oak wainscot
+# lower section (z 0-1100) with 4 raised panels (180x800, proud 5mm, sunk
+# 1mm -- straddling the core face), an oak chair rail at z=1100 and an oak
+# skirting strip at the floor, both proud/embedded the same way as
+# shop.sculta's WALL_PANEL chair rail.
+WALL_WAINSCOT_X = 5200
+_ww_upper = box(1000, 100, 1300, z0=1100)
+_ww_base = box(1000, 100, 1100, z0=0)
+_ww_panels = box(180, 6, 800, z0=150, at=[(-354,-52,0),(-118,-52,0),(118,-52,0),(354,-52,0)])
+_ww_rail = box(1000, 8, 70, at=(0, -51, 1100))
+_ww_skirt = box(1000, 10, 100, at=(0, -52, 50))
+_ww_upper_mat = M_paint_sage(_ww_upper)
+_ww_oak_mat = M_oak(_ww_base | add(_ww_panels) | add(_ww_rail) | add(_ww_skirt)) | unwrap()
+# PIVOT: none (static; tileable module).
+wall_wainscot = _ww_upper_mat | add(_ww_oak_mat)
+  | vcolor(color=(1,1,1), sun=(0.3,-0.5,0.8), ambient=0.45, ao=0.35, multiply=true)
+  | move(WALL_WAINSCOT_X, 0, 0)
+
+# === WALL_TILE (X offset = 6500 mm) === -------------------------------------
+# 1000x100x2400 bar back wall: ceramic_white subway tiles (150x75, running
+# bond, 5mm mortar pitch) over the full face, slightly proud (3mm) and 1mm
+# sunk, on a paint_cream core (warm backdrop behind the white tile, same
+# palette-reuse approach as the brick wall's concrete core). Same
+# course-macro + intersect-clip technique as wall_brick (7-wide courses,
+# centres +-465/+-310/+-155/0, odd courses shifted +77.5mm; inner edge of
+# the outermost brick never clears +-500 so no course is fully clipped away).
+WALL_TILE_X = 6500
+TILE_W = 150
+TILE_H = 75
+_wt_core = box(1000, 100, 2400, z0=0)
+def _tile_course(zb, off) = box(TILE_W, 4, TILE_H, z0=zb, at=[(-465+off,-51,0),(-310+off,-51,0),(-155+off,-51,0),(0+off,-51,0),(155+off,-51,0),(310+off,-51,0),(465+off,-51,0)])
+_wt_tiles_raw = [_tile_course(row * 80, (row % 2) * 77.5) for row in range(30)]
+_wt_clip = box(1000, 20, 2400, z0=0, at=(0, -51, 0))
+_wt_tiles = _wt_tiles_raw | intersect(_wt_clip)
+_wt_core_mat = M_paint_cream(_wt_core) | unwrap()
+_wt_tiles_mat = M_ceramic_white(_wt_tiles) | unwrap()
+# PIVOT: none (static; tileable module).
+wall_tile = _wt_core_mat | add(_wt_tiles_mat)
+  | vcolor(color=(1,1,1), sun=(0.3,-0.5,0.8), ambient=0.45, ao=0.35, multiply=true)
+  | move(WALL_TILE_X, 0, 0)
+
+# === WALL_CORNER (X offset = 7800 mm) === -----------------------------------
+# 100x100x2400 paint_cream corner post, closes an inside or outside corner
+# between two wall modules. Vertical edges softly beveled.
+WALL_CORNER_X = 7800
+_wc_post = box(100, 100, 2400, z0=0) | bevel(vertical, 3)
+# PIVOT: none (static; tileable module).
+wall_corner = M_paint_cream(_wc_post)
+  | vcolor(color=(1,1,1), sun=(0.3,-0.5,0.8), ambient=0.45, ao=0.35, multiply=true)
+  | move(WALL_CORNER_X, 0, 0)
+
+# === COLUMN_ROUND (X offset = 9100 mm) === ----------------------------------
+# Ø400 x 2400 concrete structural column: a plain shaft with a wider base
+# ring and capital ring (both Ø460 x 100) fully overlapping the shaft's
+# own radius, so the union is one shell with no thin contact seam.
+COLUMN_X = 9100
+_cr_shaft = cyl(200, 2400, segs=48, z0=0)
+_cr_base = cyl(230, 100, segs=48, z0=0)
+_cr_cap = cyl(230, 100, segs=48, z0=2300)
+# PIVOT: none (static; tileable module).
+column_round = M_concrete(_cr_shaft | add(_cr_base) | add(_cr_cap) | smooth(35))
+  | unwrap()
+  | move(COLUMN_X, 0, 0)
+
+# === BASEBOARD (X offset = 10400 mm) === ------------------------------------
+# 1000x20x100 walnut skirting, sits flat against a wall face; profiled
+# top edge via a wide bevel (reads as a simple ogee/bullnose from counter
+# distance without a multi-step moulding profile).
+BASEBOARD_X = 10400
+_bb = box(1000, 20, 100, z0=0) | bevel(top_rim, 5, segs=2)
+# PIVOT: none (static; tileable module).
+baseboard = M_walnut(_bb)
+  | unwrap()
+  | move(BASEBOARD_X, 0, 0)
+
+# === CEILING_PANEL (X offset = 11700 mm) === --------------------------------
+# 1000x1000x60 acoustic ceiling panel. EXCEPTION origin (like shop.sculta's
+# ceiling_light): z=0 is the CEILING PLANE, the panel hangs at z<0.
+# paint_charcoal backer 20mm thick (z -20..0) + 16 oak slats (40mm wide,
+# 22.5mm gaps, full 1000mm long) on the underside, each slat 41mm thick
+# running from z=-60 up to z=-19 -- 1mm sunk into the backer's own
+# underside (z=-20) so the slat strip is one shell with the backer, and
+# the whole stack is exactly 60mm deep (0 to -60), matching the nominal size.
+CEILING_X = 11700
+_cp_backer = box(1000, 1000, 20, z0=-20)
+_cp_slats = box(40, 1000, 41, z0=-60, at=[(-468.75,0,0),(-406.25,0,0),(-343.75,0,0),(-281.25,0,0),(-218.75,0,0),(-156.25,0,0),(-93.75,0,0),(-31.25,0,0),(31.25,0,0),(93.75,0,0),(156.25,0,0),(218.75,0,0),(281.25,0,0),(343.75,0,0),(406.25,0,0),(468.75,0,0)])
+_cp_backer_mat = M_paint_charcoal(_cp_backer)
+_cp_slats_mat = M_oak(_cp_slats) | unwrap()
+# PIVOT: none (static; tileable module).
+ceiling_panel = _cp_backer_mat | add(_cp_slats_mat)
+  | move(CEILING_X, 0, 0)
+
+# === PARTITION_HALF + PARTITION_HALF_GLASS (X offset = 13000 mm) === --------
+# Half-height partition: 1200x150x1100 paint_cream body + a 1250x180x60
+# walnut cap (overhangs the body 25mm in X / 15mm in Y on every side,
+# 20mm overlap into the body's top -- well past the 0.5-1mm union minimum).
+# A slot groove (1180 long x 20 wide x 20 deep, cut from the cap's top)
+# receives the glass. Nominal module size is the BODY (1200x150x1100); the
+# cap's overhang is a deliberate spec-called-out deviation from an exact
+# tiling bbox (see final report).
+# Glass: 1160x10x700 pane standing in/above the slot with >=5mm air on
+# every side (groove is 20mm wide x 1180mm long x 20mm deep; the pane is
+# 10mm x 1160mm and its foot sits 5mm above the groove floor) -- no contact,
+# per spec. Same lane as partition_half.
+PARTITION_X = 13000
+_ph_body = box(1200, 150, 1100, z0=0)
+_ph_cap = box(1250, 180, 60, z0=1080)
+_ph_slot = box(1180, 20, 25, z0=1120)
+_ph_body_mat = M_paint_cream(_ph_body)
+_ph_cap_mat = M_walnut(_ph_cap | cut(_ph_slot)) | unwrap()
+# PIVOT: none (static; tileable module).
+partition_half = _ph_body_mat | add(_ph_cap_mat)
+  | move(PARTITION_X, 0, 0)
+
+# PIVOT: none (static).
+partition_half_glass = M_glass(box(1160, 10, 700, z0=1125))
+  | move(PARTITION_X, 0, 0)

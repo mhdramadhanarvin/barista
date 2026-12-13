@@ -2,8 +2,9 @@
 
 Read this before choosing the next batch. It records **what the game is**, and maps each
 mechanic to the 3D objects it needs. The first six batches cover the "make the drink" layer;
-eight more (`furn clean pos stock staff promo people shop`) cover running the shop. Every
-object in the `need` column below is now built.
+eight more (`furn clean pos stock staff promo people shop`) cover running the shop, and nine
+round-2 batches (`counter till seat table plants decor rack lights room`) add bar seating, a tablet
+till and upgrade variants. Every object in the `need` column below is now built.
 
 Binding asset detail (exact names, dimensions, materials) lives in [SPEC.md](SPEC.md) once a
 batch is built. This file is the roadmap; a row here is a proposal, a SPEC section is a
@@ -117,6 +118,29 @@ comments, `public/<b>.glb`. Effort is a rough part count, not a schedule.
 
 Built batches (✔) have a binding section in [SPEC.md](SPEC.md); actual part names there win over
 the proposed names in the matrix above.
+
+## Shop upgrade round 2 (all built)
+
+Twelve requests after the first management round. Each maps to new parts; the originals
+(`bar_counter`, `pos_terminal`, `pos_drawer`, `cafe_*`) stay as the base tier.
+
+| # | request | batch | parts |
+| --- | --- | --- | --- |
+| 1 | Customers sit at the bar (4 seats) and talk to the barista; bigger L-shaped, rounded counter | `counter` | `bar_counter_l` (raised customer ledge 1100 H, knee overhang, foot rail, 4 `# SEAT:` anchors), `bar_stool_high`, `bar_stool_back` |
+| 2 | Cashier tablet on a stand | `till` | `tablet_stand` (swivels to the customer), `tablet` |
+| 3 | Wall board to write the menu on | `decor` | `menu_chalkboard`, `menu_chalkboard_tall` (blank chalk faces) |
+| 4 | Decoration, e.g. a book rack | `decor` | `book_rack`, `book_stack`, `vase`, `wall_clock` (+ hands) |
+| 5 | Desk plants and container plants | `plants` | 5 desk/shelf plants, 3 floor plants, 1 hedge trough (pot + `_foliage` each) |
+| 6 | Wall racks | `rack` | `wall_shelf_floating`, `wall_rack_pipe`, `wall_rack_peg`, `wall_rack_mug`, `wall_rack_grid`, `wall_rack_cup` |
+| 7 | Coffee-shop environment | `room` | tileable floors, walls, corner, column, baseboard, ceiling panel, half partition (+glass); the engine lays the room out |
+| 8 | Armless sofa variants | `seat` | `sofa_armless_2`, `sofa_armless_3`, `sofa_module`, `sofa_banquette` |
+| 9 | Lamp variants incl. spotlights | `lights` | track spot (+`spot_head`), recessed spot, globe and cage pendants, sconce, arc floor lamp, table lamp (+ bulbs) |
+| 10 | Chair/table variants beyond wood, oval and rectangle tables | `seat`, `table` | `chair_bistro`, `chair_rattan`, `chair_shell`, `chair_lounge`; `table_oval`, `table_rect_4`, `table_square_2`, `table_high`, `table_coffee`, `table_bistro_marble` |
+| 11 | Pop-up / facial tissue holders | `decor` | `tissue_popup_holder` + `tissue_popup`, `tissue_box` + `tissue_box_tuft` (tufts pull +Z) |
+| 12 | Cash drawer for money | `till` | `cash_drawer` + `cash_drawer_tray` (5 note slots with clips, 8 coin cups, slides −Y) |
+
+Round 2 extended the palette by 8 macros (leaf, leather, velvet, rattan, brick, concrete,
+charcoal paint), so the variants differ by material as well as shape.
 
 ## Adding a batch
 

@@ -30,11 +30,12 @@ SCULTA=/path/to/sculta ./build.sh
 S=../sculta/target/release/sculta
 $S lint --json --unit mm assets/<b>.sculta          # must report clean
 $S eval --json --scene --unit mm assets/<b>.sculta  # per-part tris / watertight / components / bbox
-$S inspect --json public/<b>.glb                    # verify exported node names
+$S inspect --json public/<b>.glb                    # merged-mesh features (does NOT list node names)
+python3 -c "import json,struct,sys;b=open(sys.argv[1],'rb').read();n=struct.unpack('<I',b[12:16])[0];print(sorted(x['name'] for x in json.loads(b[20:20+n])['nodes']))" public/<b>.glb  # exported node names
 $S spec [--topic scene|deform|curves|uv|remesh]     # DSL reference
 ```
 
-Batches: `bar tools manual espresso cups beans` (drink layer) + `furn clean pos stock staff promo people shop` (shop-management layer, see `docs/GAMEPLAY.md`). `build.sh` writes `public/<b>.glb`, `assets/<b>_preview.png`, `assets/<b>_blueprint.svg` (gitignored) and `/tmp/<b>_eval.log`. Look at the preview PNG after geometry changes — lint doesn't catch visual mistakes.
+Batches: `bar tools manual espresso cups beans` (drink layer) + `furn clean pos stock staff promo people shop` (shop-management layer, see `docs/GAMEPLAY.md`) + `counter till seat table plants decor rack lights room` (shop upgrade round 2: L bar, till, furniture/plant/lamp variants, room kit). `build.sh` writes `public/<b>.glb`, `assets/<b>_preview.png`, `assets/<b>_blueprint.svg` (gitignored) and `/tmp/<b>_eval.log`. Look at the preview PNG after geometry changes — lint doesn't catch visual mistakes.
 
 ## Acceptance bar (every batch, every change)
 
@@ -46,7 +47,7 @@ Batches: `bar tools manual espresso cups beans` (drink layer) + `furn clean pos 
 
 ## Cross-file conventions
 
-- **Palette is pasted, not imported.** `assets/_palette.sculta` holds 39 `def M_<name>(m)` macros; each batch carries a verbatim copy. Change it there, then paste into every batch.
+- **Palette is pasted, not imported.** `assets/_palette.sculta` holds 47 `def M_<name>(m)` macros; each batch carries a verbatim copy. Change it there, then paste into every batch.
 - **Batch file layout:** standard header (spec section, exported parts, X lanes, conventions) → `units("mm")` → palette → one `# === NAME (X offset = N mm) ===` section per asset. Keep header lanes and banners in sync with the `*_X` / `*_OFF` constants.
 - **Lanes:** each asset in its own +X lane, ≥50 mm gaps. Check lane collisions when adding assets.
 - **Axes:** mm, Z-up, fronts −Y, handles +X. Origin = bottom-centre of footprint (except `bar_pendant_lamp`: top of cable).

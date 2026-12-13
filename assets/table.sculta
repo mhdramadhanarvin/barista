@@ -1,0 +1,214 @@
+# ============================================================================
+# BATCH: table  ->  public/table.glb   (spec: docs/SPEC.md › table)
+# Café table variants: oval pedestal, rectangular 4-top, square 2-seater,
+#   bar-height round, low coffee table, bistro marble tripod. All static floor
+#   furniture (no movable parts in this batch).
+#
+# Parts (exported GLB nodes):
+#   table_oval, table_rect_4, table_square_2, table_high, table_coffee,
+#   table_bistro_marble
+#
+# X lanes (mm):
+#   table_oval 0, table_rect_4 1350, table_square_2 2350, table_high 3050,
+#   table_coffee 3900, table_bistro_marble 4750
+#
+# Conventions: mm, Z-up, fronts face -Y, handles point +X. Each asset sits in its own
+#   X lane (>=50mm gaps); the engine re-centres every template on load.
+#   `name = ...` -> exported GLB node.  `_name = ...` -> helper, NOT exported.
+#   All parts are static: `# PIVOT: none (static; slide on the floor to move).`
+#
+# Notes:
+#   - Built at the origin, then moved once into the lane (rule: build once, move once).
+#   - table_oval's ellipse is a round top scaled 0.5714x in Y (800/1400) after
+#     the top-rim bevel, so the bevel stays uniform before the squash.
+#   - Legs/columns overshoot 2mm into a base/cross and 4mm into a tabletop
+#     (table_oval's own spec numbers, reused as the house convention for every
+#     column/leg in this batch) so each part unions into one watertight shell.
+#   - table_high's foot ring is a torus joined to the column by 3 tube spokes
+#     (bar_stool pattern from assets/bar.sculta): spoke start radius is inside
+#     the column, spoke end sits on the ring's own centreline so it is
+#     guaranteed to land inside the ring's solid tube.
+#   - table_bistro_marble's tripod is 3 tube legs (not rotated boxes), per
+#     rule 11: a tilted box swings its support edge and misses; a tube's
+#     endpoints are exact.
+#   - table_rect_4's apron is a box with a through-cut (taller cutter, rule:
+#     cutters overshoot), not a hollow extrude, so the frame stays one shell.
+# ============================================================================
+
+units("mm")
+
+# === Material palette: verbatim copy of assets/_palette.sculta. Do NOT edit here --
+# === change _palette.sculta, then paste into every batch file (README: Materials). ===
+def M_steel_polished(m) = m | mat("steel_polished", color=(0.86,0.87,0.89), metallic=1, roughness=0.18)
+def M_steel_brushed(m) = m | mat("steel_brushed", color=(0.78,0.79,0.80), metallic=1, roughness=0.38)
+def M_aluminium_cast(m) = m | mat("aluminium_cast", color=(0.72,0.73,0.74), metallic=1, roughness=0.5)
+def M_chrome(m) = m | mat("chrome", color=(0.95,0.95,0.97), metallic=1, roughness=0.06)
+def M_copper(m) = m | mat("copper", color=(0.85,0.50,0.32), metallic=1, roughness=0.3)
+def M_brass(m) = m | mat("brass", color=(0.84,0.68,0.36), metallic=1, roughness=0.3)
+def M_plastic_black(m) = m | mat("plastic_black", color=(0.06,0.06,0.07), roughness=0.55)
+def M_plastic_clear(m) = m | mat("plastic_clear", color=(0.85,0.88,0.90), alpha=0.45, transmission=0.6, roughness=0.15)
+def M_bakelite(m) = m | mat("bakelite", color=(0.05,0.045,0.04), roughness=0.35)
+def M_rubber(m) = m | mat("rubber", color=(0.08,0.08,0.08), roughness=0.9)
+def M_silicone_grey(m) = m | mat("silicone_grey", color=(0.35,0.36,0.38), roughness=0.8)
+def M_glass(m) = m | mat("glass", color=(0.92,0.96,0.98), alpha=0.25, transmission=0.9, ior=1.5, roughness=0.04)
+def M_ceramic_white(m) = m | mat("ceramic_white", color=(0.95,0.94,0.91), roughness=0.22)
+def M_ceramic_glaze_ink(m) = m | mat("ceramic_glaze_ink", color=(0.12,0.16,0.22), roughness=0.25)
+def M_stoneware_matte(m) = m | mat("stoneware_matte", color=(0.62,0.58,0.52), roughness=0.85)
+def M_walnut(m) = m | mat("walnut", color=(0.36,0.22,0.13), roughness=0.6)
+def M_oak(m) = m | mat("oak", color=(0.72,0.55,0.36), roughness=0.65)
+def M_marble(m) = m | mat("marble", color=(0.92,0.91,0.89), roughness=0.3)
+def M_tile_terracotta(m) = m | mat("tile_terracotta", color=(0.72,0.42,0.30), roughness=0.85)
+def M_paint_cream(m) = m | mat("paint_cream", color=(0.93,0.89,0.80), roughness=0.5)
+def M_paint_sage(m) = m | mat("paint_sage", color=(0.52,0.60,0.52), roughness=0.5)
+def M_paper_filter(m) = m | mat("paper_filter", color=(0.97,0.96,0.92), roughness=0.95, double_sided=true)
+def M_paper_kraft(m) = m | mat("paper_kraft", color=(0.70,0.55,0.38), roughness=0.95)
+def M_cloth_linen(m) = m | mat("cloth_linen", color=(0.85,0.82,0.75), roughness=1.0)
+def M_bean_light(m) = m | mat("bean_light", color=(0.55,0.36,0.20), roughness=0.55)
+def M_bean_medium(m) = m | mat("bean_medium", color=(0.36,0.22,0.12), roughness=0.45)
+def M_bean_dark(m) = m | mat("bean_dark", color=(0.17,0.10,0.06), roughness=0.3)
+def M_bean_green(m) = m | mat("bean_green", color=(0.62,0.66,0.48), roughness=0.7)
+def M_grounds(m) = m | mat("grounds", color=(0.24,0.15,0.09), roughness=0.95)
+def M_coffee_liquid(m) = m | mat("coffee_liquid", color=(0.16,0.08,0.03), alpha=0.92, roughness=0.05)
+def M_crema(m) = m | mat("crema", color=(0.70,0.47,0.25), roughness=0.4)
+def M_milk(m) = m | mat("milk", color=(0.98,0.97,0.94), roughness=0.3)
+def M_milk_foam(m) = m | mat("milk_foam", color=(0.99,0.98,0.95), roughness=0.75)
+def M_condensed_milk(m) = m | mat("condensed_milk", color=(0.97,0.92,0.78), alpha=0.95, roughness=0.2)
+def M_water(m) = m | mat("water", color=(0.85,0.93,0.98), alpha=0.3, transmission=0.8, ior=1.33, roughness=0.02)
+def M_ice(m) = m | mat("ice", color=(0.92,0.97,1.0), alpha=0.5, transmission=0.7, ior=1.31, roughness=0.12)
+def M_screen_glow(m) = m | mat("screen_glow", color=(0.05,0.05,0.05), emissive=(0.95,0.55,0.15), emissive_strength=2)
+def M_led_green(m) = m | mat("led_green", color=(0.1,0.3,0.1), emissive=(0.2,1.0,0.3), emissive_strength=2)
+def M_lamp_glow(m) = m | mat("lamp_glow", color=(1.0,0.9,0.7), emissive=(1.0,0.82,0.55), emissive_strength=3)
+def M_leaf_green(m) = m | mat("leaf_green", color=(0.30,0.52,0.24), roughness=0.6)
+def M_leaf_dark(m) = m | mat("leaf_dark", color=(0.13,0.30,0.15), roughness=0.55)
+def M_leather_brown(m) = m | mat("leather_brown", color=(0.42,0.24,0.13), roughness=0.45)
+def M_velvet_green(m) = m | mat("velvet_green", color=(0.12,0.30,0.24), roughness=0.85)
+def M_rattan(m) = m | mat("rattan", color=(0.78,0.62,0.38), roughness=0.75)
+def M_brick(m) = m | mat("brick", color=(0.62,0.30,0.22), roughness=0.9)
+def M_concrete(m) = m | mat("concrete", color=(0.62,0.62,0.60), roughness=0.9)
+def M_paint_charcoal(m) = m | mat("paint_charcoal", color=(0.16,0.17,0.18), roughness=0.6)
+
+# === TABLE_OVAL (X offset = 0 mm) === -----------------------------------
+# 1400x800 oval, marble top 30 thick at 720-750 (top-rim bevel before the
+# squash so the chamfer stays even), 2 steel_brushed pedestal columns at
+# x=+/-400 on round base plates. Columns overshoot 2mm into the base
+# (base top z=20) and 4mm into the top (top bottom z=720).
+OVAL_X = 0
+OVAL_SY = 0.571428571  # = 800/1400, squashes the round top to an oval
+OVAL_COL_X = 400
+_ov_top = cyl(700, 30, segs=64, z0=720) | bevel(top_rim, 3) | scale(1, OVAL_SY, 1)
+_ov_col = cyl(45, 706, segs=32, z0=18, at=[(OVAL_COL_X, 0, 0), (-OVAL_COL_X, 0, 0)])
+_ov_base = cyl(150, 20, segs=48, z0=0, at=[(OVAL_COL_X, 0, 0), (-OVAL_COL_X, 0, 0)])
+_ov_steel = _ov_col | add(_ov_base)
+# PIVOT: none (static; slide on the floor to move).
+table_oval = M_marble(_ov_top)
+  | unwrap()
+  | add(M_steel_brushed(_ov_steel))
+  | vcolor(color=(1,1,1), sun=(0.3,-0.5,0.8), ambient=0.45, ao=0.35, multiply=true)
+  | move(OVAL_X, 0, 0)
+
+# === TABLE_RECT_4 (X offset = 1350 mm) === ------------------------------
+# 1200x700x750, oak top 30 at 720-750, 4 paint_charcoal 40x40 legs +
+# apron frame (box with a through-cut, cutter overshoots 2mm each side).
+# Apron wall is 40mm thick on every side, exactly matching the leg
+# section, so each corner leg sits fully inside the apron's corner solid
+# (not just grazing it). Apron spans 691-721mm: 1mm into the top, legs
+# (0-722) span the whole apron so there is no grazing anywhere.
+# Deviation: spec says only "a steel apron frame" with no finish named;
+# painted paint_charcoal to match the 4 painted legs as one frame.
+R4_X = 1350
+_r4_top = box(1200, 700, 30, z0=720) | bevel(top_rim, 3)
+_r4_legs = box(40, 40, 722, z0=0, at=[(k % 2 * 1040 - 520, floor(k / 2) * 540 - 270, 0) for k in range(4)])
+_r4_apron = box(1080, 580, 30, z0=691) | cut(box(1000, 500, 34, z0=689))
+_r4_frame = _r4_legs | add(_r4_apron)
+# PIVOT: none (static; slide on the floor to move).
+table_rect_4 = M_oak(_r4_top)
+  | unwrap()
+  | add(M_paint_charcoal(_r4_frame))
+  | vcolor(color=(1,1,1), sun=(0.3,-0.5,0.8), ambient=0.45, ao=0.35, multiply=true)
+  | move(R4_X, 0, 0)
+
+# === TABLE_SQUARE_2 (X offset = 2350 mm) === ----------------------------
+# 700x700x750 two-seater, concrete top 30 (bevelled), single steel_brushed
+# column on an X/cross base (2 crossed 80x80 flat bars; the bars' own
+# overlap already forms an 80x80 central square so the Ø80 column sits
+# fully inside it). Ends get Ø100 foot pads overlapping the bar tips.
+SQ_X = 2350
+_sq_top = box(700, 700, 30, z0=720) | bevel(top_rim, 3)
+_sq_bar1 = box(600, 80, 20, z0=0)
+_sq_bar2 = box(80, 600, 20, z0=0)
+_sq_cross = _sq_bar1 | add(_sq_bar2)
+_sq_feet = cyl(50, 20, segs=32, z0=0, at=[(300, 0, 0), (-300, 0, 0), (0, 300, 0), (0, -300, 0)])
+_sq_col = cyl(40, 706, segs=32, z0=18)
+_sq_steel = _sq_cross | add(_sq_feet) | add(_sq_col)
+# PIVOT: none (static; slide on the floor to move).
+table_square_2 = M_concrete(_sq_top)
+  | unwrap()
+  | add(M_steel_brushed(_sq_steel))
+  | vcolor(color=(1,1,1), sun=(0.3,-0.5,0.8), ambient=0.45, ao=0.35, multiply=true)
+  | move(SQ_X, 0, 0)
+
+# === TABLE_HIGH (X offset = 3050 mm) === --------------------------------
+# Bar-height Ø600x1050, walnut round top 30 at 1020-1050, Ø60 steel_brushed
+# column, Ø450 base disc, foot ring (torus) at z=300 joined to the column
+# by 3 tube spokes. Each spoke starts at r=28 (2mm inside the Ø60 column)
+# and ends at (R=180, z=300), the ring's own centreline, so it always
+# lands inside the ring's solid tube regardless of tube radius.
+HI_X = 3050
+HI_RING_Z = 300
+HI_RING_R = 180
+_hi_top = cyl(300, 30, segs=64, z0=1020) | bevel(top_rim, 3)
+_hi_col = cyl(30, 1006, segs=32, z0=18)
+_hi_base = cyl(225, 20, segs=48, z0=0)
+_hi_ring = torus(HI_RING_R, 15, segs=32, rings=16, z0=HI_RING_Z - 15)
+_hi_spokes = [tube([
+    (28 * cos(pi * (120 * k) / 180), 28 * sin(pi * (120 * k) / 180), HI_RING_Z),
+    (HI_RING_R * cos(pi * (120 * k) / 180), HI_RING_R * sin(pi * (120 * k) / 180), HI_RING_Z)
+  ], r=12) for k in range(3)]
+_hi_steel = _hi_col | add(_hi_base) | add(_hi_ring) | add(_hi_spokes)
+# PIVOT: none (static; slide on the floor to move).
+table_high = M_walnut(_hi_top)
+  | unwrap()
+  | add(M_steel_brushed(_hi_steel))
+  | vcolor(color=(1,1,1), sun=(0.3,-0.5,0.8), ambient=0.45, ao=0.35, multiply=true)
+  | move(HI_X, 0, 0)
+
+# === TABLE_COFFEE (X offset = 3900 mm) === ------------------------------
+# 1000x500x420 low coffee table. Rounded-rectangle walnut top: a box with
+# bevel(vertical, 80, segs=6) rounding all 4 corners to R80, 30 thick at
+# 390-420. 4 oak tapered legs (cone, wide end up) inset from the corners;
+# leg centres sit well inside the R80 rounding arc, so they stay on solid
+# material. Legs span 0-394, 4mm into the top.
+CF_X = 3900
+_cf_top = box(1000, 500, 30, z0=390) | bevel(vertical, 80, segs=6)
+_cf_legs = cone(15, 30, 394, z0=0, at=[(k % 2 * 760 - 380, floor(k / 2) * 260 - 130, 0) for k in range(4)])
+# PIVOT: none (static; slide on the floor to move).
+table_coffee = M_walnut(_cf_top)
+  | unwrap()
+  | add(M_oak(_cf_legs))
+  | vcolor(color=(1,1,1), sun=(0.3,-0.5,0.8), ambient=0.45, ao=0.35, multiply=true)
+  | move(CF_X, 0, 0)
+
+# === TABLE_BISTRO_MARBLE (X offset = 4750 mm) === -----------------------
+# Ø600x750, marble round top 25 at 725-750, paint_charcoal cast-iron
+# tripod: a central column + 3 splayed tube legs (not rotated boxes --
+# rule 11: a tilted box swings its support edge and can miss). Each leg
+# starts at r=20 (10mm inside the Ø60 column, at z=200) and splays out to
+# r=160 at z=9 (a tilted tube's end-cap dips below its own endpoint by
+# ~r*sin(splay); ending 9mm proud of the floor keeps the lowest point at
+# the floor, not under it). A Ø44 foot pad per leg, flush to the floor,
+# covers the raised tip and reads as a cast-iron foot.
+BI_X = 4750
+_bi_top = cyl(300, 25, segs=64, z0=725) | bevel(top_rim, 3)
+_bi_col = cyl(30, 730, segs=32, z0=0)
+_bi_legs = [tube([
+    (20 * cos(pi * (120 * k) / 180), 20 * sin(pi * (120 * k) / 180), 200),
+    (160 * cos(pi * (120 * k) / 180), 160 * sin(pi * (120 * k) / 180), 9)
+  ], r=14) for k in range(3)]
+_bi_feet = cyl(22, 14, segs=24, z0=0, at=[(160 * cos(pi * (120 * k) / 180), 160 * sin(pi * (120 * k) / 180), 0) for k in range(3)])
+_bi_iron = _bi_col | add(_bi_legs) | add(_bi_feet)
+# PIVOT: none (static; slide on the floor to move).
+table_bistro_marble = M_marble(_bi_top)
+  | unwrap()
+  | add(M_paint_charcoal(_bi_iron))
+  | vcolor(color=(1,1,1), sun=(0.3,-0.5,0.8), ambient=0.45, ao=0.35, multiply=true)
+  | move(BI_X, 0, 0)

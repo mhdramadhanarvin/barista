@@ -1,0 +1,265 @@
+# ============================================================================
+# BATCH: seat  ->  public/seat.glb   (spec: docs/SPEC.md › seat)
+# Sofa and chair variants: 2 armless sofas, 1 modular tile unit, 1 wall
+#   banquette, 4 chairs (bistro / rattan / moulded shell / lounge armchair).
+#
+# Parts (exported GLB nodes):
+#   sofa_armless_2, sofa_armless_3, sofa_module, sofa_banquette,
+#   chair_bistro, chair_rattan, chair_shell, chair_lounge
+#
+# X lanes (mm):
+#   sofa_armless_2 0, sofa_armless_3 1800, sofa_module 4000, sofa_banquette 5400,
+#   chair_bistro 6800, chair_rattan 7600, chair_shell 8400, chair_lounge 9300
+#
+# Conventions: mm, Z-up, fronts -Y, backrests +Y. Each asset sits in its own
+#   X lane (>=50mm gaps, checked against each part's real splay/overhang, not
+#   just its nominal width); the engine re-centres every template on load.
+#   `name = ...` -> exported GLB node.  `_name = ...` -> helper, NOT exported.
+#   All 8 parts are static: `# PIVOT: none (static; slide on the floor to move).`
+#
+# Notes:
+#   - Every seat/back/cushion is solid (no shell()), so there is no interior
+#     cavity to vent and no THIN_WALL risk from hollow walls.
+#   - Cushions are merged into their body (2-3mm air would read as floating
+#     per docs/AUTHORING.md); every "resting on top of" join gets 5mm of real
+#     overlap, never a flush/0mm face join (rule 6: face-only contact -> two
+#     shells even within one part).
+#   - Tube/cone/cylinder legs meeting a seat or shell from below land 5mm
+#     *inside* the seat's bottom face (never flush), per spec's explicit
+#     "tubes must overlap the seat >=1mm" and the same practice elsewhere.
+# ============================================================================
+
+units("mm")
+
+# === Material palette: verbatim copy of assets/_palette.sculta. Do NOT edit here --
+# === change _palette.sculta, then paste into every batch file (README: Materials). ===
+def M_steel_polished(m) = m | mat("steel_polished", color=(0.86,0.87,0.89), metallic=1, roughness=0.18)
+def M_steel_brushed(m) = m | mat("steel_brushed", color=(0.78,0.79,0.80), metallic=1, roughness=0.38)
+def M_aluminium_cast(m) = m | mat("aluminium_cast", color=(0.72,0.73,0.74), metallic=1, roughness=0.5)
+def M_chrome(m) = m | mat("chrome", color=(0.95,0.95,0.97), metallic=1, roughness=0.06)
+def M_copper(m) = m | mat("copper", color=(0.85,0.50,0.32), metallic=1, roughness=0.3)
+def M_brass(m) = m | mat("brass", color=(0.84,0.68,0.36), metallic=1, roughness=0.3)
+def M_plastic_black(m) = m | mat("plastic_black", color=(0.06,0.06,0.07), roughness=0.55)
+def M_plastic_clear(m) = m | mat("plastic_clear", color=(0.85,0.88,0.90), alpha=0.45, transmission=0.6, roughness=0.15)
+def M_bakelite(m) = m | mat("bakelite", color=(0.05,0.045,0.04), roughness=0.35)
+def M_rubber(m) = m | mat("rubber", color=(0.08,0.08,0.08), roughness=0.9)
+def M_silicone_grey(m) = m | mat("silicone_grey", color=(0.35,0.36,0.38), roughness=0.8)
+def M_glass(m) = m | mat("glass", color=(0.92,0.96,0.98), alpha=0.25, transmission=0.9, ior=1.5, roughness=0.04)
+def M_ceramic_white(m) = m | mat("ceramic_white", color=(0.95,0.94,0.91), roughness=0.22)
+def M_ceramic_glaze_ink(m) = m | mat("ceramic_glaze_ink", color=(0.12,0.16,0.22), roughness=0.25)
+def M_stoneware_matte(m) = m | mat("stoneware_matte", color=(0.62,0.58,0.52), roughness=0.85)
+def M_walnut(m) = m | mat("walnut", color=(0.36,0.22,0.13), roughness=0.6)
+def M_oak(m) = m | mat("oak", color=(0.72,0.55,0.36), roughness=0.65)
+def M_marble(m) = m | mat("marble", color=(0.92,0.91,0.89), roughness=0.3)
+def M_tile_terracotta(m) = m | mat("tile_terracotta", color=(0.72,0.42,0.30), roughness=0.85)
+def M_paint_cream(m) = m | mat("paint_cream", color=(0.93,0.89,0.80), roughness=0.5)
+def M_paint_sage(m) = m | mat("paint_sage", color=(0.52,0.60,0.52), roughness=0.5)
+def M_paper_filter(m) = m | mat("paper_filter", color=(0.97,0.96,0.92), roughness=0.95, double_sided=true)
+def M_paper_kraft(m) = m | mat("paper_kraft", color=(0.70,0.55,0.38), roughness=0.95)
+def M_cloth_linen(m) = m | mat("cloth_linen", color=(0.85,0.82,0.75), roughness=1.0)
+def M_bean_light(m) = m | mat("bean_light", color=(0.55,0.36,0.20), roughness=0.55)
+def M_bean_medium(m) = m | mat("bean_medium", color=(0.36,0.22,0.12), roughness=0.45)
+def M_bean_dark(m) = m | mat("bean_dark", color=(0.17,0.10,0.06), roughness=0.3)
+def M_bean_green(m) = m | mat("bean_green", color=(0.62,0.66,0.48), roughness=0.7)
+def M_grounds(m) = m | mat("grounds", color=(0.24,0.15,0.09), roughness=0.95)
+def M_coffee_liquid(m) = m | mat("coffee_liquid", color=(0.16,0.08,0.03), alpha=0.92, roughness=0.05)
+def M_crema(m) = m | mat("crema", color=(0.70,0.47,0.25), roughness=0.4)
+def M_milk(m) = m | mat("milk", color=(0.98,0.97,0.94), roughness=0.3)
+def M_milk_foam(m) = m | mat("milk_foam", color=(0.99,0.98,0.95), roughness=0.75)
+def M_condensed_milk(m) = m | mat("condensed_milk", color=(0.97,0.92,0.78), alpha=0.95, roughness=0.2)
+def M_water(m) = m | mat("water", color=(0.85,0.93,0.98), alpha=0.3, transmission=0.8, ior=1.33, roughness=0.02)
+def M_ice(m) = m | mat("ice", color=(0.92,0.97,1.0), alpha=0.5, transmission=0.7, ior=1.31, roughness=0.12)
+def M_screen_glow(m) = m | mat("screen_glow", color=(0.05,0.05,0.05), emissive=(0.95,0.55,0.15), emissive_strength=2)
+def M_led_green(m) = m | mat("led_green", color=(0.1,0.3,0.1), emissive=(0.2,1.0,0.3), emissive_strength=2)
+def M_lamp_glow(m) = m | mat("lamp_glow", color=(1.0,0.9,0.7), emissive=(1.0,0.82,0.55), emissive_strength=3)
+def M_leaf_green(m) = m | mat("leaf_green", color=(0.30,0.52,0.24), roughness=0.6)
+def M_leaf_dark(m) = m | mat("leaf_dark", color=(0.13,0.30,0.15), roughness=0.55)
+def M_leather_brown(m) = m | mat("leather_brown", color=(0.42,0.24,0.13), roughness=0.45)
+def M_velvet_green(m) = m | mat("velvet_green", color=(0.12,0.30,0.24), roughness=0.85)
+def M_rattan(m) = m | mat("rattan", color=(0.78,0.62,0.38), roughness=0.75)
+def M_brick(m) = m | mat("brick", color=(0.62,0.30,0.22), roughness=0.9)
+def M_concrete(m) = m | mat("concrete", color=(0.62,0.62,0.60), roughness=0.9)
+def M_paint_charcoal(m) = m | mat("paint_charcoal", color=(0.16,0.17,0.18), roughness=0.6)
+
+# === SOFA_ARMLESS_2 (X offset = 0 mm) === ------------------------------
+# 1400x800x780 armless 2-seater, leather_brown. Frame z0=90 (legs sit under
+# it), top=420=seat height; back rises 415->780 (5mm overlap into the
+# frame, not flush). Seam: two bevelled cushions with a 20mm visible gap
+# between them, each independently overlapping 5mm down into the frame.
+S2_X = 0
+_s2_frame = box(1400, 800, 330, z0=90) | bevel(vertical, 15, segs=2)
+_s2_back = box(1400, 180, 365, z0=415, at=(0, 310, 0)) | bevel(vertical, 15, segs=2)
+_s2_cushions = [box(670, 600, 70, z0=415, at=(i * 690 - 345, -80, 0)) | bevel(all, 8, segs=2) for i in range(2)]
+_s2_legs = [box(28, 28, 95, z0=0, at=(floor(k / 2) * 1240 - 620, (k % 2) * 680 - 340, 0)) for k in range(4)]
+# PIVOT: none (static; slide on the floor to move).
+sofa_armless_2 = M_leather_brown(_s2_frame | add(_s2_back) | add(_s2_cushions))
+  | add(M_paint_charcoal(_s2_legs))
+  | vcolor(color=(1,1,1), sun=(0.3,-0.5,0.8), ambient=0.45, ao=0.35, multiply=true)
+  | move(S2_X, 0, 0)
+
+# === SOFA_ARMLESS_3 (X offset = 1800 mm) === ---------------------------
+# 2000x850x760 armless 3-seater, velvet_green. 3 seat cushions (top of
+# frame) + 3 back cushions (proud on the backrest face), oak tapered legs
+# (cone: r0=14 at the floor point, r1=24 under the frame).
+S3_X = 1800
+_s3_frame = box(2000, 850, 335, z0=85) | bevel(vertical, 15, segs=2)
+_s3_back = box(2000, 190, 345, z0=415, at=(0, 330, 0)) | bevel(vertical, 15, segs=2)
+_s3_seat_cush = [box(630, 600, 70, z0=415, at=((i - 1) * 645, -110, 0)) | bevel(all, 10, segs=2) for i in range(3)]
+_s3_back_cush = [box(630, 60, 300, z0=440, at=((i - 1) * 645, 210, 0)) | bevel(all, 10, segs=2) for i in range(3)]
+_s3_legs = [cone(14, 24, 90, z0=0, at=(floor(k / 2) * 1800 - 900, (k % 2) * 720 - 360, 0)) for k in range(4)]
+# PIVOT: none (static; slide on the floor to move).
+sofa_armless_3 = M_velvet_green(_s3_frame | add(_s3_back) | add(_s3_seat_cush) | add(_s3_back_cush))
+  | add(M_oak(_s3_legs))
+  | vcolor(color=(1,1,1), sun=(0.3,-0.5,0.8), ambient=0.45, ao=0.35, multiply=true)
+  | move(S3_X, 0, 0)
+
+# === SOFA_MODULE (X offset = 4000 mm) === -------------------------------
+# 800x850x760 single armless modular unit, cloth_linen, walnut recessed
+# plinth. Flat flush +-X sides: frame/back are exactly 800 wide with only
+# a top_rim bevel (no vertical bevel), so two modules butt flush; nothing
+# (cushion included) overhangs past +-400.
+MOD_X = 4000
+_mod_plinth = box(760, 800, 80, z0=0)
+_mod_frame = box(800, 850, 345, z0=75) | bevel(top_rim, 8)
+_mod_back = box(800, 190, 345, z0=415, at=(0, 330, 0))
+_mod_cushion = box(770, 650, 70, z0=415, at=(0, -90, 0)) | bevel(all, 10, segs=2)
+# PIVOT: none (static; slide on the floor to move; tiles flush with neighbours).
+sofa_module = M_cloth_linen(_mod_frame | add(_mod_back) | add(_mod_cushion))
+  | add(M_walnut(_mod_plinth))
+  | vcolor(color=(1,1,1), sun=(0.3,-0.5,0.8), ambient=0.45, ao=0.35, multiply=true)
+  | move(MOD_X, 0, 0)
+
+# === SOFA_BANQUETTE (X offset = 5400 mm) === ----------------------------
+# 1800x600x1100 wall booth: walnut base (y -300..200), velvet_green back
+# (y 195..295, 5mm overlap into the base) and seat cushion (top=460, 5mm
+# into the base). 12 half-round vertical ribs straddle the back's front
+# face (y=195): each rib's centre sits 8mm in front of the face (r=18,
+# so ~10mm protrudes, ~26mm is bonded inside the 100mm-thick back).
+BANQ_X = 5400
+BANQ_RIB_N = 12
+BANQ_RIB_SPAN = 1600
+BANQ_RIB_STEP = BANQ_RIB_SPAN / (BANQ_RIB_N - 1)
+_banq_base = box(1800, 500, 400, z0=0, at=(0, -50, 0)) | bevel(vertical, 10, segs=2)
+_banq_back = box(1800, 100, 1100, z0=0, at=(0, 245, 0))
+_banq_ribs = [cyl(18, 670, segs=24, axis=z, z0=410, at=(i * BANQ_RIB_STEP - 800, 203, 0)) for i in range(BANQ_RIB_N)]
+_banq_cushion = box(1760, 480, 65, z0=395, at=(0, -60, 0)) | bevel(all, 12, segs=2)
+# PIVOT: none (static; slide on the floor to move).
+sofa_banquette = M_walnut(_banq_base)
+  | add(M_velvet_green(_banq_back | add(_banq_ribs)))
+  | add(M_velvet_green(_banq_cushion))
+  | vcolor(color=(1,1,1), sun=(0.3,-0.5,0.8), ambient=0.45, ao=0.35, multiply=true)
+  | move(BANQ_X, 0, 0)
+
+# === CHAIR_BISTRO (X offset = 6800 mm) === ------------------------------
+# Bent-steel bistro chair. Oak seat Ø380 top=460; 4 splayed paint_charcoal
+# tube legs (r=9, like bar_stool's tube legs) rising to 445 (5mm overlap
+# into the seat); ring stretcher at z=130; hoop backrest is one arc_tube
+# from (160,90,445) over the top to (-160,90,445), apex at (0,90,820) --
+# both ends land 5mm inside the seat, same overlap rule as the legs.
+BIS_X = 6800
+BIS_SEAT_R = 190
+BIS_LEG_TOP_R = 150
+BIS_LEG_TOP_Z = 445
+BIS_SPLAY = 10
+BIS_LEG_BOT_R = BIS_LEG_TOP_R + BIS_LEG_TOP_Z * tan(pi * BIS_SPLAY / 180)
+BIS_RING_Z = 130
+BIS_RING_T = (BIS_LEG_TOP_Z - BIS_RING_Z) / BIS_LEG_TOP_Z
+BIS_RING_R = BIS_LEG_TOP_R + BIS_RING_T * (BIS_LEG_BOT_R - BIS_LEG_TOP_R)
+_bis_seat = cyl(BIS_SEAT_R, 20, segs=48, z0=440)
+_bis_legs = [tube([
+    (BIS_LEG_TOP_R * cos(pi * (45 + 90 * k) / 180), BIS_LEG_TOP_R * sin(pi * (45 + 90 * k) / 180), BIS_LEG_TOP_Z),
+    (BIS_LEG_BOT_R * cos(pi * (45 + 90 * k) / 180), BIS_LEG_BOT_R * sin(pi * (45 + 90 * k) / 180), 0)
+  ], r=9) for k in range(4)]
+_bis_ring = torus(BIS_RING_R, 9, segs=32, rings=16, z0=BIS_RING_Z - 9)
+_bis_hoop = arc_tube(center=(0, 90, 445), rx=160, rz=375, start=0, end=180, r=9)
+# PIVOT: none (static; slide on the floor to move).
+chair_bistro = M_oak(_bis_seat)
+  | add(M_paint_charcoal(_bis_legs | add(_bis_ring) | add(_bis_hoop)))
+  | vcolor(color=(1,1,1), sun=(0.3,-0.5,0.8), ambient=0.45, ao=0.35, multiply=true)
+  | move(BIS_X, 0, 0)
+
+# === CHAIR_RATTAN (X offset = 7600 mm) === ------------------------------
+# Oak frame: 2 front legs (0->430) + 2 rear legs that continue up as back
+# posts (0->800), joined by 4 apron rails at z=400-430. Rattan seat panel
+# (top=460, 5mm into the rails) + flat back panel (top=790, 5mm into the
+# seat panel, +6mm lap into each post). Oak lattice: 2 diagonal tubes
+# straddling the back panel's front face (centre offset 2mm in, r=8, so
+# ~6mm protrudes and ~10mm is bonded inside the 15mm-thick panel).
+RAT_X = 7600
+_rat_front_legs = [box(32, 32, 430, z0=0, at=(i * 400 - 200, -200, 0)) for i in range(2)]
+_rat_rear_posts = [box(32, 32, 800, z0=0, at=(i * 400 - 200, 200, 0)) for i in range(2)]
+_rat_rail_f = box(440, 20, 30, z0=400, at=(0, -210, 0))
+_rat_rail_b = box(440, 20, 30, z0=400, at=(0, 210, 0))
+_rat_rail_l = box(20, 440, 30, z0=400, at=(-210, 0, 0))
+_rat_rail_r = box(20, 440, 30, z0=400, at=(210, 0, 0))
+_rat_seat = box(460, 460, 35, z0=425)
+_rat_back = box(380, 15, 335, z0=455, at=(0, 205, 0))
+_rat_lattice = [
+  tube([(-170, 199.5, 475), (170, 199.5, 770)], r=8),
+  tube([(170, 199.5, 475), (-170, 199.5, 770)], r=8)
+]
+# PIVOT: none (static; slide on the floor to move).
+chair_rattan = M_oak(_rat_front_legs | add(_rat_rear_posts) | add(_rat_rail_f) | add(_rat_rail_b) | add(_rat_rail_l) | add(_rat_rail_r) | add(_rat_lattice))
+  | add(M_rattan(_rat_seat | add(_rat_back)))
+  | vcolor(color=(1,1,1), sun=(0.3,-0.5,0.8), ambient=0.45, ao=0.35, multiply=true)
+  | move(RAT_X, 0, 0)
+
+# === CHAIR_SHELL (X offset = 8400 mm) === -------------------------------
+# One-piece moulded shell: solid loft from a seat oval (z=450) through a
+# waist (z=620) to a narrow back rail (z=790); smooth(35) for the sleek
+# plastic-shell look. Solid rather than shell()'d -- nothing nests inside
+# it, so there is no wall-thickness or cavity risk to manage (spec's 4mm
+# minimum only matters for a hollow shell). 4 splayed oak dowel legs
+# (Ø30) land at z=455, 5mm into the loft's bottom profile (z=450).
+# NOTE: subsurf(1) was tried here first and dropped -- Catmull-Clark
+# subdivision shrinks the loft's bottom profile inward enough to pull it
+# clear of the 5mm leg overlap, reading as 5 disconnected shells
+# (FLOATING_SHELL) even though the pre-subsurf solid was clean. smooth(35)
+# only renormals for shading and never moves a vertex, so it is safe to
+# apply after booleans that depend on exact overlap distances.
+# Profile has 4 levels, not 3: a near-flat seat pan (450->480, barely
+# narrowing) through a shoulder (480->560, where width drops fast) into a
+# near-constant-width reclined back (560->790, same rx/ry, oy walks back).
+# A smooth 3-level taper (seat straight to a point) rendered as a plain
+# lampshade/cone in preview; holding the top two levels' radius constant
+# is what reads as an upright back instead of a taper to an apex.
+SHELL_X = 8400
+def ellipse_off(rx, ry, oy, n) = [(rx * cos(2 * pi * i / n), oy + ry * sin(2 * pi * i / n)) for i in range(n)]
+_shell_body = loft([
+    (450, ellipse_off(210, 220, -30, 20)),
+    (480, ellipse_off(195, 170, 10, 20)),
+    (560, ellipse_off(165, 75, 70, 20)),
+    (790, ellipse_off(160, 70, 140, 20))
+  ], segs=24) | smooth(35)
+SHELL_LEG_TOP_R = 170
+SHELL_LEG_TOP_Z = 455
+SHELL_SPLAY = 12
+SHELL_LEG_BOT_R = SHELL_LEG_TOP_R + SHELL_LEG_TOP_Z * tan(pi * SHELL_SPLAY / 180)
+_shell_legs = [tube([
+    (SHELL_LEG_TOP_R * cos(pi * (45 + 90 * k) / 180), SHELL_LEG_TOP_R * sin(pi * (45 + 90 * k) / 180), SHELL_LEG_TOP_Z),
+    (SHELL_LEG_BOT_R * cos(pi * (45 + 90 * k) / 180), SHELL_LEG_BOT_R * sin(pi * (45 + 90 * k) / 180), 0)
+  ], r=15) for k in range(4)]
+# PIVOT: none (static; slide on the floor to move).
+chair_shell = M_paint_cream(_shell_body)
+  | add(M_oak(_shell_legs))
+  | vcolor(color=(1,1,1), sun=(0.3,-0.5,0.8), ambient=0.45, ao=0.35, multiply=true)
+  | move(SHELL_X, 0, 0)
+
+# === CHAIR_LOUNGE (X offset = 9300 mm) === ------------------------------
+# 750x780x760 low lounge armchair, leather_brown. Base top=400 (seat);
+# rounded arms (bevel+subsurf) sit beside it (300-375 in X), overlapping
+# the base by 25mm laterally -- no vertical embed trick needed, the side
+# members already share 25x700x320mm of real volume with the base. Back
+# (395->760, 5mm into the base) carries a proud back cushion. 4 short
+# walnut feet (45 tall, 5mm into the base).
+LNG_X = 9300
+_lng_base = box(650, 700, 360, z0=40, at=(0, -30, 0)) | bevel(vertical, 15, segs=2)
+_lng_arms = [box(75, 700, 560, z0=40, at=(i * 675 - 337.5, -30, 0)) | bevel(all, 15, segs=2) | subsurf(1) for i in range(2)]
+_lng_back = box(750, 150, 365, z0=395, at=(0, 315, 0)) | bevel(vertical, 15, segs=2)
+_lng_cushion = box(680, 60, 320, z0=420, at=(0, 215, 0)) | bevel(all, 15, segs=2)
+_lng_feet = [box(50, 50, 45, z0=0, at=(floor(k / 2) * 560 - 280, (k % 2) * 600 - 330, 0)) for k in range(4)]
+# PIVOT: none (static; slide on the floor to move).
+chair_lounge = M_leather_brown(_lng_base | add(_lng_arms) | add(_lng_back) | add(_lng_cushion))
+  | add(M_walnut(_lng_feet))
+  | vcolor(color=(1,1,1), sun=(0.3,-0.5,0.8), ambient=0.45, ao=0.35, multiply=true)
+  | move(LNG_X, 0, 0)

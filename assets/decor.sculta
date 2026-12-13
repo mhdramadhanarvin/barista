@@ -1,0 +1,250 @@
+# ============================================================================
+# BATCH: decor  ->  public/decor.glb   (spec: docs/SPEC.md › decor)
+# Chalkboards, books, tissue dispensers, vase, wall clock.
+#
+# Parts (exported GLB nodes):
+#   menu_chalkboard, menu_chalkboard_tall, book_rack, book_stack,
+#   tissue_popup_holder, tissue_popup, tissue_box, tissue_box_tuft, vase,
+#   wall_clock, wall_clock_hand_h, wall_clock_hand_m
+#
+# X lanes (mm):
+#   menu_chalkboard 0, menu_chalkboard_tall 1000, book_rack 1800,
+#   book_stack 2450, tissue_popup_holder+tissue_popup 2700,
+#   tissue_box+tissue_box_tuft 2950, vase 3200,
+#   wall_clock+hands 3500
+#
+# Conventions: mm, Z-up, fronts face -Y, handles point +X. Each asset sits in its own
+#   X lane (>=50mm gaps); the engine re-centres every template on load.
+#   `name = ...` -> exported GLB node.  `_name = ...` -> helper, NOT exported.
+#   Movable parts carry `# PIVOT: <point> AXIS: <axis> MOTION: <motion> <range>`.
+#
+# Notes:
+#   - Built at the origin, then moved once into its lane.
+#   - Wall-mounted parts (chalkboards, clock): back face toward +Y (wall),
+#     front -Y (toward customer). Faces/spines/boards ship blank, textured
+#     in-engine.
+#   - wall_clock is built flat (circle in XY, thickness along Z, as if lying
+#     face-up on a table) so every sub-part (rim/face/boss/markers) shares one
+#     frame, unioned, then rot(90,0,0) stands the whole assembly up to face -Y
+#     in a single rigid transform -- avoids per-part anchor guesswork on a
+#     torus/pipe ring.
+# ============================================================================
+
+units("mm")
+
+# === Material palette: verbatim copy of assets/_palette.sculta. Do NOT edit here --
+# === change _palette.sculta, then paste into every batch file (README: Materials). ===
+def M_steel_polished(m) = m | mat("steel_polished", color=(0.86,0.87,0.89), metallic=1, roughness=0.18)
+def M_steel_brushed(m) = m | mat("steel_brushed", color=(0.78,0.79,0.80), metallic=1, roughness=0.38)
+def M_aluminium_cast(m) = m | mat("aluminium_cast", color=(0.72,0.73,0.74), metallic=1, roughness=0.5)
+def M_chrome(m) = m | mat("chrome", color=(0.95,0.95,0.97), metallic=1, roughness=0.06)
+def M_copper(m) = m | mat("copper", color=(0.85,0.50,0.32), metallic=1, roughness=0.3)
+def M_brass(m) = m | mat("brass", color=(0.84,0.68,0.36), metallic=1, roughness=0.3)
+def M_plastic_black(m) = m | mat("plastic_black", color=(0.06,0.06,0.07), roughness=0.55)
+def M_plastic_clear(m) = m | mat("plastic_clear", color=(0.85,0.88,0.90), alpha=0.45, transmission=0.6, roughness=0.15)
+def M_bakelite(m) = m | mat("bakelite", color=(0.05,0.045,0.04), roughness=0.35)
+def M_rubber(m) = m | mat("rubber", color=(0.08,0.08,0.08), roughness=0.9)
+def M_silicone_grey(m) = m | mat("silicone_grey", color=(0.35,0.36,0.38), roughness=0.8)
+def M_glass(m) = m | mat("glass", color=(0.92,0.96,0.98), alpha=0.25, transmission=0.9, ior=1.5, roughness=0.04)
+def M_ceramic_white(m) = m | mat("ceramic_white", color=(0.95,0.94,0.91), roughness=0.22)
+def M_ceramic_glaze_ink(m) = m | mat("ceramic_glaze_ink", color=(0.12,0.16,0.22), roughness=0.25)
+def M_stoneware_matte(m) = m | mat("stoneware_matte", color=(0.62,0.58,0.52), roughness=0.85)
+def M_walnut(m) = m | mat("walnut", color=(0.36,0.22,0.13), roughness=0.6)
+def M_oak(m) = m | mat("oak", color=(0.72,0.55,0.36), roughness=0.65)
+def M_marble(m) = m | mat("marble", color=(0.92,0.91,0.89), roughness=0.3)
+def M_tile_terracotta(m) = m | mat("tile_terracotta", color=(0.72,0.42,0.30), roughness=0.85)
+def M_paint_cream(m) = m | mat("paint_cream", color=(0.93,0.89,0.80), roughness=0.5)
+def M_paint_sage(m) = m | mat("paint_sage", color=(0.52,0.60,0.52), roughness=0.5)
+def M_paper_filter(m) = m | mat("paper_filter", color=(0.97,0.96,0.92), roughness=0.95, double_sided=true)
+def M_paper_kraft(m) = m | mat("paper_kraft", color=(0.70,0.55,0.38), roughness=0.95)
+def M_cloth_linen(m) = m | mat("cloth_linen", color=(0.85,0.82,0.75), roughness=1.0)
+def M_bean_light(m) = m | mat("bean_light", color=(0.55,0.36,0.20), roughness=0.55)
+def M_bean_medium(m) = m | mat("bean_medium", color=(0.36,0.22,0.12), roughness=0.45)
+def M_bean_dark(m) = m | mat("bean_dark", color=(0.17,0.10,0.06), roughness=0.3)
+def M_bean_green(m) = m | mat("bean_green", color=(0.62,0.66,0.48), roughness=0.7)
+def M_grounds(m) = m | mat("grounds", color=(0.24,0.15,0.09), roughness=0.95)
+def M_coffee_liquid(m) = m | mat("coffee_liquid", color=(0.16,0.08,0.03), alpha=0.92, roughness=0.05)
+def M_crema(m) = m | mat("crema", color=(0.70,0.47,0.25), roughness=0.4)
+def M_milk(m) = m | mat("milk", color=(0.98,0.97,0.94), roughness=0.3)
+def M_milk_foam(m) = m | mat("milk_foam", color=(0.99,0.98,0.95), roughness=0.75)
+def M_condensed_milk(m) = m | mat("condensed_milk", color=(0.97,0.92,0.78), alpha=0.95, roughness=0.2)
+def M_water(m) = m | mat("water", color=(0.85,0.93,0.98), alpha=0.3, transmission=0.8, ior=1.33, roughness=0.02)
+def M_ice(m) = m | mat("ice", color=(0.92,0.97,1.0), alpha=0.5, transmission=0.7, ior=1.31, roughness=0.12)
+def M_screen_glow(m) = m | mat("screen_glow", color=(0.05,0.05,0.05), emissive=(0.95,0.55,0.15), emissive_strength=2)
+def M_led_green(m) = m | mat("led_green", color=(0.1,0.3,0.1), emissive=(0.2,1.0,0.3), emissive_strength=2)
+def M_lamp_glow(m) = m | mat("lamp_glow", color=(1.0,0.9,0.7), emissive=(1.0,0.82,0.55), emissive_strength=3)
+def M_leaf_green(m) = m | mat("leaf_green", color=(0.30,0.52,0.24), roughness=0.6)
+def M_leaf_dark(m) = m | mat("leaf_dark", color=(0.13,0.30,0.15), roughness=0.55)
+def M_leather_brown(m) = m | mat("leather_brown", color=(0.42,0.24,0.13), roughness=0.45)
+def M_velvet_green(m) = m | mat("velvet_green", color=(0.12,0.30,0.24), roughness=0.85)
+def M_rattan(m) = m | mat("rattan", color=(0.78,0.62,0.38), roughness=0.75)
+def M_brick(m) = m | mat("brick", color=(0.62,0.30,0.22), roughness=0.9)
+def M_concrete(m) = m | mat("concrete", color=(0.62,0.62,0.60), roughness=0.9)
+def M_paint_charcoal(m) = m | mat("paint_charcoal", color=(0.16,0.17,0.18), roughness=0.6)
+
+# === MENU_CHALKBOARD (X offset = 0 mm) === -----------------------------
+# 1200x30x900 walnut frame, recessed chalk face (allowed palette override,
+# copied from bar_menu_board), bottom chalk ledge. Wall-mounted: back +Y,
+# front -Y. 50mm border all round the recess; recess pocket is 7mm deep,
+# face sits 2mm inside the frame's front plane (recessed) while overlapping
+# the pocket backing by 2mm (rule 6/10).
+MC1_X = 0
+_mc1_frame = box(1200, 30, 900, z0=0)
+_mc1_recess = box(1100, 14, 800, z0=50, at=(0, -15, 0))
+_mc1_face = box(1100, 7, 800, z0=50, at=(0, -9.5, 0))
+  | mat("plastic_black", color=(0.06,0.06,0.07), roughness=0.95)   # spec 5: chalkboard face = plastic_black, roughness 0.95
+_mc1_ledge = box(1100, 40, 20, z0=30, at=(0, -30, 0))
+# PIVOT: none (static, wall).
+menu_chalkboard = M_walnut(_mc1_frame | cut(_mc1_recess) | add(_mc1_ledge))
+  | add(_mc1_face)
+  | move(MC1_X, 0, 0)
+
+# === MENU_CHALKBOARD_TALL (X offset = 1000 mm) === ---------------------
+# 600x30x1500, same build as menu_chalkboard, same 50mm border / recess depth.
+MC2_X = 1000
+_mc2_frame = box(600, 30, 1500, z0=0)
+_mc2_recess = box(500, 14, 1400, z0=50, at=(0, -15, 0))
+_mc2_face = box(500, 7, 1400, z0=50, at=(0, -9.5, 0))
+  | mat("plastic_black", color=(0.06,0.06,0.07), roughness=0.95)   # spec 5: chalkboard face = plastic_black, roughness 0.95
+_mc2_ledge = box(500, 40, 20, z0=30, at=(0, -30, 0))
+# PIVOT: none (static, wall).
+menu_chalkboard_tall = M_walnut(_mc2_frame | cut(_mc2_recess) | add(_mc2_ledge))
+  | add(_mc2_face)
+  | move(MC2_X, 0, 0)
+
+# === BOOK_RACK (X offset = 1800 mm) === --------------------------------
+# 900x300x1800 oak carcass: 2 sides, top, bottom, back panel, 4 shelves -> 5
+# bays. Each bay is a row of boxes (width 25-45, height 180-280, rand()
+# varied) on a fixed 24mm pitch (< min width 25) so neighbours always
+# overlap >=1mm; every book sunk 1mm into its shelf. Bays 1/2 (0-based) are
+# left partially empty (fewer books). Bay 3 also gets a 3-book lying/leaning
+# stack (axis-aligned lateral offsets only, no tilt -- rule 8/11).
+BR_X = 1800
+_br_sides = [box(20, 300, 1800, z0=0, at=(440 - 880 * k, 0, 0)) for k in range(2)]
+_br_top = box(900, 300, 20, z0=1780)
+_br_bottom = box(900, 300, 20, z0=0)
+_br_back = box(900, 20, 1770, z0=15, at=(0, 140, 0))
+_br_shelves = [box(880, 300, 20, z0=356 + 356 * i) for i in range(4)]
+# shelf/floor tops (sunk 1mm): bay0=20 bay1=376 bay2=732 bay3=1088 bay4=1444
+_br_bay0 = [box(25 + 20 * rand(i, 1), 170, 180 + 100 * rand(i, 2), z0=19, at=(-350 + 24 * i, -10, 0)) for i in range(16)]
+_br_bay1 = [box(25 + 20 * rand(i + 50, 1), 170, 180 + 100 * rand(i + 50, 2), z0=375, at=(-350 + 24 * i, -10, 0)) for i in range(8)]
+_br_bay2 = [box(25 + 20 * rand(i + 100, 1), 170, 180 + 100 * rand(i + 100, 2), z0=731, at=(-350 + 24 * i, -10, 0)) for i in range(8)]
+_br_bay3 = [box(25 + 20 * rand(i + 150, 1), 170, 180 + 100 * rand(i + 150, 2), z0=1087, at=(-350 + 24 * i, -10, 0)) for i in range(14)]
+_br_bay4 = [box(25 + 20 * rand(i + 200, 1), 170, 180 + 100 * rand(i + 200, 2), z0=1443, at=(-350 + 24 * i, -10, 0)) for i in range(16)]
+_br_stack = box(200, 140, 35, z0=1087, at=(300, -20, 0))
+  | add(box(185, 130, 33, z0=1121, at=(304, -18, 0)))
+  | add(box(170, 120, 30, z0=1153, at=(298, -22, 0)))
+# PIVOT: none (static).
+book_rack = M_oak(_br_sides | add(_br_top) | add(_br_bottom) | add(_br_back) | add(_br_shelves))
+  | add(M_paint_cream(_br_bay0))
+  | add(M_leather_brown(_br_bay1))
+  | add(M_velvet_green(_br_bay2))
+  | add(M_paper_kraft(_br_bay3 | add(_br_stack)))
+  | add(M_paint_sage(_br_bay4))
+  | vcolor(color=(1,1,1), sun=(0.3,-0.5,0.8), ambient=0.45, ao=0.35, multiply=true)
+  | move(BR_X, 0, 0)
+
+# === BOOK_STACK (X offset = 2450 mm) === -------------------------------
+# 3 stacked books, ~250x180 footprint, 110mm total height (42+38+32, sunk
+# 1mm each junction: 0 / 41 / 78 -> top 110). Yaw-only rotation (rule 8) is
+# safe here: it never changes Z extent, so the 1mm sink stays exact.
+BS_X = 2450
+book_stack = M_leather_brown(box(250, 180, 42, z0=0) | rot(0, 0, 8))
+  | add(M_paint_cream(box(220, 160, 38, z0=41) | rot(0, 0, -12)))
+  | add(M_velvet_green(box(190, 140, 32, z0=78) | rot(0, 0, 15)))
+  | move(BS_X, 0, 0)
+# PIVOT: none (picked up whole).
+
+# === TISSUE_POPUP_HOLDER (X offset = 2700 mm) === -----------------------
+# 140x100x80 steel shell, 4mm walls (floor/roof/sides), oval top slot cut
+# through the roof. Oval cutter overshoots above (outside the part) and
+# well below the roof (into the already-hollow cavity) to avoid grazing.
+TPH_X = 2700
+_tph_outer = box(140, 100, 80, z0=0)
+_tph_inner = box(132, 92, 72, z0=4)
+_tph_oval = cyl(1, 30, segs=32, z0=60) | scale(45, 18, 1)
+# PIVOT: none (static).
+tissue_popup_holder = M_steel_brushed(_tph_outer | cut(_tph_inner) | cut(_tph_oval))
+  | move(TPH_X, 0, 0)
+
+# === TISSUE_POPUP (X offset = 2700 mm, same lane) === -------------------
+# Internal stack block sits 2mm clear of the holder's cavity floor (lint
+# flagged the flush z=4 boundary as PART_INTERSECTION, not FlushContact --
+# a real 2mm gap is safer) and 3mm clear of the inner walls. The riser is
+# a scaled oval cylinder, not a box: a box with both half-dims close to
+# the slot's two radii still pokes its CORNER outside the ellipse (for
+# semi-axes a,b a corner at (w,h) is outside whenever (w/a)^2+(h/b)^2 > 1,
+# which a per-axis-only clearance check misses) -- a concentric smaller
+# ellipse is guaranteed contained whenever both its semi-axes are smaller,
+# with no corner-pinch risk. Clears the oval (45,18) by 7/5mm and tops out
+# 35mm above the holder's roof (115 - 80 = 35).
+_tp_block = box(126, 86, 40, z0=6)
+_tp_riser = cyl(1, 70, segs=32, z0=45) | scale(38, 13, 1)
+# PIVOT: slot centre AXIS: Z MOTION: pull +Z 0-150.
+tissue_popup = M_paper_filter(_tp_block | add(_tp_riser) | bevel(all, 2) | subsurf(1))
+  | move(TPH_X, 0, 0)
+
+# === TISSUE_BOX (X offset = 2950 mm) === --------------------------------
+# 240x125x95 walnut cover, 6mm walls, oval top opening, bottom fully open
+# (cutter starts below z=0 so no floor is ever formed -- no sealed cavity,
+# rule 3) to sit over a stack of tissues standing on the counter.
+TB_X = 2950
+_tb_outer = box(240, 125, 95, z0=0)
+_tb_inner = box(228, 113, 94, z0=-5)
+_tb_oval = cyl(1, 30, segs=32, z0=70) | scale(60, 22, 1)
+# PIVOT: none (static).
+tissue_box = M_walnut(_tb_outer | cut(_tb_inner) | cut(_tb_oval))
+  | move(TB_X, 0, 0)
+
+# === TISSUE_BOX_TUFT (X offset = 2950 mm, same lane) === ----------------
+# Block stands 3mm clear of the open-bottom datum (lint flagged the flush
+# z=0 boundary as PART_INTERSECTION) and 4mm clear of the inner walls. The
+# riser is a scaled oval cylinder (see tissue_popup for why a box riser's
+# corner can poke outside an oval opening even when both half-dims look
+# individually clear): clears the oval (60,22) by 8/5mm and tops out 35mm
+# above the box roof (130 - 95 = 35).
+_tb_block = box(220, 105, 80, z0=3)
+_tb_riser = cyl(1, 48, segs=32, z0=82) | scale(52, 17, 1)
+# PIVOT: opening centre AXIS: Z MOTION: pull +Z 0-150.
+tissue_box_tuft = M_paper_filter(_tb_block | add(_tb_riser) | bevel(all, 2) | subsurf(1))
+  | move(TB_X, 0, 0)
+
+# === VASE (X offset = 3200 mm) === --------------------------------------
+# Ø120x250 ceramic bud vase: one closed revolve profile, outer wall up,
+# rim edge, inner wall down, floor -- open top. 5mm wall, 8mm floor.
+VASE_X = 3200
+_vase_profile = [(0,0),(60,0),(60,250),(55,250),(55,8),(0,8)]
+# PIVOT: none (picked up).
+vase = M_ceramic_glaze_ink(revolve(_vase_profile, segs=64))
+  | move(VASE_X, 0, 0)
+
+# === WALL_CLOCK (X offset = 3500 mm) === --------------------------------
+# Ø350x40 walnut rim (pipe = a flat-faced revolve annulus), paint_cream
+# face disc recessed inside it, 12 straddling hour markers + centre boss
+# in plastic_black. Everything is built flat (circle in XY, thickness
+# along Z, front = larger Z) then rot(90,0,0) + move(...,175) stands the
+# assembly up (bottom of the Ø350 circle lands on z=0) and faces -Y.
+CLOCK_X = 3500
+_wc_rim = pipe(175, 135, 40, segs=48, z0=-20)
+_wc_face = cyl(140, 8, segs=48, z0=2)
+_wc_boss = cyl(10, 9, segs=24, z0=6)
+_wc_markers = [box(6, 6, 6, z0=7, at=(115 * cos(pi * 30 * k / 180), 115 * sin(pi * 30 * k / 180), 0)) for k in range(12)]
+# PIVOT: none (static, wall).
+wall_clock = M_walnut(_wc_rim)
+  | add(M_paint_cream(_wc_face))
+  | add(M_plastic_black(_wc_boss | add(_wc_markers)))
+  | rot(90, 0, 0)
+  | move(CLOCK_X, 0, 175)
+
+# === WALL_CLOCK_HAND_H (X offset = 3500 mm, same lane) === --------------
+# Rest pose points to 12. 3mm air in front (-Y) of the boss (boss front is
+# at y=-15 in the clock's final frame).
+# PIVOT: face centre AXIS: Y MOTION: rotate 0-360.
+wall_clock_hand_h = M_plastic_black(box(8, 4, 90, z0=0, at=(0, -20, 0)))
+  | move(CLOCK_X, 0, 175)
+
+# === WALL_CLOCK_HAND_M (X offset = 3500 mm, same lane) === --------------
+# 3mm air in front of the hour hand (hour hand front is at y=-22).
+# PIVOT: face centre AXIS: Y MOTION: rotate 0-360.
+wall_clock_hand_m = M_plastic_black(box(7, 4, 140, z0=0, at=(0, -27, 0)))
+  | move(CLOCK_X, 0, 175)

@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 S=${SCULTA:-../sculta/target/release/sculta}
-for b in ${@:-bar tools manual espresso cups beans furn clean pos stock staff promo people shop}; do
+for b in ${@:-bar tools manual espresso cups beans furn clean pos stock staff promo people shop counter till seat table plants decor rack lights room}; do
   echo "== $b"
   "$S" eval --strict --critique --scene --out "public/$b.glb" --render "assets/${b}_preview.png" \
     --view quad --draw "assets/${b}_blueprint.svg" "assets/$b.sculta" > "/tmp/${b}_eval.log"

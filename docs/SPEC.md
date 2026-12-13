@@ -12,7 +12,8 @@ material values live in `../assets/_palette.sculta`; built part tables are in [P
 **Scale reference:** counter height 900, counter depth 650. A mug is about 85 Ø × 95.
 Use these to sanity-check proportions in the blueprint.
 
-**Build order** (as originally planned): bar → tools → manual → espresso → cups → beans.
+**Build order** (as originally planned): bar → tools → manual → espresso → cups → beans; then the
+shop-management batches and the round-2 upgrade batches (counter … room).
 
 ## bar — Bar area
 
@@ -416,6 +417,243 @@ Source: `assets/pos.sculta` → `public/pos.glb`. Mechanics 1 (ordering), 2 (ser
 16. straw_caddy — Ø100 × 200 steel_brushed cylinder, 6 plastic_clear straws.
 
 Small props are picked up; the rest are static.
+
+## counter — L bar with customer seating
+
+Source: `assets/counter.sculta` → `public/counter.glb`. Mechanics 1 (ordering), 2 (serving: customers
+seated at the bar, facing the barista), 8 (upgrades); see [GAMEPLAY.md](GAMEPLAY.md). `bar_counter`
+stays as the straight variant.
+
+1. bar_counter_l — L-shaped hero counter: long leg 3600 (X) × 650 D, short leg returning +Y 1800 ×
+   650 D at the +X end; outer (+X/−Y) corner rounded (body R500, ledge outer R750, ledge/upstand
+   inner R350, one arc centre). Barista works inside the L, customers sit outside. Body 860 H
+   paint_sage, fluted half-round ribs (pitch 30, Ø24) on the straight customer faces, plastic_black
+   toe-kick recess 80 H; the curve stays plain. Walnut work top 40 thick at 860–900 over the whole L
+   (unwrap). Customer raised ledge: walnut 40 thick at 1060–1100, 400 deep, 250 overhang for knee
+   space, on a paint_sage upstand 150 thick. Hidden seams overlap 2 mm; visible surfaces land on
+   the stated heights. Brass foot rail Ø50 at z=230, 180 out from the customer face, following both
+   legs and the curve on 5 brass brackets. 3 open barista-side cubbies (500 × 300 × 400) cut into
+   the inside faces. AO pass.
+   Seat anchors (4 seats, long-leg customer side, 600 pitch, 375 out from the body face):
+   (450, −700, 0), (1050, −700, 0), (1650, −700, 0), (2250, −700, 0), in authored coordinates
+   (part bbox x 0…3850, y −575…2100): subtract the bbox centre (1925, 762.5) after the engine
+   re-centres the template.
+2. bar_stool_high — backless stool, seat top 760 (340 below the ledge). Ø380 leather_brown bevelled
+   cushion, 4 steel_brushed legs splayed 8°, torus foot ring at z=300. AO pass.
+3. bar_stool_back — seat top 760, rattan seat, paint_charcoal steel frame: 4 splayed legs, 2 continuing
+   as back uprights joined by a curved tube backrest (top 1000), foot ring at z=300. AO pass.
+
+All static (`PIVOT: none`).
+
+## till — Cashier tablet and cash drawer
+
+Source: `assets/till.sculta` → `public/till.glb`. Mechanics 1 (ordering), 6 (revenue); see
+[GAMEPLAY.md](GAMEPLAY.md). The stand sits on top of the drawer; `pos_drawer`/`pos_terminal` stay as
+the older till variant.
+
+1. cash_drawer — 410 W × 415 D × 100 H plastic_black housing, 5 mm walls, open cavity on the −Y
+   front (5 mm lip frame), flat top for the tablet stand. Chrome key-lock cylinder straddles the
+   front-top lip. PIVOT: none (static; counter-mounted).
+2. cash_drawer_tray — same lane, nested in the housing cavity (2–2.5 mm air on sides/bottom, 7.5 mm
+   top, ~30 mm back; front panel flush with the housing front). 390 × 380 × 80 plastic_black
+   open-top tray: back row of 5 note slots (4 dividers), each crossed by a steel_brushed spring-clip
+   bar; front row of 8 round coin cups (Ø40, 20 deep) cut into a raised pad; recessed finger pull.
+   PIVOT: front panel centre AXIS: Y MOTION: slide −Y 0–300.
+3. tablet_stand — aluminium_cast: weighted base Ø200 × 15, neck Ø25 × 150, swivel cap Ø120 × 30
+   (one revolve). Cradle (backing plate + bottom lip + 2 side lips) tilted back 15°, sunk into the
+   cap. PIVOT: base centre AXIS: Z MOTION: rotate 0–180 (swivel to face the customer).
+4. tablet — 250 W × 8 D × 175 H landscape plastic_black slab, small bevel, screen_glow face
+   234 × 159 straddling the −Y face. Same lane and same −15° tilt as the stand; 2 mm air to the
+   cradle lips, ~8 mm to the cap. PIVOT: cradle centre AXIS: Z MOTION: follows tablet_stand swivel;
+   lift out.
+
+## seat — Sofa and chair variants
+
+Source: `assets/seat.sculta` → `public/seat.glb`. Mechanic 8 (upgrades); see [GAMEPLAY.md](GAMEPLAY.md).
+Cushions are merged into each body (separate cushions would need 2–3 mm air). AO pass on every part.
+
+1. sofa_armless_2 — 1400 × 800 × 780 armless 2-seater: leather_brown base + backrest + 2 seat
+   cushions (two bevelled boxes, 20 mm seam, each overlapping into the base), 4 slim paint_charcoal
+   28 mm square steel legs.
+2. sofa_armless_3 — 2000 × 850 × 760 armless 3-seater, velvet_green, 3 seat + 3 back cushions, oak
+   tapered legs (cone r14 at the floor → r24 under the frame).
+3. sofa_module — 800 × 850 × 760 single armless module that tiles side by side (flat flush ±X sides
+   at exactly ±400, top-rim bevel only), cloth_linen, recessed walnut plinth.
+4. sofa_banquette — 1800 × 600 × 1100 wall booth bench: walnut plinth, velvet_green seat at 460,
+   tall back against +Y with 12 half-round vertical tufting ribs straddling its front face.
+5. chair_bistro — paint_charcoal tube frame (r9), round oak seat Ø380 at 460, arc-tube hoop back to
+   820, 4 splayed legs with a ring stretcher at z=130.
+6. chair_rattan — oak frame (4 legs, rear pair continuing as back posts, 4 apron rails), rattan seat
+   panel (top 460) and flat back panel (top 790) with a crossed-slat lattice on its face.
+7. chair_shell — solid one-piece moulded seat + back (4-level loft, `smooth(35)`), paint_cream, seat
+   ~460, back top 790, 4 splayed Ø30 oak dowel legs overlapping the underside 5 mm.
+8. chair_lounge — low armchair 750 × 780 × 760, leather_brown, rounded arms (bevel + subsurf),
+   seat 400, proud back cushion, 4 short walnut feet.
+
+All static.
+
+## table — Table variants
+
+Source: `assets/table.sculta` → `public/table.glb`. Mechanic 8 (upgrades); see [GAMEPLAY.md](GAMEPLAY.md).
+
+1. table_oval — 1400 × 800 oval marble top 30 thick at 720–750 (round top squashed 0.5714× in
+   Y after the top-rim bevel), 2 steel_brushed pedestal columns at x=±400 on round base plates,
+   overshooting 2 mm into the base and 4 mm into the top.
+2. table_rect_4 — 1200 × 700 × 750 rectangle, oak top 30 (top-rim bevel), 4 paint_charcoal
+   40 × 40 square steel legs + a paint_charcoal apron frame under the top, overlapping ≥1 mm.
+3. table_square_2 — 700 × 700 × 750 two-seater, concrete top 30 (bevelled), single
+   steel_brushed column on a cross base (2 crossed 80 × 80 flat bars, Ø100 feet at the ends).
+4. table_high — bar-height Ø600 × 1050, walnut round top 30, steel_brushed Ø60 column, Ø450 base
+   disc, torus foot ring at z=300 joined to the column by 3 tube spokes.
+5. table_coffee — 1000 × 500 × 420 low coffee table, rounded-rectangle walnut top (R80 corners via
+   `bevel(vertical)`), 4 oak tapered legs (cone, wide end up), inset from the corners.
+6. table_bistro_marble — Ø600 × 750, marble round top 25, paint_charcoal cast-iron tripod: central
+   column + 3 splayed tube legs ending above the floor on Ø44 flush foot pads.
+
+All static.
+
+## plants — Desk and container plants
+
+Source: `assets/plants.sculta` → `public/plants.glb`. Mechanic 8 (upgrades); see [GAMEPLAY.md](GAMEPLAY.md).
+Each plant is a pot part + a `_foliage` part (soil + stems + leaves, one shell) in the same lane, the
+`cafe_planter` pattern. Leaves are leaf_green / leaf_dark, soil grounds. All static (lift the whole
+plant).
+
+1. plant_succulent / plant_succulent_foliage — Ø110 × 90 ceramic_white desk pot; 9-leaf rosette of scaled spheres in
+   two rings.
+2. plant_cactus / plant_cactus_foliage — Ø100 × 90 tile_terracotta desk pot; ribbed column Ø60 × 180 (8 ribs),
+   domed top, 1 elbow-tube arm.
+3. plant_snake / plant_snake_foliage — Ø160 × 170 ceramic_glaze_ink pot; 7 tapered sword leaves 400–550 tall,
+   slight outward lean.
+4. plant_pothos / plant_pothos_foliage — Ø140 × 120 stoneware_matte shelf pot; leafy mound + 5 trailing vines that
+   clear the rim and drape outside the pot to z=−220 (exception: origin stays at the pot bottom), each
+   with 2 leaf discs.
+5. plant_herb / plant_herb_foliage — 400 × 120 × 100 oak windowsill trough; soil block + 3 herb clumps.
+6. plant_fiddle / plant_fiddle_foliage — Ø450 × 450 concrete floor pot; curved trunk to 1600 + 14 oval leaves
+   (250 × 150 × 6) on short petioles spiralling at the golden angle.
+7. plant_monstera / plant_monstera_foliage — Ø500 × 400 rattan basket pot (16 vertical ribs); 7 fanned stems (spread
+   ~Ø1000, top ~960), each ending in a split leaf (disc with 4 edge slots, solid hub).
+8. plant_olive / plant_olive_foliage — 450 × 450 × 450 concrete square planter (18 mm walls); slim trunk to ~1040,
+   ~10 overlapping leaf_dark canopy spheres up to ~1220.
+9. planter_trough / planter_trough_foliage — 1200 × 300 × 450 walnut room-divider trough (18 mm walls); subsurf'd
+   leaf_green hedge rising 150 above the rim.
+
+## decor — Chalkboards, books, tissue and small decor
+
+Source: `assets/decor.sculta` → `public/decor.glb`. Mechanics 8 (upgrades), 2 (serving: tissue on
+tables); see [GAMEPLAY.md](GAMEPLAY.md). Wall parts have their back at +Y.
+
+1. menu_chalkboard — wall. 1200 × 30 × 900 walnut frame, recessed chalk face (inline override,
+   same as `bar_menu_board`), walnut chalk ledge along the bottom front. Face ships blank.
+2. menu_chalkboard_tall — wall. 600 × 30 × 1500, same build.
+3. book_rack — 900 × 300 × 1800 oak carcass (2 sides, top, bottom, back panel, 4 shelves → 5 bays).
+   Books merged per bay (varied width/height, sunk 1 mm into the shelf, overlapping neighbours);
+   2 bays partly empty, 1 with a lying stack. Spines in 5 groups: paint_cream, leather_brown,
+   velvet_green, paper_kraft, paint_sage. AO pass.
+4. book_stack — table decor: 3 stacked books, ~250 × 180 footprint, 110 total height, yaw-rotated,
+   each sunk 1 mm into the one below. Picked up whole.
+5. tissue_popup_holder — 140 × 100 × 80 steel_brushed pop-up dispenser shell (4 mm walls), oval
+   slot through the top.
+6. tissue_popup — paper_filter oval tuft rising 35 through the slot, 3–5 mm air from the slot and
+   holder. PIVOT: slot centre AXIS: Z MOTION: pull +Z 0–150.
+7. tissue_box — 240 × 125 × 95 walnut facial-tissue cover, 6 mm walls, oval top opening, open
+   bottom.
+8. tissue_box_tuft — paper_filter tuft through the opening, 35 above the roof. PIVOT: opening
+   centre AXIS: Z MOTION: pull +Z 0–150.
+9. vase — Ø120 × 250 ceramic_glaze_ink bud vase, one closed revolve profile, open top. Picked up.
+10. wall_clock — wall. Ø350 × 40 walnut rim, recessed paint_cream face, 12 plastic_black hour
+    markers straddling the face, centre boss.
+11. wall_clock_hand_h — plastic_black hour hand (~90), 3 mm air in front of the boss.
+    PIVOT: face centre AXIS: Y MOTION: rotate 0–360.
+12. wall_clock_hand_m — minute hand (~140), 3 mm air in front of the hour hand.
+    PIVOT: face centre AXIS: Y MOTION: rotate 0–360.
+
+All static except the tissue tufts (pull) and the clock hands (rotate).
+
+## rack — Wall racks
+
+Source: `assets/rack.sculta` → `public/rack.glb`. Mechanic 8 (upgrades); see [GAMEPLAY.md](GAMEPLAY.md).
+All six parts are wall-mounted: back face on the wall plane (+Y), static.
+
+1. wall_shelf_floating — 900 × 220 × 40 oak floating shelf; hidden support implied (no bracket
+   geometry), 2 mm bevel on all edges.
+2. wall_rack_pipe — industrial shelf, ~800 H: 2 oak boards 1000 × 250 × 30 at z=350/770 on a
+   paint_charcoal pipe frame (2 Ø27 uprights at x=±400 against the wall, a horizontal arm under each
+   board, round wall flanges at each upright's ends).
+3. wall_rack_peg — Shaker peg rail: oak board 1000 × 20 × 90, 6 turned oak pegs (revolve, Ø25 bead
+   near the tip, 80 mm proud of the board face) at 160 mm spacing.
+4. wall_rack_mug — 600 × 20 × 300 walnut board, 2 rows × 5 chrome J-hooks (polyline tube r4.5,
+   3 mm embedded in the board).
+5. wall_rack_grid — 600 × 20 × 900 paint_charcoal wire grid: 15 mm frame, 7 vertical + 11
+   horizontal r4.5 rods on a 75 mm pitch, 4 merged S-hooks hanging off the top rod.
+6. wall_rack_cup — 2-tier steel_brushed cup shelf 800 × 200 × 400 (over the espresso machine):
+   back strip + 2 side panels carrying 2 shelf plates, each tier with a low 3-sided r5 gallery rail.
+
+Hooks project past the nominal 20 mm depth of the mug and grid racks.
+
+## lights — Lamp variants
+
+Source: `assets/lights.sculta` → `public/lights.glb`. Mechanic 8 (upgrades); see [GAMEPLAY.md](GAMEPLAY.md).
+Ceiling parts have their origin at the ceiling (z=0) and hang at z<0, like `ceiling_light`. Every
+bulb is a separate lamp_glow part in its fixture's lane: PIVOT: socket AXIS: Z MOTION: unscrew
+0–360 (lifted to replace).
+
+1. spot_track — ceiling. Track rail 1500 × 40 × 35 paint_charcoal hanging 2 mm below z=0, 2 Ø80 × 10
+   feed canopies at the ends.
+2. spot_head — track spotlight template in spot_track's lane: adaptor 3 mm below the rail, U yoke,
+   Ø70 × 120 paint_charcoal can aimed down-forward, lamp_glow lens merged at the open end.
+   PIVOT: adaptor top AXIS: Z MOTION: yaw 0–360; yoke AXIS: X MOTION: tilt 0–90. The engine clones
+   it along the track.
+3. spot_recessed — ceiling downlight: Ø120 steel_brushed trim ring flush at z=0 (8 tall), open
+   tapered baffle to z=−70; nothing above the ceiling plane.
+4. spot_recessed_lens — lamp_glow lens disc inside the baffle, ≥21 mm clear. PIVOT: none (lifted to
+   replace).
+5. pendant_globe — ceiling: brass canopy Ø100, cable 700, brass socket, Ø300 hollow glass globe
+   (6 mm wall) with an open Ø100–130 neck bridged by a brass ring + spoke (vented, not sealed).
+6. pendant_globe_bulb — Edison bulb Ø100 inside the globe, ~94 mm clear.
+7. pendant_cage — ceiling Edison cage: canopy + cable 600 + socket, 8 paint_charcoal wire ribs
+   between a Ø40 top ring and a Ø160 bottom ring, ~Ø190 × 250.
+8. pendant_cage_bulb — exposed Edison bulb Ø90, ~46 mm clear of the ribs.
+9. wall_sconce — wall (back at +Y): brass back plate, brass arm ~197 out (−Y), cloth_linen drum shade
+   Ø200 × 180 (open top/bottom, 6 mm wall) on a small spider.
+10. wall_sconce_bulb — bulb Ø60 centred in the shade.
+11. floor_lamp — arc lamp: marble base 300 × 300 × 40, steel_brushed bezier arc to ~1900 H reaching
+    ~1200 in +X, copper dome shade Ø350 (open bottom) at the arc end.
+12. floor_lamp_bulb — bulb Ø70 inside the dome.
+13. table_lamp — ceramic_glaze_ink revolve base Ø140 × 250, brass stem/harp, cloth_linen drum shade
+    Ø300 × 220 (open top/bottom, 6 mm wall). Picked up.
+14. table_lamp_bulb — bulb Ø60 inside the harp, ~9 mm clear of each wire.
+
+All static except the bulbs (unscrew) and spot_head (yaw/tilt).
+
+## room — Environment kit
+
+Source: `assets/room.sculta` → `public/room.glb`. Mechanic 8 (upgrades); see [GAMEPLAY.md](GAMEPLAY.md).
+Modular tileable pieces the engine snaps into a room shell. Floors and walls are exactly 1000 on
+their tiling axis; walls match `wall_panel` (100 thick, 2400 H). All static.
+
+1. floor_wood — 1000 × 1000 × 15 oak plank floor, 8 planks (125 wide) separated by 2 mm-deep
+   grooves, plus a staggered butt-joint groove per plank.
+2. floor_concrete — 1000 × 1000 × 15 polished concrete, one shallow saw-cut seam across the middle.
+3. floor_checker — 1000 × 1000 × 10 ceramic_white slab with 8 paint_charcoal inlays (248 × 248,
+   1 mm sunk / 0.75 mm proud) in a 4 × 4 checker.
+4. wall_brick — 1000 × 100 × 2400: concrete core (mortar colour) + brick bricks (215 × 65, 10 mm
+   joints, running bond, 8 mm proud / 1 mm sunk), clipped to the module edges (half-bricks at the
+   ends). AO, unwrap.
+5. wall_wainscot — 1000 × 100 × 2400: paint_sage upper + oak wainscot lower 1100 (4 raised panels),
+   oak chair rail at z=1100, oak skirting strip. AO, unwrap.
+6. wall_tile — 1000 × 100 × 2400: ceramic_white subway tiles (150 × 75, running bond, 5 mm joints)
+   over the full face on a paint_cream core — the bar back wall. AO, unwrap.
+7. wall_corner — 100 × 100 × 2400 paint_cream corner post closing an inside or outside corner. AO.
+8. column_round — Ø400 × 2400 concrete column with Ø460 base and capital rings. unwrap.
+9. baseboard — 1000 × 20 × 100 walnut skirting, bevelled top edge. unwrap.
+10. ceiling_panel — 1000 × 1000 × 60 acoustic panel. Origin exception: the ceiling plane (z=0),
+    hangs at z<0 like `ceiling_light`. paint_charcoal backer 20 thick + 16 oak slats (40 wide,
+    22.5 gaps) sunk 1 mm into it. unwrap.
+11. partition_half — 1200 × 150 × 1100 paint_cream half wall, walnut cap overhanging the body
+    (bbox 1250 × 180 × 1140) with a slot groove on top for the glass. unwrap.
+12. partition_half_glass — 1160 × 10 × 700 glass pane standing in the cap slot, ≥5 mm air on every
+    side. Same lane as partition_half.
 
 ## Revision request template
 

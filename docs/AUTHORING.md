@@ -124,14 +124,18 @@ The original Master Prompt; applies to every batch. Where hard-won practice tigh
   `# PIVOT: none (...)` for static ones, `none (fill level ...)` for liquids.
 
 **Materials and finish**
-- Use only the 39 palette macros in `../assets/_palette.sculta`. Never invent values. Multi-material parts use `mat(..., faces=<selector>)` with palette values.
-- Sculta has no import, so each batch pastes the same 39 lines. To change a value, edit `_palette.sculta`, paste it into every batch, then run the drift check in that file's header.
+- Use only the 47 palette macros in `../assets/_palette.sculta`. Never invent values. Multi-material parts use `mat(..., faces=<selector>)` with palette values.
+- Sculta has no import, so each batch pastes the same 47 lines. To change a value, edit `_palette.sculta`, paste it into every batch, then run the drift check in that file's header.
 - Where the spec allows a per-part override (chalkboard face, sugar cube), write the values inline with a comment.
 - Palette usage hints:
   - `aluminium_cast`: moka pot
   - `plastic_clear`: AeroPress
   - `paint_cream`: machine body accent
   - `bean_dark`: oily sheen
+  - `leaf_green` / `leaf_dark`: plant foliage (`bean_green` is for green coffee beans)
+  - `leather_brown`, `velvet_green`, `rattan`: upholstery and woven seats
+  - `brick`, `concrete`: room-kit walls, floors and planters
+  - `paint_charcoal`: powder-coated steel frames, track lights, wire racks
 - On large or hero parts, apply an AO pass: `vcolor(color=(1,1,1), sun=(0.3,-0.5,0.8), ambient=0.45, ao=0.35, multiply=true)`.
 - Wood, marble, the counter and paper bags get `unwrap` UVs, since textures are added later in the engine.
 - Curved surfaces get `smooth(35)`. Machined or flat parts get `flat()` where crisp looks better.
@@ -190,3 +194,29 @@ Apply these before editing; they are the Sculta/lint constraints that shaped the
     Widen the support (or compute the offset) instead of eyeballing.
 12. **A separate door/lid/glass part goes in its parent's lane**, in front of or inside it with
     2–3 mm air, not in its own lane, so the pair reads as one object in the preview.
+13. **Splayed `tube()` legs dip below the floor** by `r·sin(splay)` because the end cap tilts
+    (`bar_stool` sits at z=−1.6). On steep splays end the tube a few mm above z=0 and add a flush
+    foot-pad `cyl(..., z0=0)` (`table_bistro_marble`).
+14. **A box through an oval opening pokes out at its corners** whenever `(w/a)² + (h/b)² > 1`
+    (half-extents w,h vs semi-axes a,b), even if each axis looks clear. Use a smaller concentric
+    oval (`cyl(...) | scale(rx, ry, 1)`) instead (tissue tufts).
+15. **A solid plug spanning a wide opening re-seals the cavity** (`FLOATING_SHELL`, rule 3 via a
+    union). Bridge a wide neck with a ring that straddles the rim plus one spoke, leaving the
+    centre open (`pendant_globe`).
+16. **Open-both-ends tapered tubes:** a literal 4-point `revolve` ring profile can report
+    `self-intersecting surface`. Cut a `cone()` with a wider *and* taller cutter cone instead
+    (`spot_recessed` baffle).
+17. **`subsurf` after a boolean shrinks the mesh** and can pull it out of a tight (≈5 mm) union
+    overlap → `FLOATING_SHELL`. Subsurf before the overlap-dependent union, or use `smooth()` only
+    (`chair_shell`).
+18. **`rot()` turns about the world origin**, not the shape's centre: keep a rotated sub-shape's
+    attachment point near the rotation axis or it swings off its support (fiddle leaves). A `def`
+    body must start on the same line as `=`.
+19. **Flush contact against a `cut()` face can read as `Intersecting`**, not `FlushContact`. Between
+    separate parts prefer 2–3 mm air (rule 1) when one side is a boolean-cut face.
+20. **Running-bond relief (bricks, tiles):** build each course as one batch-placed box, then
+    `intersect()` the whole list with the module box once so end units clip to half-units. Keep
+    every unit's centre within `half_module + half_unit` of the module centre or it clips to an
+    empty mesh (`wall_brick`).
+21. **Radial slot cuts widen toward the axis** (`atan(half_width / distance)`); several slots can
+    meet near the centre and sever a disc into wedges. Keep a solid hub (`plant_monstera`).

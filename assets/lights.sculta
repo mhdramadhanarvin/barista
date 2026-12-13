@@ -1,0 +1,277 @@
+# ============================================================================
+# BATCH: lights  ->  public/lights.glb   (spec: docs/SPEC.md › lights)
+# Lamp variants: track spot (+ head), recessed downlight (+ lens), pendant
+#   globe (+ bulb), Edison cage pendant (+ bulb), wall sconce (+ bulb), arc
+#   floor lamp (+ bulb), table lamp (+ bulb). Lighting fixtures for the shop
+#   interior; decorative only (no runtime light-emission logic here).
+#
+# Parts (exported GLB nodes):
+#   spot_track, spot_head, spot_recessed, spot_recessed_lens, pendant_globe,
+#   pendant_globe_bulb, pendant_cage, pendant_cage_bulb, wall_sconce,
+#   wall_sconce_bulb, floor_lamp, floor_lamp_bulb, table_lamp, table_lamp_bulb
+#
+# X lanes (mm):
+#   spot_track/spot_head 800, spot_recessed(+lens) 1750, pendant_globe(+bulb) 2050,
+#   pendant_cage(+bulb) 2350, wall_sconce(+bulb) 2600, floor_lamp(+bulb) 2950,
+#   table_lamp(+bulb) 4550
+#
+# Conventions: mm, Z-up, fronts face -Y, handles point +X. Each asset sits in its own
+#   X lane (>=50mm gaps between footprints, not centres); the engine re-centres every
+#   template on load. `name = ...` -> exported GLB node. `_name = ...` -> helper, NOT
+#   exported. Every exported part carries `# PIVOT: <point> AXIS: <axis> MOTION: ...`
+#   directly above it.
+#
+# Ceiling-origin exception (matches bar_pendant_lamp / shop.sculta ceiling_light):
+#   every ceiling fixture (spot_track, spot_head, spot_recessed[+lens],
+#   pendant_globe[+bulb], pendant_cage[+bulb]) is built with its origin AT THE
+#   CEILING POINT, z=0, and hangs entirely at z<=0. Wall/floor/table fixtures keep
+#   the normal bottom-centre-at-z=0 convention (engine places wall_sconce at
+#   mount height and floor_lamp/table_lamp on the floor/table surface).
+#
+# Notes:
+#   - Bulbs are separate M_lamp_glow parts, >=3mm air from every neighbouring
+#     wall, kept in their fixture's lane per rule 12 (PARTS.md / AUTHORING.md).
+#   - Shades are open (no sealed cavity): spot_recessed's baffle and the two
+#     drum shades (wall_sconce, table_lamp) are hollow tubes via pipe()/revolve()
+#     open at both ends; pendant_globe is a true hollow sphere with a small open
+#     neck (revolve profile) rather than a shell() cavity.
+#   - spot_head's tilted can is built directly as a tube() sweep along a 2-point
+#     path (no post-hoc rot() of a cylinder), so the "aimed downward-forward"
+#     look needs no pivot-recentring math and can't swing out of its yoke union.
+# ============================================================================
+
+units("mm")
+
+# === Material palette: verbatim copy of assets/_palette.sculta. Do NOT edit here --
+# === change _palette.sculta, then paste into every batch file (README: Materials). ===
+def M_steel_polished(m) = m | mat("steel_polished", color=(0.86,0.87,0.89), metallic=1, roughness=0.18)
+def M_steel_brushed(m) = m | mat("steel_brushed", color=(0.78,0.79,0.80), metallic=1, roughness=0.38)
+def M_aluminium_cast(m) = m | mat("aluminium_cast", color=(0.72,0.73,0.74), metallic=1, roughness=0.5)
+def M_chrome(m) = m | mat("chrome", color=(0.95,0.95,0.97), metallic=1, roughness=0.06)
+def M_copper(m) = m | mat("copper", color=(0.85,0.50,0.32), metallic=1, roughness=0.3)
+def M_brass(m) = m | mat("brass", color=(0.84,0.68,0.36), metallic=1, roughness=0.3)
+def M_plastic_black(m) = m | mat("plastic_black", color=(0.06,0.06,0.07), roughness=0.55)
+def M_plastic_clear(m) = m | mat("plastic_clear", color=(0.85,0.88,0.90), alpha=0.45, transmission=0.6, roughness=0.15)
+def M_bakelite(m) = m | mat("bakelite", color=(0.05,0.045,0.04), roughness=0.35)
+def M_rubber(m) = m | mat("rubber", color=(0.08,0.08,0.08), roughness=0.9)
+def M_silicone_grey(m) = m | mat("silicone_grey", color=(0.35,0.36,0.38), roughness=0.8)
+def M_glass(m) = m | mat("glass", color=(0.92,0.96,0.98), alpha=0.25, transmission=0.9, ior=1.5, roughness=0.04)
+def M_ceramic_white(m) = m | mat("ceramic_white", color=(0.95,0.94,0.91), roughness=0.22)
+def M_ceramic_glaze_ink(m) = m | mat("ceramic_glaze_ink", color=(0.12,0.16,0.22), roughness=0.25)
+def M_stoneware_matte(m) = m | mat("stoneware_matte", color=(0.62,0.58,0.52), roughness=0.85)
+def M_walnut(m) = m | mat("walnut", color=(0.36,0.22,0.13), roughness=0.6)
+def M_oak(m) = m | mat("oak", color=(0.72,0.55,0.36), roughness=0.65)
+def M_marble(m) = m | mat("marble", color=(0.92,0.91,0.89), roughness=0.3)
+def M_tile_terracotta(m) = m | mat("tile_terracotta", color=(0.72,0.42,0.30), roughness=0.85)
+def M_paint_cream(m) = m | mat("paint_cream", color=(0.93,0.89,0.80), roughness=0.5)
+def M_paint_sage(m) = m | mat("paint_sage", color=(0.52,0.60,0.52), roughness=0.5)
+def M_paper_filter(m) = m | mat("paper_filter", color=(0.97,0.96,0.92), roughness=0.95, double_sided=true)
+def M_paper_kraft(m) = m | mat("paper_kraft", color=(0.70,0.55,0.38), roughness=0.95)
+def M_cloth_linen(m) = m | mat("cloth_linen", color=(0.85,0.82,0.75), roughness=1.0)
+def M_bean_light(m) = m | mat("bean_light", color=(0.55,0.36,0.20), roughness=0.55)
+def M_bean_medium(m) = m | mat("bean_medium", color=(0.36,0.22,0.12), roughness=0.45)
+def M_bean_dark(m) = m | mat("bean_dark", color=(0.17,0.10,0.06), roughness=0.3)
+def M_bean_green(m) = m | mat("bean_green", color=(0.62,0.66,0.48), roughness=0.7)
+def M_grounds(m) = m | mat("grounds", color=(0.24,0.15,0.09), roughness=0.95)
+def M_coffee_liquid(m) = m | mat("coffee_liquid", color=(0.16,0.08,0.03), alpha=0.92, roughness=0.05)
+def M_crema(m) = m | mat("crema", color=(0.70,0.47,0.25), roughness=0.4)
+def M_milk(m) = m | mat("milk", color=(0.98,0.97,0.94), roughness=0.3)
+def M_milk_foam(m) = m | mat("milk_foam", color=(0.99,0.98,0.95), roughness=0.75)
+def M_condensed_milk(m) = m | mat("condensed_milk", color=(0.97,0.92,0.78), alpha=0.95, roughness=0.2)
+def M_water(m) = m | mat("water", color=(0.85,0.93,0.98), alpha=0.3, transmission=0.8, ior=1.33, roughness=0.02)
+def M_ice(m) = m | mat("ice", color=(0.92,0.97,1.0), alpha=0.5, transmission=0.7, ior=1.31, roughness=0.12)
+def M_screen_glow(m) = m | mat("screen_glow", color=(0.05,0.05,0.05), emissive=(0.95,0.55,0.15), emissive_strength=2)
+def M_led_green(m) = m | mat("led_green", color=(0.1,0.3,0.1), emissive=(0.2,1.0,0.3), emissive_strength=2)
+def M_lamp_glow(m) = m | mat("lamp_glow", color=(1.0,0.9,0.7), emissive=(1.0,0.82,0.55), emissive_strength=3)
+def M_leaf_green(m) = m | mat("leaf_green", color=(0.30,0.52,0.24), roughness=0.6)
+def M_leaf_dark(m) = m | mat("leaf_dark", color=(0.13,0.30,0.15), roughness=0.55)
+def M_leather_brown(m) = m | mat("leather_brown", color=(0.42,0.24,0.13), roughness=0.45)
+def M_velvet_green(m) = m | mat("velvet_green", color=(0.12,0.30,0.24), roughness=0.85)
+def M_rattan(m) = m | mat("rattan", color=(0.78,0.62,0.38), roughness=0.75)
+def M_brick(m) = m | mat("brick", color=(0.62,0.30,0.22), roughness=0.9)
+def M_concrete(m) = m | mat("concrete", color=(0.62,0.62,0.60), roughness=0.9)
+def M_paint_charcoal(m) = m | mat("paint_charcoal", color=(0.16,0.17,0.18), roughness=0.6)
+
+# === SPOT_TRACK (X offset = 800 mm) === --------------------------------
+# Ceiling track rail: origin at the ceiling (z=0), everything hangs z<0.
+# Rail 1500x40x35, top 2mm below the ceiling plane. Two round feed canopies
+# (Ø80x10) sit at the rail ends, overlapping it by 8mm so the union is one shell.
+TRACK_X = 800
+_rail = box(1500, 40, 35, z0=-37)
+_canopies = [cyl(40, 10, segs=24, axis=z, z0=-10, at=((2 * i - 1) * 750, 0, 0)) for i in range(2)]
+# PIVOT: none (static, ceiling).
+spot_track = M_paint_charcoal(_rail | add(_canopies)) | move(TRACK_X, 0, 0)
+
+# === SPOT_HEAD (X offset = 800 mm, same lane as SPOT_TRACK) === --------
+# One spotlight-head template; the engine clones it along the track. Adaptor
+# sits 3mm below the rail (air gap, no contact — separate parts need 2-3mm,
+# rule 1). Yoke = two side plates + a bridging bar (1mm into the adaptor,
+# 6mm into the plates). The can is a tube() swept along a tilted 2-point path
+# (no rot() needed, so the yoke union can't be swung out of contact — rule 11),
+# aimed down and toward -Y (front). Lens is a sphere merged at the can's open
+# end, straddling it (rule 4) so it reads as a glowing cap, not a buried disc.
+_adaptor = box(30, 30, 15, z0=-55)
+_yoke_l = box(8, 40, 70, z0=-124, at=(-45, 0, 0))
+_yoke_r = box(8, 40, 70, z0=-124, at=(45, 0, 0))
+_yoke_bar = box(98, 40, 16, z0=-60, at=(0, 0, 0))
+_can = tube([(0, 0, -58), (0, -41.04, -170.8)], r=35, segs=24)
+_lens = sphere(32, segs=16, rings=12, at=(0, -41.04, -170.8))
+# PIVOT: adaptor top AXIS: Z MOTION: yaw 0-360; yoke AXIS: X MOTION: tilt 0-90. Engine clones it along the track.
+spot_head = M_paint_charcoal(_adaptor | add(_yoke_l) | add(_yoke_r) | add(_yoke_bar) | add(_can))
+  | add(M_lamp_glow(_lens))
+  | move(TRACK_X, 0, 0)
+
+# === SPOT_RECESSED (X offset = 1750 mm) === ----------------------------
+# Ceiling downlight, kept entirely at z<=0 (shallow trim + open baffle cone,
+# per the spec's own fallback — no ceiling-void intrusion to document).
+# Ø120 steel_brushed trim ring flush at z=0, 8mm tall. Baffle is a solid
+# tapered frustum through-cut by a slightly taller, slightly larger inner
+# frustum (cutter overshoots both ends by 10mm, per the through-cut rule),
+# giving a true hollow open-both-ends tube, not a shell() cavity (rule 3).
+# (A literal revolve([outer-down, bottom-rim, inner-up, top-rim]) profile for
+# this shape reported self-intersecting-surface here; the cone+cut boolean
+# is the robust way to build an open tapered tube — new lint lesson.)
+_trim = pipe(60, 50, 8, segs=48, z0=-8)
+_baffle_outer = cone(35, 52, 64, segs=48, z0=-70)
+_baffle_cut = cone(26.34, 48.66, 84, segs=48, z0=-80)
+_baffle = _baffle_outer | cut(_baffle_cut)
+# PIVOT: none (static, ceiling).
+spot_recessed = M_steel_brushed(_trim | add(_baffle)) | move(1750, 0, 0)
+
+# === SPOT_RECESSED_LENS (X offset = 1750 mm, same lane) === ------------
+# Small lens disc inside the open baffle, >=21mm radial clearance from the
+# tapered inner wall (spec minimum 3mm) and far from both open ends.
+# PIVOT: none (lifted to replace).
+spot_recessed_lens = M_lamp_glow(cyl(15, 6, segs=24, axis=z, z0=-46, at=(0, 0, 0))) | move(1750, 0, 0)
+
+# === PENDANT_GLOBE (X offset = 2050 mm) === ----------------------------
+# Ceiling pendant: brass canopy Ø100 at z=0, cable 700mm, brass socket. Ø300
+# hollow glass globe via one closed revolve profile (outer wall up, open neck
+# rim at z=-725 radius 50-65mm, inner wall back down — same technique as the
+# cups.sculta mug / shop.sculta ceiling_light dome), wall 6mm.
+# ponytail / lint lesson: a wide-open neck (not a tiny pole-hole) needs a
+# connector that does NOT fully plug the opening's cross-section — a solid
+# disc/cylinder bushing sized to reach the rim seals the globe's hollow
+# interior into its OWN disconnected shell (rule 3's sealed-cavity case, just
+# triggered through a boolean union rather than a literal lid). The fix: a
+# torus ring sized to straddle the rim (major r58, tube r10, overlapping the
+# 50-65mm wall band) with its own centre hole left fully open, plus one thin
+# spoke bridging the ring to the socket — vents the interior instead of
+# sealing it, so the whole fixture is one shell (genus 1, like a flask).
+_g_canopy = cyl(50, 10, segs=32, axis=z, z0=-10)
+_g_cable = cyl(2, 700, segs=12, axis=z, z0=-708)
+_g_socket = cyl(15, 30, segs=24, axis=z, z0=-732)
+_g_ring = torus(58, 10, segs=48, rings=16, at=(0, 0, -725))
+_g_spoke = cyl(5, 140, segs=12, axis=x, at=(0, 0, -725))
+_g_profile = [(0.0, -1010.0), (49.5, -1001.6), (93.46, -977.33), (126.94, -939.91), (146.2, -893.54),
+              (149.08, -843.41), (135.25, -795.14), (106.27, -754.14), (65.38, -725.0),
+              (50.11, -725.0), (93.17, -750.21), (125.05, -788.6), (141.91, -835.56), (141.73, -885.46),
+              (124.54, -932.3), (92.39, -970.46), (49.14, -995.35), (0.0, -1004.0)]
+_globe = revolve(_g_profile, segs=48)
+# PIVOT: none (hangs from ceiling).
+pendant_globe = M_brass(_g_canopy | add(_g_cable) | add(_g_socket) | add(_g_spoke) | add(_g_ring))
+  | add(M_glass(_globe))
+  | move(2050, 0, 0)
+
+# === PENDANT_GLOBE_BULB (X offset = 2050 mm, same lane) === ------------
+# Edison bulb hanging inside the globe body, ~94mm clear of the inner wall
+# and ~92mm clear of the socket above (spec minimum 3mm).
+# PIVOT: socket AXIS: Z MOTION: unscrew 0-360 (lifted to replace).
+pendant_globe_bulb = M_lamp_glow(sphere(50, segs=16, rings=12, at=(0, 0, -860))) | move(2050, 0, 0)
+
+# === PENDANT_CAGE (X offset = 2350 mm) === -----------------------------
+# Ceiling Edison-cage pendant: canopy + cable 600mm + socket, then a wire cage
+# of 8 paint_charcoal ribs (tube r=4) bowing from a small top ring (Ø40) to a
+# wide bottom ring (Ø160) — ~Ø190x250 overall. Both rings are tori whose tube
+# radius (6mm) is wider than the socket/rib contact points, so every rib and
+# the socket genuinely overlap the ring material, not just graze it.
+_c_canopy = cyl(50, 10, segs=32, axis=z, z0=-10)
+_c_cable = cyl(2, 600, segs=12, axis=z, z0=-608)
+_c_socket = cyl(15, 25, segs=24, axis=z, z0=-618)
+_c_top_ring = torus(20, 6, segs=32, rings=12, at=(0, 0, -618))
+_c_bot_ring = torus(80, 6, segs=32, rings=12, at=(0, 0, -868))
+def _cage_rib(ang) = tube([
+    (20 * cos(ang * pi / 180), 20 * sin(ang * pi / 180), -618),
+    (95 * cos(ang * pi / 180), 95 * sin(ang * pi / 180), -743),
+    (80 * cos(ang * pi / 180), 80 * sin(ang * pi / 180), -868)
+  ], r=4)
+_c_ribs = [_cage_rib(i * 45) for i in range(8)]
+# PIVOT: none (static, ceiling).
+pendant_cage = M_brass(_c_canopy | add(_c_cable) | add(_c_socket))
+  | add(M_paint_charcoal(_c_top_ring | add(_c_bot_ring) | add(_c_ribs)))
+  | move(2350, 0, 0)
+
+# === PENDANT_CAGE_BULB (X offset = 2350 mm, same lane) === -------------
+# Exposed Edison bulb at the cage's widest bow (Ø190 ring of ribs), ~46mm
+# clear of the nearest rib and ~80mm below the socket.
+# PIVOT: socket AXIS: Z MOTION: unscrew 0-360 (lifted to replace).
+pendant_cage_bulb = M_lamp_glow(sphere(45, segs=16, rings=12, at=(0, 0, -743))) | move(2350, 0, 0)
+
+# === WALL_SCONCE (X offset = 2600 mm) === ------------------------------
+# Wall-mounted (back at +Y, front -Y, origin bottom-centre — engine places it
+# at mount height in game, as wall_art_1/2 do in furn.sculta). Brass back
+# plate + arm reaching 197mm out (-Y) + a small spider bridging the arm to the
+# shade. Shade is a straight open drum (pipe(), true open top/bottom, no
+# shell() cavity) — cloth_linen, Ø200x180, wall 6mm.
+_s_plate = box(140, 10, 200, z0=0, at=(0, -5, 0))
+_s_arm = cyl(12, 190, segs=16, axis=y, at=(0, -102, 150))
+_s_spider = cyl(20, 24, segs=16, axis=y, at=(0, -201, 150))
+_s_shade = pipe(100, 94, 180, segs=48, z0=50, at=(0, -304, 0))
+# PIVOT: none (static; wall-mounted at typical height in game).
+wall_sconce = M_brass(_s_plate | add(_s_arm) | add(_s_spider)) | add(M_cloth_linen(_s_shade)) | move(2600, 0, 0)
+
+# === WALL_SCONCE_BULB (X offset = 2600 mm, same lane) === --------------
+# Bulb centred in the shade, 64mm clear of the inner wall and >37mm clear of
+# the arm/spider.
+# PIVOT: socket AXIS: Z MOTION: unscrew 0-360 (lifted to replace).
+wall_sconce_bulb = M_lamp_glow(sphere(30, segs=16, rings=12, at=(0, -304, 140))) | move(2600, 0, 0)
+
+# === FLOOR_LAMP (X offset = 2950 mm) === -------------------------------
+# Arc floor lamp, bottom-centre origin at z=0. Marble base 300x300x40. Steel
+# arc is a tube() swept along a bezier path, embedded 10mm into the base and
+# reaching to ~1900mm H / ~1200mm +X. Copper dome shade: true hollow hemisphere
+# via one closed revolve profile (open bottom, closed apex — same technique as
+# shop.sculta ceiling_light), wall 7mm. The arc's bezier endpoint runs 8mm past
+# the dome's apex point into its solid polar cap (apex-to-apex-wall is solid,
+# same mechanism as the mug floor / ceiling_light dome cable), fusing dome to
+# arc without any separate bracket.
+_f_base = box(300, 300, 40, z0=0)
+_f_arc = tube(bezier([(0, 0, 30), (0, 0, 1100), (500, 0, 1850), (1200, 0, 1892)], segs=32), r=15)
+_f_dome_profile = [(0.0, 0.0), (38.94, -4.39), (75.93, -17.33), (109.11, -38.18), (136.82, -65.89),
+                   (157.67, -99.07), (170.61, -136.06), (175.0, -175.0), (168.0, -175.0),
+                   (163.79, -137.62), (151.36, -102.11), (131.35, -70.25), (104.75, -43.65),
+                   (72.89, -23.64), (37.38, -11.21), (0.0, -7.0)]
+_f_dome = revolve(_f_dome_profile, segs=48) | move(1200, 0, 1900)
+# PIVOT: none (static).
+floor_lamp = M_marble(_f_base) | add(M_steel_brushed(_f_arc)) | add(M_copper(_f_dome)) | move(2950, 0, 0)
+
+# === FLOOR_LAMP_BULB (X offset = 2950 mm, same lane) === ---------------
+# Bulb inside the dome, well clear of the inner wall and the arc tube.
+# PIVOT: socket AXIS: Z MOTION: unscrew 0-360 (lifted to replace).
+floor_lamp_bulb = M_lamp_glow(sphere(35, segs=16, rings=12, at=(1200, 0, 1790))) | move(2950, 0, 0)
+
+# === TABLE_LAMP (X offset = 4550 mm) === -------------------------------
+# Picked-up prop, bottom-centre origin at z=0. Ceramic base is a solid revolve
+# (single silhouette profile, both ends pinch to the axis — vase technique,
+# no wall needed since it's solid), Ø140x250. Brass stem is a short socket
+# stub (so it doesn't run up through where the bulb sits); harp is 2 bowed
+# tubes meeting at a finial point; a horizontal spoke bridges the finial to
+# the shade's open top rim so the shade (a straight open drum, Ø300x220,
+# wall 6mm, cloth_linen) fuses into the same shell instead of floating.
+_t_base = revolve([(0, 0), (70, 0), (65, 20), (45, 60), (60, 140), (50, 200), (25, 235), (25, 250), (0, 250)], segs=48)
+_t_stem = cyl(8, 15, segs=16, axis=z, z0=248, at=(0, 0, 0))
+_t_harp_l = tube([(0, 0, 255), (-45, 0, 330), (0, 0, 390)], r=4)
+_t_harp_r = tube([(0, 0, 255), (45, 0, 330), (0, 0, 390)], r=4)
+_t_spoke = cyl(5, 310, segs=12, axis=x, at=(0, 0, 390))
+_t_shade = pipe(150, 144, 220, segs=48, z0=170, at=(0, 0, 0))
+# PIVOT: none (picked up).
+table_lamp = M_ceramic_glaze_ink(_t_base)
+  | add(M_brass(_t_stem | add(_t_harp_l) | add(_t_harp_r) | add(_t_spoke)))
+  | add(M_cloth_linen(_t_shade))
+  | move(4550, 0, 0)
+
+# === TABLE_LAMP_BULB (X offset = 4550 mm, same lane) === ---------------
+# Bulb at the harp's widest bow, ~9mm clear of each wire and 114mm clear of
+# the shade wall.
+# PIVOT: socket AXIS: Z MOTION: unscrew 0-360 (lifted to replace).
+table_lamp_bulb = M_lamp_glow(sphere(30, segs=16, rings=12, at=(0, 0, 330))) | move(4550, 0, 0)
