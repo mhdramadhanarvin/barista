@@ -1,0 +1,190 @@
+# ============================================================================
+# BATCH: promo  ->  public/promo.glb   (spec: docs/SPEC.md › promo)
+# Marketing & influencer promotion props: smartphone, camera, ring light,
+#   posters, flyers, A-frame sign, banner stand.
+#
+# Parts (exported GLB nodes):
+#   smartphone, camera, ring_light, promo_poster, flyer_stack,
+#   a_frame_sign, banner_stand
+#
+# X lanes (mm):
+#   smartphone 0, camera 150, ring_light 450, promo_poster 1050,
+#   flyer_stack 1750, a_frame_sign 2250, banner_stand 3100
+#
+# Conventions: mm, Z-up, fronts face -Y, handles point +X. Each asset sits in its own
+#   X lane (>=50mm gaps); the engine re-centres every template on load.
+#   `name = ...` -> exported GLB node.  `_name = ...` -> helper, NOT exported.
+#   All parts are static: `# PIVOT: none (picked up/placed)`.
+# ============================================================================
+
+units("mm")
+
+# === Material palette: verbatim copy of assets/_palette.sculta. Do NOT edit here --
+# === change _palette.sculta, then paste into all 6 batch files (README: Materials). ===
+def M_steel_polished(m) = m | mat("steel_polished", color=(0.86,0.87,0.89), metallic=1, roughness=0.18)
+def M_steel_brushed(m) = m | mat("steel_brushed", color=(0.78,0.79,0.80), metallic=1, roughness=0.38)
+def M_aluminium_cast(m) = m | mat("aluminium_cast", color=(0.72,0.73,0.74), metallic=1, roughness=0.5)
+def M_chrome(m) = m | mat("chrome", color=(0.95,0.95,0.97), metallic=1, roughness=0.06)
+def M_copper(m) = m | mat("copper", color=(0.85,0.50,0.32), metallic=1, roughness=0.3)
+def M_brass(m) = m | mat("brass", color=(0.84,0.68,0.36), metallic=1, roughness=0.3)
+def M_plastic_black(m) = m | mat("plastic_black", color=(0.06,0.06,0.07), roughness=0.55)
+def M_plastic_clear(m) = m | mat("plastic_clear", color=(0.85,0.88,0.90), alpha=0.45, transmission=0.6, roughness=0.15)
+def M_bakelite(m) = m | mat("bakelite", color=(0.05,0.045,0.04), roughness=0.35)
+def M_rubber(m) = m | mat("rubber", color=(0.08,0.08,0.08), roughness=0.9)
+def M_silicone_grey(m) = m | mat("silicone_grey", color=(0.35,0.36,0.38), roughness=0.8)
+def M_glass(m) = m | mat("glass", color=(0.92,0.96,0.98), alpha=0.25, transmission=0.9, ior=1.5, roughness=0.04)
+def M_ceramic_white(m) = m | mat("ceramic_white", color=(0.95,0.94,0.91), roughness=0.22)
+def M_ceramic_glaze_ink(m) = m | mat("ceramic_glaze_ink", color=(0.12,0.16,0.22), roughness=0.25)
+def M_stoneware_matte(m) = m | mat("stoneware_matte", color=(0.62,0.58,0.52), roughness=0.85)
+def M_walnut(m) = m | mat("walnut", color=(0.36,0.22,0.13), roughness=0.6)
+def M_oak(m) = m | mat("oak", color=(0.72,0.55,0.36), roughness=0.65)
+def M_marble(m) = m | mat("marble", color=(0.92,0.91,0.89), roughness=0.3)
+def M_tile_terracotta(m) = m | mat("tile_terracotta", color=(0.72,0.42,0.30), roughness=0.85)
+def M_paint_cream(m) = m | mat("paint_cream", color=(0.93,0.89,0.80), roughness=0.5)
+def M_paint_sage(m) = m | mat("paint_sage", color=(0.52,0.60,0.52), roughness=0.5)
+def M_paper_filter(m) = m | mat("paper_filter", color=(0.97,0.96,0.92), roughness=0.95, double_sided=true)
+def M_paper_kraft(m) = m | mat("paper_kraft", color=(0.70,0.55,0.38), roughness=0.95)
+def M_cloth_linen(m) = m | mat("cloth_linen", color=(0.85,0.82,0.75), roughness=1.0)
+def M_bean_light(m) = m | mat("bean_light", color=(0.55,0.36,0.20), roughness=0.55)
+def M_bean_medium(m) = m | mat("bean_medium", color=(0.36,0.22,0.12), roughness=0.45)
+def M_bean_dark(m) = m | mat("bean_dark", color=(0.17,0.10,0.06), roughness=0.3)
+def M_bean_green(m) = m | mat("bean_green", color=(0.62,0.66,0.48), roughness=0.7)
+def M_grounds(m) = m | mat("grounds", color=(0.24,0.15,0.09), roughness=0.95)
+def M_coffee_liquid(m) = m | mat("coffee_liquid", color=(0.16,0.08,0.03), alpha=0.92, roughness=0.05)
+def M_crema(m) = m | mat("crema", color=(0.70,0.47,0.25), roughness=0.4)
+def M_milk(m) = m | mat("milk", color=(0.98,0.97,0.94), roughness=0.3)
+def M_milk_foam(m) = m | mat("milk_foam", color=(0.99,0.98,0.95), roughness=0.75)
+def M_condensed_milk(m) = m | mat("condensed_milk", color=(0.97,0.92,0.78), alpha=0.95, roughness=0.2)
+def M_water(m) = m | mat("water", color=(0.85,0.93,0.98), alpha=0.3, transmission=0.8, ior=1.33, roughness=0.02)
+def M_ice(m) = m | mat("ice", color=(0.92,0.97,1.0), alpha=0.5, transmission=0.7, ior=1.31, roughness=0.12)
+def M_screen_glow(m) = m | mat("screen_glow", color=(0.05,0.05,0.05), emissive=(0.95,0.55,0.15), emissive_strength=2)
+def M_led_green(m) = m | mat("led_green", color=(0.1,0.3,0.1), emissive=(0.2,1.0,0.3), emissive_strength=2)
+def M_lamp_glow(m) = m | mat("lamp_glow", color=(1.0,0.9,0.7), emissive=(1.0,0.82,0.55), emissive_strength=3)
+
+# === SMARTPHONE (X offset = 0 mm) ===
+# 75 W x 10 D x 150 H. Upright slab with screen on -Y, camera bump on +Y.
+_body = box(75, 10, 150, z0=0, at=(0, 0, 0)) | bevel(all, 2)
+_screen = box(65, 1, 130, z0=5, at=(0, -5.5, 75))
+_camera_bump = cyl(6, 3, segs=20, axis=x, at=(0, 6.5, 140), z0=0)
+
+# PIVOT: none (picked up/placed)
+smartphone = M_plastic_black(_body)
+  | add(M_screen_glow(_screen))
+  | add(M_plastic_black(_camera_bump))
+  | move(0, 0, 0)
+
+# === CAMERA (X offset = 150 mm) ===
+# 140 W x 80 D x 100 H. Body + barrel lens on -Y (2 raised focus rings),
+#   chrome shutter button on top, viewfinder hump on top-back, grip on +X.
+_camera_body = box(140, 80, 100, z0=0, at=(0, 0, 0)) | bevel(all, 3)
+_lens_barrel = cyl(26, 45, segs=32, axis=y, at=(0, -40, 55), z0=0)
+_lens_ring1 = cyl(29, 6, segs=32, axis=y, at=(0, -40, 55), z0=10)
+_lens_ring2 = cyl(29, 6, segs=32, axis=y, at=(0, -40, 55), z0=28)
+_grip = box(18, 45, 75, z0=10, at=(70, 0, 10))
+_shutter_button = cyl(5, 10, segs=16, axis=z, z0=94, at=(50, -25, 0))
+_viewfinder_hump = box(36, 26, 22, z0=90, at=(0, 28, 0))
+
+# PIVOT: none (picked up/placed)
+camera = M_plastic_black(_camera_body | add(_viewfinder_hump))
+  | add(M_glass(_lens_barrel))
+  | add(M_chrome(_lens_ring1))
+  | add(M_chrome(_lens_ring2))
+  | add(M_rubber(_grip))
+  | add(M_chrome(_shutter_button))
+  | move(150, 0, 0)
+
+# === RING LIGHT (X offset = 450 mm) ===
+# Ø450 lamp_glow torus, VERTICAL in the XZ plane facing -Y, mounted via a
+#   bracket on a steel_brushed tripod: Ø30 pole (1800mm) + collar + 3 splayed
+#   legs, with a phone clamp on a thin centre arm.
+RL_POLE_H = 1800
+RL_COLLAR_Z = 500
+RL_RING_Z = 1600
+RL_RING_R = 225
+RL_RING_T = 18
+RL_LEG_R_TOP = 35
+RL_LEG_R_BOT = 180
+
+# Pole + collar (legs splay out from the collar to the floor)
+_pole = cyl(15, RL_POLE_H, segs=20, axis=z, z0=0, at=(0, 0, 0))
+_collar = cyl(60, 60, segs=24, z0=RL_COLLAR_Z - 30, at=(0, 0, 0))
+_legs = [tube([
+    (RL_LEG_R_TOP * cos(pi * (90 + i * 120) / 180), RL_LEG_R_TOP * sin(pi * (90 + i * 120) / 180), RL_COLLAR_Z),
+    (RL_LEG_R_BOT * cos(pi * (90 + i * 120) / 180), RL_LEG_R_BOT * sin(pi * (90 + i * 120) / 180), 0)
+  ], r=18) for i in range(3)]
+
+# Bracket: bridges pole top (z 1780-1800) to the ring's topmost tube material (z 1807-1843)
+_bracket = box(50, 50, 40, z0=1780, at=(0, 0, 0))
+# Thin centre arm: bracket (down to z~1800) to the phone clamp at the ring's hole centre (z 1600)
+_arm = cyl(5, 220, segs=16, axis=z, z0=1600, at=(0, 0, 0))
+_clamp = box(45, 20, 55, z0=1575, at=(0, 0, 0))
+
+_tripod = _pole | add(_collar) | add(_legs) | add(_bracket) | add(_arm)
+# Torus is native XY (hole along Z, lying flat); rot(90,0,0) swings the hole to face Y -- vertical ring, facing -Y.
+_ring = torus(RL_RING_R, RL_RING_T, segs=64, rings=24) | rot(90, 0, 0) | move(0, 0, RL_RING_Z)
+
+# PIVOT: none (picked up/placed)
+ring_light = M_lamp_glow(_ring)
+  | add(M_steel_brushed(_tripod))
+  | add(M_plastic_black(_clamp))
+  | move(450, 0, 0)
+
+# === PROMO POSTER (X offset = 1050 mm) ===
+# 600 W x 8 D x 900 H. Paper filter sheet, blank for in-game artwork.
+_poster = box(600, 8, 900, z0=0, at=(0, 0, 0))
+
+# PIVOT: none (picked up/placed)
+promo_poster = M_paper_filter(_poster) | move(1050, 0, 0)
+
+# === FLYER STACK (X offset = 1750 mm) ===
+# 150 W x 100 D x 30 H. Stacked paper filter block.
+_flyer_block = box(150, 100, 30, z0=0, at=(0, 0, 0))
+
+# PIVOT: none (picked up/placed)
+flyer_stack = M_paper_filter(_flyer_block) | move(1750, 0, 0)
+
+# === A-FRAME SIGN (X offset = 2250 mm) ===
+# Two walnut-framed chalk panels leaning together: apex ~1000mm, feet 600mm
+#   apart in Y, joined by a walnut hinge bar at the top; blank chalk faces
+#   (plastic_black, inline override) on both outer sides.
+AF_FOOT_Y = 300
+AF_APEX_Z = 1000
+AF_LEN = sqrt(AF_FOOT_Y * AF_FOOT_Y + AF_APEX_Z * AF_APEX_Z)
+AF_ANGLE = atan2(AF_FOOT_Y, AF_APEX_Z) * 180 / pi
+AF_W = 550
+
+# Panel A: foot at Y=-300, leans toward +Y to meet the apex at (0,0,1000)
+_frameA = M_walnut(box(AF_W, 20, AF_LEN, z0=0, at=(0, 0, 0)))
+_faceA = box(AF_W - 60, 4, AF_LEN - 80, z0=40, at=(0, -9, 0))
+  | mat("plastic_black", color=(0.06,0.06,0.07), roughness=0.95)   # chalk face: inline override (see bar_menu_board)
+_panelA = (_frameA | add(_faceA)) | rot(-AF_ANGLE, 0, 0) | move(0, -AF_FOOT_Y, 0)
+
+# Panel B: foot at Y=+300, mirrored
+_frameB = M_walnut(box(AF_W, 20, AF_LEN, z0=0, at=(0, 0, 0)))
+_faceB = box(AF_W - 60, 4, AF_LEN - 80, z0=40, at=(0, 9, 0))
+  | mat("plastic_black", color=(0.06,0.06,0.07), roughness=0.95)
+_panelB = (_frameB | add(_faceB)) | rot(AF_ANGLE, 0, 0) | move(0, AF_FOOT_Y, 0)
+
+# Hinge bar at the apex: overlaps both panel tops, binding the two into one part
+_hinge = M_walnut(box(AF_W + 20, 60, 40, z0=AF_APEX_Z - 20, at=(0, 0, 0)))
+
+# PIVOT: none (picked up/placed)
+a_frame_sign = _panelA | add(_panelB) | add(_hinge)
+  | move(2250, 0, 0)
+
+# === BANNER STAND (X offset = 3100 mm) ===
+# Roll-up banner: aluminium_cast cassette base (800x150x80) with a pole rising
+#   to a top bar, and a paper_filter banner rising out of the cassette.
+BS_POLE_TOP = 1960
+_cassette = box(800, 150, 80, z0=0, at=(0, 0, 0)) | bevel(all, 4)
+_pole = cyl(20, BS_POLE_TOP - 60, segs=20, axis=z, z0=60, at=(0, -60, 0))
+_topbar = box(700, 40, 40, z0=BS_POLE_TOP - 15, at=(0, -60, 0))
+_aluminum = _cassette | add(_pole) | add(_topbar)
+
+# Banner: rises from inside the cassette up toward the top bar
+_banner = box(700, 10, 1860, z0=70, at=(0, 60, 0))
+
+# PIVOT: none (picked up/placed)
+banner_stand = M_aluminium_cast(_aluminum)
+  | add(M_paper_filter(_banner))
+  | move(3100, 0, 0)

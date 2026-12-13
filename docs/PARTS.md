@@ -170,6 +170,140 @@ gasket threads into both chambers; exploded also reads better in the preview.
 `beans.sculta` also emits instanced beans (92 instances) via `inst(...)`; those
 are geometry inside their group parts, not separate nodes.
 
+### furn
+
+| part | tris | motion |
+| --- | --- | --- |
+| cafe_table | 776 | static |
+| cafe_chair | 276 | static |
+| cafe_bench | 256 | static |
+| cafe_sofa | 320 | static |
+| cafe_rug | 44 | static |
+| cafe_planter | 512 | static |
+| cafe_planter_foliage | 1,382 | static |
+| display_case | 366 | static |
+| display_case_glass | 12 | lift |
+| wall_art_1 | 40 | static (wall) |
+| wall_art_2 | 40 | static (wall) |
+| table_number | 32 | picked up |
+| napkin_holder | 64 | static |
+
+### promo
+
+| part | tris | motion |
+| --- | --- | --- |
+| smartphone | 124 | picked up |
+| camera | 922 | picked up |
+| ring_light | 4,038 | static |
+| promo_poster | 12 | static (wall) |
+| flyer_stack | 12 | picked up |
+| a_frame_sign | 102 | static |
+| banner_stand | 186 | static |
+
+### clean
+
+| part | tris | motion |
+| --- | --- | --- |
+| trash_bin | 480 | static |
+| trash_bin_lid | 538 | hinge, rotate X 0–100° |
+| bus_tub | 44 | picked up |
+| dish_rack | 1,920 | static |
+| cleaning_rag | 192 | picked up |
+| spray_bottle | 404 | picked up |
+| broom | 116 | picked up |
+| dustpan | 170 | picked up |
+| mop | 1,086 | picked up |
+| mop_bucket | 772 | static (rolls) |
+| wet_floor_sign | 32 | static |
+
+### people
+
+Per character (`barista_`, `customer_`, `influencer_` prefix; l/r identical):
+
+| part | tris | motion |
+| --- | --- | --- |
+| head | 1,040 | neck, rotate X ±25 |
+| hair | 502 | follows head |
+| torso | 420 barista / 284 others | waist bend ±20 |
+| pelvis | 188 | rig root |
+| arm_upper_l / _r | 280 each | shoulder, rotate X −60..180 |
+| arm_lower_l / _r | 192 each | elbow, rotate X 0–150 |
+| leg_l / _r | 384 each | hip, rotate X ±45 |
+
+Totals: barista 3,862 · customer 3,726 · influencer 3,726 (11,314 for the batch).
+
+### stock
+
+| part | tris | motion |
+| --- | --- | --- |
+| coffee_sack | 1,214 | static |
+| milk_crate | 456 | picked up |
+| delivery_box | 72 | picked up |
+| storage_rack | 592 | static |
+| stock_bin | 232 | static |
+| stock_bin_lid | 108 | lift 0–80 |
+| syrup_bottle | 1,834 | picked up |
+| cup_sleeve_stack | 1,600 | static |
+| napkin_stack | 356 | static |
+
+### shop
+
+| part | tris | motion |
+| --- | --- | --- |
+| wall_panel | 56 | static (tileable) |
+| cafe_door_frame | 32 | static |
+| cafe_door | 268 | hinge, rotate Z 0–100° |
+| window_frame | 130 | static |
+| window_glass | 12 | static |
+| ceiling_light | 994 | hangs from z=0 at ceiling |
+| ceiling_light_bulb | 352 | lifted to replace |
+| exterior_sign | 96 | static (wall) |
+| awning | 7,534 | static |
+
+### staff
+
+| part | tris | motion |
+| --- | --- | --- |
+| apron | 296 | static (hook) |
+| nametag | 12 | picked up |
+| time_clock | 210 | static (wall) |
+| schedule_board | 1,230 | static (wall) |
+| wage_envelope | 144 | picked up |
+| calculator | 626 | picked up |
+| cash_register | 348 | static |
+| bill_stack | 100 | picked up |
+| coin_stack | 92 | picked up |
+| ledger | 80 | picked up |
+| locker | 12 | static |
+| locker_door | 272 | hinge, rotate Z 0–110° |
+| safe | 488 | static |
+| safe_door | 636 | hinge, rotate Z 0–110° |
+| laptop | 1,048 | static |
+| laptop_lid | 40 | hinge, rotate X 0–110° |
+| rent_notice | 12 | static (wall) |
+| utility_bill | 12 | picked up |
+
+### pos
+
+| part | tris | motion |
+| --- | --- | --- |
+| pos_terminal | 510 | static (swivel) |
+| pos_drawer | 308 | slide −Y 0–300 |
+| card_reader | 3,808 | picked up |
+| receipt_printer | 108 | static |
+| receipt_paper | 12 | slide +Z 0–100 |
+| order_ticket | 96 | picked up |
+| ticket_rail | 140 | static |
+| menu_stand | 60 | static |
+| queue_post | 364 | static |
+| queue_rope | 1,646 | static |
+| service_bell | 1,432 | picked up |
+| serving_tray | 264 | picked up |
+| tray_stand | 1,132 | static |
+| cup_carrier | 568 | picked up |
+| condiment_caddy | 200 | static |
+| straw_caddy | 660 | static |
+
 ## Engine hand-off
 
 - Load each `public/<batch>.glb` with `GLTFLoader`; each named mesh is a

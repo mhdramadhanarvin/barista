@@ -1,7 +1,8 @@
 # Barista game — 3D asset pack
 
-Six batches built with [Sculta](../sculta) from the asset specification in
-[docs/SPEC.md](docs/SPEC.md). Every batch is watertight
+Fourteen batches (238 parts) built with [Sculta](../sculta) from the asset specification in
+[docs/SPEC.md](docs/SPEC.md): six for making drinks, eight for running the shop (the game's
+management mechanics, see [docs/GAMEPLAY.md](docs/GAMEPLAY.md)). Every batch is watertight
 (`--strict`, exit 0) and lint-clean.
 
 ## How the project fits together
@@ -30,7 +31,7 @@ for the full language reference.
 Needs the Sculta binary from the sibling repo `../sculta`.
 
 ```bash
-./build.sh              # all six batches
+./build.sh              # all batches
 ./build.sh cups         # one batch
 SCULTA=/path/to/sculta ./build.sh   # override the binary
 ../sculta/target/release/sculta lint --json --unit mm assets/cups.sculta   # must be clean
@@ -42,7 +43,7 @@ Each batch writes `public/<b>.glb`, `assets/<b>_preview.png` (quad render) and
 ## Preview in the browser
 
 ```bash
-./preview.sh            # build all six, then serve http://localhost:8000/viewer.html
+./preview.sh            # build all, then serve http://localhost:8000/viewer.html
 ./preview.sh cups       # build one batch
 ```
 
@@ -62,6 +63,14 @@ comes from a CDN.
 | espresso | `espresso.sculta` | 27 | 24,188 | 2-group machine (hero), portafilter, tamper, distributor, milk pitcher, shot glass, grinder (hero) |
 | cups | `cups.sculta` | 20 | 16,736 | demitasse, cappuccino, latte glass, iced glass, mug, takeaway, teaspoon |
 | beans | `beans.sculta` | 15 | 11,764 | 4 bean variants, bag, jar (+lid, +beans), grounds, puck, filters, milk, sugar, condensed milk |
+| furn | `furn.sculta` | 13 | 4,120 | café table, chair, bench, sofa, rug, planter, display case (+glass), wall art, table number, napkin holder |
+| clean | `clean.sculta` | 11 | 5,754 | trash bin (+lid), bus tub, dish rack, rag, spray bottle, broom, dustpan, mop, mop bucket, wet-floor sign |
+| pos | `pos.sculta` | 16 | 11,308 | POS terminal, cash drawer, card reader, receipt printer, tickets, menu stand, queue post/rope, bell, tray, tray stand, carriers |
+| stock | `stock.sculta` | 9 | 6,464 | coffee sack, milk crate, delivery box, storage rack, stock bin (+lid), syrup bottle, cup sleeves, napkins |
+| staff | `staff.sculta` | 18 | 5,658 | apron, nametag, time clock, schedule board, locker, cash register, safe, laptop, money, ledger, bills |
+| promo | `promo.sculta` | 7 | 5,396 | smartphone, camera, ring light, poster, flyers, A-frame sign, roll-up banner |
+| people | `people.sculta` | 30 | 11,314 | barista, customer, influencer — 10 riggable segments each |
+| shop | `shop.sculta` | 9 | 9,474 | wall panel, door (+frame), window (+glass), ceiling light (+bulb), exterior sign, awning |
 
 Layout: assets sit side by side along **+X** with ≥50 mm gaps. X offsets are
 commented per asset. The engine re-centres each template on load (Sculta bakes
@@ -79,6 +88,7 @@ positions into vertices).
 
 | doc | read it for |
 | --- | --- |
+| [docs/GAMEPLAY.md](docs/GAMEPLAY.md) | the game's eight mechanics, and which 3D objects each still needs |
 | [docs/SPEC.md](docs/SPEC.md) | what each asset must be: part names, dimensions, materials, motions |
 | [docs/AUTHORING.md](docs/AUTHORING.md) | reading `.sculta`, change/add workflow, lint codes, authoring rules, lessons learned |
 | [docs/PARTS.md](docs/PARTS.md) | every built part with tris + motion, engine hand-off |

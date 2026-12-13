@@ -125,7 +125,7 @@ The original Master Prompt; applies to every batch. Where hard-won practice tigh
 
 **Materials and finish**
 - Use only the 39 palette macros in `../assets/_palette.sculta`. Never invent values. Multi-material parts use `mat(..., faces=<selector>)` with palette values.
-- Sculta has no import, so each batch pastes the same 39 lines. To change a value, edit `_palette.sculta`, paste it into all 6 batches, then run the drift check in that file's header.
+- Sculta has no import, so each batch pastes the same 39 lines. To change a value, edit `_palette.sculta`, paste it into every batch, then run the drift check in that file's header.
 - Where the spec allows a per-part override (chalkboard face, sugar cube), write the values inline with a comment.
 - Palette usage hints:
   - `aluminium_cast`: moka pot
@@ -181,3 +181,12 @@ Apply these before editing; they are the Sculta/lint constraints that shaped the
    - material macros are called `M_name(shape)`, not `| M_name()`.
    - `pipe(ro, ri, h)` is a true open ring; `thread(r0, r1, pitch, turns)` is
      only 10 mm tall; `gear()` is unusable at small sizes.
+   - a `cyl()` with no `z0=` is centred on `at.z`, not anchored at its bottom.
+10. **Material macros re-mat everything they wrap.** `M_walnut(_base | add(M_chrome(_dome)))`
+    turns the dome walnut. Put each macro only on an un-materialed sub-shape, then
+    `add`: `M_walnut(_base) | add(M_chrome(_dome))`.
+11. **Rotating a box swings its edges.** Tilting a wide panel by θ about X moves its
+    bottom edge by `h/2·sin θ`; a thin post it should rest on misses → `FLOATING_SHELL`.
+    Widen the support (or compute the offset) instead of eyeballing.
+12. **A separate door/lid/glass part goes in its parent's lane**, in front of or inside it with
+    2–3 mm air, not in its own lane, so the pair reads as one object in the preview.

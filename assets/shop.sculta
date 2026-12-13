@@ -1,0 +1,258 @@
+# ============================================================================
+# BATCH: shop  ->  public/shop.glb   (spec: docs/SPEC.md › shop)
+# Shop shell and exterior: front wall with door, window, ceiling light, sign, awning.
+#
+# Parts (exported GLB nodes):
+#   wall_panel, cafe_door_frame, cafe_door, window_frame, window_glass,
+#   ceiling_light, ceiling_light_bulb, exterior_sign, awning
+#
+# X lanes (mm):
+#   wall_panel 0, cafe_door_frame 1100, window_frame 2400, ceiling_light 3700,
+#   exterior_sign 4500, awning 5800
+#
+# Conventions: mm, Z-up, fronts face -Y, handles point +X. Each asset sits in its own
+#   X lane (>=50mm gaps); the engine re-centres every template on load.
+#   `name = ...` -> exported GLB node.  `_name = ...` -> helper, NOT exported.
+#   Movable parts carry `# PIVOT: <point> AXIS: <axis> MOTION: <motion> <range>`.
+#
+# Notes:
+#   - ceiling_light's origin is at the CEILING (top fixing); it hangs at z<0.
+#   - For axis=z cyl/revolve, `at=(x,y,z)`'s z is IGNORED: use z0= (bottom) for height.
+# ============================================================================
+
+units("mm")
+
+# === Material palette: verbatim copy of assets/_palette.sculta. Do NOT edit here --
+# === change _palette.sculta, then paste into all 6 batch files (README: Materials). ===
+def M_steel_polished(m) = m | mat("steel_polished", color=(0.86,0.87,0.89), metallic=1, roughness=0.18)
+def M_steel_brushed(m) = m | mat("steel_brushed", color=(0.78,0.79,0.80), metallic=1, roughness=0.38)
+def M_aluminium_cast(m) = m | mat("aluminium_cast", color=(0.72,0.73,0.74), metallic=1, roughness=0.5)
+def M_chrome(m) = m | mat("chrome", color=(0.95,0.95,0.97), metallic=1, roughness=0.06)
+def M_copper(m) = m | mat("copper", color=(0.85,0.50,0.32), metallic=1, roughness=0.3)
+def M_brass(m) = m | mat("brass", color=(0.84,0.68,0.36), metallic=1, roughness=0.3)
+def M_plastic_black(m) = m | mat("plastic_black", color=(0.06,0.06,0.07), roughness=0.55)
+def M_plastic_clear(m) = m | mat("plastic_clear", color=(0.85,0.88,0.90), alpha=0.45, transmission=0.6, roughness=0.15)
+def M_bakelite(m) = m | mat("bakelite", color=(0.05,0.045,0.04), roughness=0.35)
+def M_rubber(m) = m | mat("rubber", color=(0.08,0.08,0.08), roughness=0.9)
+def M_silicone_grey(m) = m | mat("silicone_grey", color=(0.35,0.36,0.38), roughness=0.8)
+def M_glass(m) = m | mat("glass", color=(0.92,0.96,0.98), alpha=0.25, transmission=0.9, ior=1.5, roughness=0.04)
+def M_ceramic_white(m) = m | mat("ceramic_white", color=(0.95,0.94,0.91), roughness=0.22)
+def M_ceramic_glaze_ink(m) = m | mat("ceramic_glaze_ink", color=(0.12,0.16,0.22), roughness=0.25)
+def M_stoneware_matte(m) = m | mat("stoneware_matte", color=(0.62,0.58,0.52), roughness=0.85)
+def M_walnut(m) = m | mat("walnut", color=(0.36,0.22,0.13), roughness=0.6)
+def M_oak(m) = m | mat("oak", color=(0.72,0.55,0.36), roughness=0.65)
+def M_marble(m) = m | mat("marble", color=(0.92,0.91,0.89), roughness=0.3)
+def M_tile_terracotta(m) = m | mat("tile_terracotta", color=(0.72,0.42,0.30), roughness=0.85)
+def M_paint_cream(m) = m | mat("paint_cream", color=(0.93,0.89,0.80), roughness=0.5)
+def M_paint_sage(m) = m | mat("paint_sage", color=(0.52,0.60,0.52), roughness=0.5)
+def M_paper_filter(m) = m | mat("paper_filter", color=(0.97,0.96,0.92), roughness=0.95, double_sided=true)
+def M_paper_kraft(m) = m | mat("paper_kraft", color=(0.70,0.55,0.38), roughness=0.95)
+def M_cloth_linen(m) = m | mat("cloth_linen", color=(0.85,0.82,0.75), roughness=1.0)
+def M_bean_light(m) = m | mat("bean_light", color=(0.55,0.36,0.20), roughness=0.55)
+def M_bean_medium(m) = m | mat("bean_medium", color=(0.36,0.22,0.12), roughness=0.45)
+def M_bean_dark(m) = m | mat("bean_dark", color=(0.17,0.10,0.06), roughness=0.3)
+def M_bean_green(m) = m | mat("bean_green", color=(0.62,0.66,0.48), roughness=0.7)
+def M_grounds(m) = m | mat("grounds", color=(0.24,0.15,0.09), roughness=0.95)
+def M_coffee_liquid(m) = m | mat("coffee_liquid", color=(0.16,0.08,0.03), alpha=0.92, roughness=0.05)
+def M_crema(m) = m | mat("crema", color=(0.70,0.47,0.25), roughness=0.4)
+def M_milk(m) = m | mat("milk", color=(0.98,0.97,0.94), roughness=0.3)
+def M_milk_foam(m) = m | mat("milk_foam", color=(0.99,0.98,0.95), roughness=0.75)
+def M_condensed_milk(m) = m | mat("condensed_milk", color=(0.97,0.92,0.78), alpha=0.95, roughness=0.2)
+def M_water(m) = m | mat("water", color=(0.85,0.93,0.98), alpha=0.3, transmission=0.8, ior=1.33, roughness=0.02)
+def M_ice(m) = m | mat("ice", color=(0.92,0.97,1.0), alpha=0.5, transmission=0.7, ior=1.31, roughness=0.12)
+def M_screen_glow(m) = m | mat("screen_glow", color=(0.05,0.05,0.05), emissive=(0.95,0.55,0.15), emissive_strength=2)
+def M_led_green(m) = m | mat("led_green", color=(0.1,0.3,0.1), emissive=(0.2,1.0,0.3), emissive_strength=2)
+def M_lamp_glow(m) = m | mat("lamp_glow", color=(1.0,0.9,0.7), emissive=(1.0,0.82,0.55), emissive_strength=3)
+
+# === WALL_PANEL (X offset = 0 mm) === ----------------------------------------
+# 1000 W x 100 D x 2400 H: tileable paint_cream wall section with oak skirting
+# board 150 mm high at the bottom, and an oak chair-rail moulding at z=900
+# (embedded 3mm into the wall face for a bonded union). unwrap UVs for texture.
+_wall = M_paint_cream(box(1000, 100, 2250, z0=150))
+  | unwrap()
+
+_skirting = M_oak(box(1000, 100, 150, z0=0))
+
+_chair_rail = M_oak(box(1000, 8, 80, at=(0, -51, 900)))
+
+# PIVOT: none (static; tileable wall section).
+wall_panel = _wall | add(_skirting) | add(_chair_rail)
+  | vcolor(color=(1,1,1), sun=(0.3,-0.5,0.8), ambient=0.45, ao=0.35, multiply=true)
+
+# === CAFE_DOOR_FRAME + CAFE_DOOR (X offset = 1100 mm) === -------------------
+# Frame: 1000 W x 100 D x 2200 H oak frame, open centre (800 x 2000 opening).
+# Leaf: 780 x 50 x 1990 oak door SET INSIDE the opening (10mm air each side,
+# 5mm air top/bottom), with a cut-and-glazed window, chrome push bar on -Y,
+# and a steel kick plate, all one shell, built at origin then moved once.
+DOOR_OFF = 1100
+DOOR_FRAME_W = 1000
+DOOR_FRAME_D = 100
+DOOR_FRAME_H = 2200
+DOOR_LEAF_W = 780
+DOOR_LEAF_T = 50
+DOOR_LEAF_Z0 = 105
+DOOR_LEAF_H = 1990
+DOOR_GLASS_W = 600
+DOOR_GLASS_H = 1100
+DOOR_GLASS_CZ = 1400      # glass vertical centre (bottom ~850, top ~1950)
+
+# Frame: solid oak frame with open centre (200 mm opening all around inside).
+_frame_body = box(DOOR_FRAME_W, DOOR_FRAME_D, DOOR_FRAME_H, z0=0)
+_frame_cut = box(DOOR_FRAME_W - 200, DOOR_FRAME_D + 2, DOOR_FRAME_H - 200, z0=100)
+_cafe_door_frame = M_oak(_frame_body | cut(_frame_cut))
+
+# PIVOT: none (frame is static).
+cafe_door_frame = _cafe_door_frame | move(DOOR_OFF, 0, 0)
+
+# Leaf: oak slab, window cut through and glazed (hole 2mm smaller than the
+# pane on every side so the glass bonds to the surrounding wood by 1mm).
+_leaf_frame = box(DOOR_LEAF_W, DOOR_LEAF_T, DOOR_LEAF_H, z0=DOOR_LEAF_Z0)
+_door_glass_cut = box(DOOR_GLASS_W - 2, DOOR_LEAF_T + 4, DOOR_GLASS_H - 2, at=(0, 0, DOOR_GLASS_CZ))
+_door_glass = M_glass(box(DOOR_GLASS_W, 8, DOOR_GLASS_H, at=(0, 0, DOOR_GLASS_CZ)))
+_leaf = M_oak(_leaf_frame | cut(_door_glass_cut)) | add(_door_glass)
+
+# Kick plate (steel) and push bar (chrome): both straddle the leaf's -Y face.
+_kick = M_steel_brushed(box(DOOR_LEAF_W - 40, 5, 250, at=(0, -27, 230)))
+_push_bar = M_chrome(cyl(6, 650, segs=16, axis=x, at=(0, -27, 1100)))
+
+# Centred in the frame opening at rest, 10mm air each side, 5mm air top/bottom.
+# PIVOT: hinge at the leaf's +X edge (x = DOOR_OFF + 390) AXIS: Z MOTION: rotate (open) 0-100
+cafe_door = _leaf | add(_kick) | add(_push_bar) | move(DOOR_OFF, 0, 0)
+
+# === WINDOW_FRAME + WINDOW_GLASS (X offset = 2400 mm) === -------------------
+# Frame: 1200 W x 80 D x 1500 H walnut frame, 4 overlapping borders, a centre
+# mullion (applied to the -Y face only, so a single pane runs clear behind
+# it) and a sill ledge proud on -Y. Glass: one 1090 x 1440 pane set inside
+# the opening, 5mm air on every side.
+WIN_OFF = 2400
+WIN_FRAME_W = 1200
+WIN_FRAME_D = 80
+WIN_FRAME_H = 1500
+WIN_GLASS_W = 1090
+WIN_GLASS_H = 1440
+WIN_GLASS_T = 12
+WIN_GLASS_CZ = 750
+
+# Top and bottom borders: full width, 25mm tall each.
+_win_top = box(WIN_FRAME_W, WIN_FRAME_D, 25, z0=WIN_FRAME_H - 25)
+_win_bottom = box(WIN_FRAME_W, WIN_FRAME_D, 25, z0=0)
+
+# Left and right borders: 50mm wide, full height (overlaps top/bottom for continuity).
+_win_left = box(50, WIN_FRAME_D, WIN_FRAME_H, z0=0, at=(-575, 0, 0))
+_win_right = box(50, WIN_FRAME_D, WIN_FRAME_H, z0=0, at=(575, 0, 0))
+
+# Centre mullion: shallow (20mm deep) grille bar applied to the exterior
+# (-Y) face only, full height so it unions cleanly with top/bottom borders.
+_win_mullion = box(50, 20, WIN_FRAME_H, z0=0, at=(0, -30, 0))
+
+# Sill: proud ledge under the bottom border, overhanging 40mm each side.
+_win_sill = box(WIN_FRAME_W + 80, 31, 30, z0=-5, at=(0, -54.5, 0))
+
+# Union all borders + mullion + sill with >=1mm overlap to form one continuous frame.
+# PIVOT: none (frame is static).
+window_frame = M_walnut(_win_top | add(_win_bottom) | add(_win_left) | add(_win_right)
+  | add(_win_mullion) | add(_win_sill)) | move(WIN_OFF, 0, 0)
+
+# Glass: single pane set inside the frame opening (interior 1100 x 1450),
+# 5mm air on every side, centred mid-depth in the frame (clear of the mullion
+# and sill, which sit on the -Y face only).
+# PIVOT: none (glass is static).
+window_glass = M_glass(box(WIN_GLASS_W, WIN_GLASS_T, WIN_GLASS_H, at=(0, 10, WIN_GLASS_CZ))) | move(WIN_OFF, 0, 0)
+
+# === CEILING_LIGHT (X offset = 3700 mm) === ---------------------------------
+# True hollow revolved dome shade, Ø500, open bottom, copper. Chrome canopy
+# plate at the ceiling (z=0) and a chrome cable down to the dome apex.
+# Origin at the CEILING (z=0 is the ceiling, everything hangs z<0).
+# ponytail: wall bumped to 8mm (not the asked-for 3mm) -- same empirical
+# floor as bar_pendant_lamp's dome; this engine's THIN_WALL proxy scales
+# with part size and a literal 3mm shell on a 500mm revolve still reads
+# paper-thin. 8mm is the thinnest value that clears it.
+LIGHT_OFF = 3700
+LIGHT_CABLE_H = 600
+LIGHT_DOME_D = 500
+LIGHT_DOME_WALL = 8
+_cable = cyl(1, LIGHT_CABLE_H, segs=12, axis=z, z0=-LIGHT_CABLE_H, at=(LIGHT_OFF, 0, 0))
+_canopy = cyl(60, 8, segs=24, axis=z, z0=-8, at=(LIGHT_OFF, 0, 0))
+_fixture = M_chrome(_cable | add(_canopy))
+
+# Dome profile (r, z): true hemisphere, radius 250, apex 1mm into the cable's
+# bottom tip (apex z=-599), rim at z=-849, 8mm wall, 15deg angular steps.
+_dome_profile = [(0.0, -599.0), (64.7, -607.52), (125.0, -632.49), (176.78, -672.22),
+                 (216.51, -724.0), (241.48, -784.3), (250.0, -849.0),
+                 (242.0, -849.0), (233.75, -786.37), (209.58, -728.0),
+                 (171.12, -677.88), (121.0, -639.42), (62.63, -615.25), (0.0, -607.0)]
+_dome = M_copper(revolve(_dome_profile, segs=32) | move(LIGHT_OFF, 0, 0))
+
+# PIVOT: socket at rim (LIGHT_OFF, 0, -849) AXIS: Z MOTION: unscrew bulb 0-360deg.
+ceiling_light = _fixture | add(_dome)
+
+# === CEILING_LIGHT_BULB (X offset = 3700 mm) === ----------------------------
+# Sphere Ø90 lamp_glow, hangs centred on the cable axis inside the dome mouth,
+# well below the cable's bottom tip (z=-600) so it never touches it, with
+# ~150mm clear of the inner wall (spec minimum 3mm).
+# PIVOT: none (lifted out to replace the bulb)
+ceiling_light_bulb = M_lamp_glow(sphere(45, segs=16, rings=12, z0=-745, at=(LIGHT_OFF, 0, 0)))
+
+# === EXTERIOR_SIGN (X offset = 4500 mm) === --------------------------------
+# 1200 W x 150 D x 600 H: walnut frame box sign with paint_cream blank face
+# (proud on -Y face for in-game texture). Wall bracket (steel_brushed) merges.
+# unwrap UVs for face panel.
+SIGN_OFF = 4500
+SIGN_W = 1200
+SIGN_D = 150
+SIGN_H = 600
+SIGN_MOUNT_Z = 1200    # sign centre hangs at z=1200 on the wall
+
+# Sign frame: walnut box 1200x150x600.
+_sign_frame = M_walnut(box(SIGN_W, SIGN_D, SIGN_H, z0=0))
+
+# Face panel: paint_cream 1150x540 (recessed 25mm on all sides), 10mm proud
+# past the frame's -75 front face (embeds 5mm into the frame for the union).
+_sign_face = M_paint_cream(box(1150, 15, 540, z0=30, at=(0, -77.5, 0)))
+  | unwrap()
+
+# Bracket: two steel_brushed straps, 100x30x400, one on each side (+/- X edges).
+_bracket_l = M_steel_brushed(box(100, 30, 400, z0=100, at=(-575, 0, 0)))
+_bracket_r = M_steel_brushed(box(100, 30, 400, z0=100, at=(575, 0, 0)))
+
+# PIVOT: none (static; wall-mounted sign).
+exterior_sign = _sign_frame | add(_sign_face) | add(_bracket_l) | add(_bracket_r)
+  | move(SIGN_OFF, 0, SIGN_MOUNT_Z)
+
+# === AWNING (X offset = 5800 mm) === ----------------------------------------
+# 2000 W x 800 D: true sloped canopy slab (back 500H against the wall, front
+# 300H for runoff) built as a ruled `sheet()` between the back and front
+# edges -- a real plane, not a stepped box. Alternating paint_sage stripes
+# run up the slope, proud of the cloth surface. Two steel_brushed arms brace
+# the underside from wall to front edge. A scalloped valance (flap + a row
+# of overlapping round bumps) hangs from the front edge. All one shell.
+AWN_OFF = 5800
+AWN_W = 2000
+AWN_D = 800
+AWN_Z_BACK = 500
+AWN_Z_FRONT = 300
+
+_canopy = M_cloth_linen(sheet([[(-AWN_W / 2, 0, AWN_Z_BACK), (AWN_W / 2, 0, AWN_Z_BACK)],
+                                [(-AWN_W / 2, -AWN_D, AWN_Z_FRONT), (AWN_W / 2, -AWN_D, AWN_Z_FRONT)]], t=15))
+
+# Stripes: narrow ribbons on the slope, proud by ~3.5mm, embedded ~2.5mm (sheet
+# thickness straddles the canopy's own top surface).
+def _stripe(cx) = M_paint_sage(sheet([[(cx - 30, 0, AWN_Z_BACK + 8), (cx + 30, 0, AWN_Z_BACK + 8)],
+                                        [(cx - 30, -AWN_D, AWN_Z_FRONT + 8), (cx + 30, -AWN_D, AWN_Z_FRONT + 8)]], t=6))
+_stripes = [_stripe(-800 + i * 400) for i in range(5)]
+
+# Support arms: straight tubes from the wall to the front edge, following the slope.
+def _arm(ax) = M_steel_brushed(tube([(ax, 0, AWN_Z_BACK - 20), (ax, -AWN_D, AWN_Z_FRONT - 20)], r=15))
+_arm_l = _arm(-900)
+_arm_r = _arm(900)
+
+# Valance: flap hanging from the front edge (embeds 4mm into the canopy
+# underside), scalloped by a row of overlapping round bumps along its hem.
+_valance_flap = M_cloth_linen(sheet([[(-AWN_W / 2, -AWN_D, AWN_Z_FRONT + 4), (AWN_W / 2, -AWN_D, AWN_Z_FRONT + 4)],
+                                       [(-AWN_W / 2, -AWN_D, AWN_Z_FRONT - 66), (AWN_W / 2, -AWN_D, AWN_Z_FRONT - 66)]], t=8))
+def _scallop(i) = M_cloth_linen(sphere(55, segs=16, rings=10, at=(-AWN_W / 2 + i * 100, -AWN_D, AWN_Z_FRONT - 66)))
+_scallops = [_scallop(i) for i in range(21)]
+
+# PIVOT: none (static; canopy + stripes + arms + valance, one shell).
+awning = _canopy | add(_stripes) | add(_arm_l) | add(_arm_r) | add(_valance_flap) | add(_scallops)
+  | move(AWN_OFF, 0, 0)

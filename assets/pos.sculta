@@ -1,0 +1,289 @@
+# ============================================================================
+# BATCH: pos  ->  public/pos.glb   (spec: docs/SPEC.md › pos)
+# Point-of-sale station: ordering and serving front-of-house (customer-facing).
+#   Terminal, cash drawer, card reader, receipt printer, order ticket rail,
+#   menu stand, queue management (post, rope, bell), serving tray/stand,
+#   cup carrier, condiment caddy, straw caddy.
+#
+# Parts (exported GLB nodes):
+#   pos_terminal, pos_drawer, card_reader, receipt_printer, receipt_paper,
+#   order_ticket, ticket_rail, menu_stand, queue_post, queue_rope,
+#   service_bell, serving_tray, tray_stand, cup_carrier, condiment_caddy,
+#   straw_caddy
+#
+# X lanes (mm):
+#   terminal 0, drawer 400, card_reader 900, receipt_printer 1050,
+#   receipt_paper 1300, order_ticket 1450, ticket_rail 1650, menu_stand 2350,
+#   queue_post 2700, queue_rope 3150, service_bell 4750, serving_tray 4950,
+#   tray_stand 5550, cup_carrier 6200, condiment_caddy 6550, straw_caddy 6950
+#
+# Conventions: mm, Z-up, fronts face -Y, handles point +X. Each asset sits
+#   in its own X lane (>=50mm gaps); the engine re-centres every template on load.
+#   `name = ...` -> exported GLB node.  `_name = ...` -> helper, NOT exported.
+#   Movable parts carry `# PIVOT: <point> AXIS: <axis> MOTION: <motion> <range>`.
+# ============================================================================
+
+units("mm")
+
+# === Material palette: verbatim copy of assets/_palette.sculta. Do NOT edit here --
+# === change _palette.sculta, then paste into all 6 batch files (README: Materials). ===
+def M_steel_polished(m) = m | mat("steel_polished", color=(0.86,0.87,0.89), metallic=1, roughness=0.18)
+def M_steel_brushed(m) = m | mat("steel_brushed", color=(0.78,0.79,0.80), metallic=1, roughness=0.38)
+def M_aluminium_cast(m) = m | mat("aluminium_cast", color=(0.72,0.73,0.74), metallic=1, roughness=0.5)
+def M_chrome(m) = m | mat("chrome", color=(0.95,0.95,0.97), metallic=1, roughness=0.06)
+def M_copper(m) = m | mat("copper", color=(0.85,0.50,0.32), metallic=1, roughness=0.3)
+def M_brass(m) = m | mat("brass", color=(0.84,0.68,0.36), metallic=1, roughness=0.3)
+def M_plastic_black(m) = m | mat("plastic_black", color=(0.06,0.06,0.07), roughness=0.55)
+def M_plastic_clear(m) = m | mat("plastic_clear", color=(0.85,0.88,0.90), alpha=0.45, transmission=0.6, roughness=0.15)
+def M_bakelite(m) = m | mat("bakelite", color=(0.05,0.045,0.04), roughness=0.35)
+def M_rubber(m) = m | mat("rubber", color=(0.08,0.08,0.08), roughness=0.9)
+def M_silicone_grey(m) = m | mat("silicone_grey", color=(0.35,0.36,0.38), roughness=0.8)
+def M_glass(m) = m | mat("glass", color=(0.92,0.96,0.98), alpha=0.25, transmission=0.9, ior=1.5, roughness=0.04)
+def M_ceramic_white(m) = m | mat("ceramic_white", color=(0.95,0.94,0.91), roughness=0.22)
+def M_ceramic_glaze_ink(m) = m | mat("ceramic_glaze_ink", color=(0.12,0.16,0.22), roughness=0.25)
+def M_stoneware_matte(m) = m | mat("stoneware_matte", color=(0.62,0.58,0.52), roughness=0.85)
+def M_walnut(m) = m | mat("walnut", color=(0.36,0.22,0.13), roughness=0.6)
+def M_oak(m) = m | mat("oak", color=(0.72,0.55,0.36), roughness=0.65)
+def M_marble(m) = m | mat("marble", color=(0.92,0.91,0.89), roughness=0.3)
+def M_tile_terracotta(m) = m | mat("tile_terracotta", color=(0.72,0.42,0.30), roughness=0.85)
+def M_paint_cream(m) = m | mat("paint_cream", color=(0.93,0.89,0.80), roughness=0.5)
+def M_paint_sage(m) = m | mat("paint_sage", color=(0.52,0.60,0.52), roughness=0.5)
+def M_paper_filter(m) = m | mat("paper_filter", color=(0.97,0.96,0.92), roughness=0.95, double_sided=true)
+def M_paper_kraft(m) = m | mat("paper_kraft", color=(0.70,0.55,0.38), roughness=0.95)
+def M_cloth_linen(m) = m | mat("cloth_linen", color=(0.85,0.82,0.75), roughness=1.0)
+def M_bean_light(m) = m | mat("bean_light", color=(0.55,0.36,0.20), roughness=0.55)
+def M_bean_medium(m) = m | mat("bean_medium", color=(0.36,0.22,0.12), roughness=0.45)
+def M_bean_dark(m) = m | mat("bean_dark", color=(0.17,0.10,0.06), roughness=0.3)
+def M_bean_green(m) = m | mat("bean_green", color=(0.62,0.66,0.48), roughness=0.7)
+def M_grounds(m) = m | mat("grounds", color=(0.24,0.15,0.09), roughness=0.95)
+def M_coffee_liquid(m) = m | mat("coffee_liquid", color=(0.16,0.08,0.03), alpha=0.92, roughness=0.05)
+def M_crema(m) = m | mat("crema", color=(0.70,0.47,0.25), roughness=0.4)
+def M_milk(m) = m | mat("milk", color=(0.98,0.97,0.94), roughness=0.3)
+def M_milk_foam(m) = m | mat("milk_foam", color=(0.99,0.98,0.95), roughness=0.75)
+def M_condensed_milk(m) = m | mat("condensed_milk", color=(0.97,0.92,0.78), alpha=0.95, roughness=0.2)
+def M_water(m) = m | mat("water", color=(0.85,0.93,0.98), alpha=0.3, transmission=0.8, ior=1.33, roughness=0.02)
+def M_ice(m) = m | mat("ice", color=(0.92,0.97,1.0), alpha=0.5, transmission=0.7, ior=1.31, roughness=0.12)
+def M_screen_glow(m) = m | mat("screen_glow", color=(0.05,0.05,0.05), emissive=(0.95,0.55,0.15), emissive_strength=2)
+def M_led_green(m) = m | mat("led_green", color=(0.1,0.3,0.1), emissive=(0.2,1.0,0.3), emissive_strength=2)
+def M_lamp_glow(m) = m | mat("lamp_glow", color=(1.0,0.9,0.7), emissive=(1.0,0.82,0.55), emissive_strength=3)
+
+# === POS_TERMINAL (X offset = 0 mm) === --------------------------------
+# Ø170 x 175 steel_brushed swivel stand (wide cap under the mount); 220 W x
+# 16 D x 260 H tablet screen tilted 20 deg on top, plastic_black bezel +
+# screen_glow face. The screen is rotated about its own centre then moved
+# once onto the stand's wide cap, so the cap must be wide enough to still
+# catch the tilted screen's lower edge (a thin post would miss it).
+_term_stand = revolve([(0,0),(85,0),(85,12),(16,12),(16,140),(70,140),(70,175),(0,175)], segs=32)
+
+_screen_glow_face = M_screen_glow(box(190, 2, 220, at=(0, -8, 0)))
+_screen_assembly = (M_plastic_black(box(220, 16, 260)) | add(_screen_glow_face))
+  | rot(-20, 0, 0) | move(0, 0, 280)
+
+# PIVOT: none (counter-top mounted; screen swivels with the stand).
+pos_terminal = M_steel_brushed(_term_stand) | add(_screen_assembly)
+
+# === POS_DRAWER (X offset = 400 mm) === ---------------------------------
+# 400 W x 400 D x 100 H: steel_brushed cash drawer, slides -Y (open toward barista).
+# Front seam groove, chrome lock, recessed coin/note top tray.
+_drawer_body = box(400, 400, 100, z0=0, at=(400, 0, 0))
+_drawer_seam_cut = box(390, 4, 3, at=(400, -200, 85))
+_drawer_top_recess = box(360, 360, 6, z0=94, at=(400, 0, 0))
+_drawer_handle = M_steel_brushed(box(80, 10, 15, z0=42.5, at=(400, -175, 0)))
+_drawer_lock = M_chrome(cyl(9, 12, segs=16, axis=y, at=(400, -200, 65)))
+
+# PIVOT: front face centre AXIS: Y MOTION: slide -Y 0-300
+pos_drawer = M_steel_brushed(_drawer_body | cut(_drawer_seam_cut) | cut(_drawer_top_recess))
+  | add(_drawer_handle) | add(_drawer_lock)
+  | bevel(vertical, 1)
+
+# === CARD_READER (X offset = 900 mm) === --------------------------------
+# 80 W x 150 D x 50 H: plastic_black handheld body. screen_glow display in the
+# top third, 3x4 rubber keypad grid below, card slot on top.
+_card_body = box(80, 150, 50, z0=0, at=(900, 0, 0))
+_card_slot_cut = box(50, 30, 6, z0=44, at=(900, -20, 0))
+_card_screen = M_screen_glow(box(55, 2, 15, at=(900, -75, 40)))
+_card_keys = [
+  M_rubber(sphere(3, segs=12, at=(900 + (i % 3) * 20 - 20, -75, 8 + floor(i / 3) * 7)))
+  for i in range(12)
+]
+
+# PIVOT: none (handheld; mounted on counter cradle).
+card_reader = M_plastic_black(_card_body | cut(_card_slot_cut))
+  | add(_card_screen) | add(_card_keys)
+  | bevel(vertical, 1)
+
+# === RECEIPT_PRINTER (X offset = 1050 mm) === ----------------------------
+# 150 W x 200 D x 130 H: plastic_black, rounded top lid, paper exit slot.
+_printer_body = box(150, 200, 130, z0=0, at=(1050, 0, 0))
+_paper_slot = box(60, 8, 15, z0=120, at=(1050, 0, 0))
+
+# PIVOT: none (counter-mounted).
+receipt_printer = M_plastic_black(_printer_body | cut(_paper_slot))
+  | bevel(top_rim, 18, segs=4) | bevel(vertical, 2)
+
+# === RECEIPT_PAPER (X offset = 1300 mm) === ------------------------------
+# ~55 W x 2 D x 140 H: paper_filter strip rising from the printer's slot line
+# (z=120), starting 2mm above it (receipt_printer's slot sits at z=120-135).
+# Stands vertically; PIVOT slide +Z (pulled down as it prints).
+_paper_strip = box(55, 2, 140, z0=122, at=(1300, -100, 0))
+
+# PIVOT: top of strip AXIS: Z MOTION: slide 0-100 (pull down)
+receipt_paper = M_paper_filter(_paper_strip)
+
+# === ORDER_TICKET (X offset = 1450 mm) === -------------------------------
+# 80 W x 2 D x 120 H: paper_filter card with 5 engraved print lines.
+# Positioned away from rail to avoid intersection.
+_ticket_card = box(80, 2, 120, z0=200, at=(1450, 200, 0))
+_ticket_grooves = [box(55, 1.5, 3, z0=215 + i * 15, at=(1450, 199, 0)) for i in range(5)]
+
+# PIVOT: none (picked up).
+order_ticket = M_paper_filter(_ticket_card | cut(_ticket_grooves))
+
+# === TICKET_RAIL (X offset = 1650 mm) === --------------------------------
+# 600 W x 40 D x 60 H: steel_brushed rail with a back wall + front lip forming
+# a channel, holding 3 paper_filter order tickets.
+_rail_floor = box(600, 40, 15, z0=0, at=(1650, 0, 0))
+_rail_back_wall = box(600, 8, 45, z0=14, at=(1650, 12, 0))
+_rail_front_lip = box(600, 8, 19, z0=14, at=(1650, -12, 0))
+_rail_tickets = [
+  M_paper_filter(box(50, 2, 40, at=(1650 + (i - 1) * 180, 0, 33)))
+  for i in range(3)
+]
+
+# PIVOT: none (mounted on counter).
+ticket_rail = M_steel_brushed(_rail_floor | add(_rail_back_wall) | add(_rail_front_lip))
+  | add(_rail_tickets)
+  | bevel(top_rim, 1)
+
+# === MENU_STAND (X offset = 2350 mm) === ---------------------------------
+# 200 W x 150 D x 300 H: walnut easel stand + blank face panel (for in-game
+# text). Wooden base + vertical panel on -Y face + diagonal back strut.
+_menu_base = box(200, 150, 30, z0=0, at=(2350, 0, 0))
+_menu_post = box(20, 150, 300, z0=30, at=(2350, 0, 0))
+_menu_panel = box(180, 5, 250, z0=40, at=(2350, -70, 0))
+_menu_strut = tube([(2350, 55, 15), (2350, -69, 200)], r=7)
+
+# PIVOT: none (placed on counter).
+menu_stand = M_walnut(_menu_base | add(_menu_post) | add(_menu_panel) | add(_menu_strut))
+  | vcolor(color=(1,1,1), sun=(0.3,-0.5,0.8), ambient=0.45, ao=0.35, multiply=true)
+
+# === QUEUE_POST (X offset = 2700 mm) === ---------------------------------
+# Ø300 base x 1020 H: chrome post + weighted base + belt-cassette head.
+# Base: large disc; pole: tall cylinder; cassette: wide drum on top.
+_post_base = cyl(150, 40, segs=32, z0=0, at=(2700, 0, 0))
+_post_pole = cyl(25, 950, segs=24, z0=40, at=(2700, 0, 0))
+_post_cassette = cyl(45, 70, segs=24, z0=980, at=(2700, 0, 0))
+
+# PIVOT: none (floor-mounted).
+queue_post = M_chrome(_post_base | add(_post_pole) | add(_post_cassette))
+  | bevel(top_rim, 3) | vcolor(color=(1,1,1), sun=(0.3,-0.5,0.8), ambient=0.45, ao=0.35, multiply=true)
+
+# === QUEUE_ROPE (X offset = 3150 mm) === ---------------------------------
+# ~1450 mm long sagging cloth_linen tube with chrome end clips.
+# Rope as a bezier tube sagging from one post to another.
+_rope_path = bezier([(3150, -100, 950), (3875, -420, 820), (4600, -100, 950)], segs=32)
+_rope_tube = tube(_rope_path, r=10)
+_rope_end1 = M_chrome(sphere(14, segs=16, rings=12, at=(3150, -100, 950)))
+_rope_end2 = M_chrome(sphere(14, segs=16, rings=12, at=(4600, -100, 950)))
+
+# PIVOT: none (connected to posts).
+queue_rope = M_cloth_linen(_rope_tube) | add(_rope_end1) | add(_rope_end2)
+
+# === SERVICE_BELL (X offset = 4750 mm) === --------------------------------
+# Ø70 x 60 H: chrome dome on walnut base + plunger.
+# Base disc + rounded dome (bevel+smooth, no interior cavity).
+# Positioned on counter top (z0=0 at counter level).
+_bell_base = cyl(35, 20, segs=32, z0=0, at=(4750, -300, 0))
+_bell_dome = cyl(32, 50, segs=24, z0=18, at=(4750, -300, 0))
+  | bevel(top_rim, 20, segs=4) | subsurf(1) | smooth(35)
+_bell_plunger = cyl(10, 30, segs=16, z0=50, at=(4750, -300, 0))
+
+# PIVOT: none (picked up whole, rings on press).
+service_bell = M_walnut(_bell_base) | add(M_chrome(_bell_dome)) | add(M_rubber(_bell_plunger))
+
+# === SERVING_TRAY (X offset = 4950 mm) === --------------------------------
+# 450 W x 350 D x 20 H: walnut tray with raised rim + handle cutouts in the
+# short ends.
+# Base slab + rim walls.
+_tray_base = box(450, 350, 15, z0=0, at=(4950, 0, 0))
+_tray_rim_long_1 = box(450, 10, 20, z0=15, at=(4950, 165, 0))
+_tray_rim_long_2 = box(450, 10, 20, z0=15, at=(4950, -165, 0))
+_tray_rim_short_1 = box(10, 330, 20, z0=15, at=(4950 - 220, 0, 0))
+_tray_rim_short_2 = box(10, 330, 20, z0=15, at=(4950 + 220, 0, 0))
+_tray_handle_l = cyl(12, 20, segs=16, axis=x, at=(4950 - 220, 0, 25))
+_tray_handle_r = cyl(12, 20, segs=16, axis=x, at=(4950 + 220, 0, 25))
+
+# PIVOT: none (picked up).
+serving_tray = M_walnut(_tray_base | add(_tray_rim_long_1) | add(_tray_rim_long_2)
+  | add(_tray_rim_short_1) | add(_tray_rim_short_2)
+  | cut(_tray_handle_l) | cut(_tray_handle_r))
+  | vcolor(color=(1,1,1), sun=(0.3,-0.5,0.8), ambient=0.45, ao=0.35, multiply=true)
+
+# === TRAY_STAND (X offset = 5550 mm) === ----------------------------------
+# 450 W x 380 D x 700 H: 2 oak folding X-leg frames (crossed, with a pivot
+# ball + top rail each) + 2 cloth_linen straps spanning the top.
+# ponytail: legs fixed open (no fold hinge animation). Add a hinge PIVOT if
+# gameplay needs it to actually fold.
+def _xframe(fx) = (
+  tube([(fx, -190, 0), (fx, 190, 700)], r=16)
+  | add(tube([(fx, 190, 0), (fx, -190, 700)], r=16))
+  | add(tube([(fx, -190, 700), (fx, 190, 700)], r=14))
+  | add(sphere(20, segs=16, rings=10, at=(fx, 0, 350)))
+)
+
+_stand_frames = [_xframe(5550 - 225 + 450 * i) for i in range(2)]
+_stand_strap_base = box(450, 25, 15, z0=686, at=(5550, 150, 0))
+_stand_strap_other = box(450, 25, 15, z0=686, at=(5550, -150, 0))
+
+# PIVOT: none (placed on floor).
+tray_stand = M_oak(_stand_frames)
+  | add(M_cloth_linen(_stand_strap_base)) | add(M_cloth_linen(_stand_strap_other))
+
+# === CUP_CARRIER (X offset = 6200 mm) === --------------------------------
+# ~270 W x 270 D x 60 H: paper_kraft 4-cup carrier, round holes + centre
+# handle tab with a thumb hole.
+_carrier_base = box(250, 250, 15, z0=0, at=(6200, 0, 0))
+_carrier_holes = [
+  cyl(45, 20, segs=24, z0=-2, at=(6200 + (i % 2) * 120 - 60, floor(i / 2) * 120 - 60, 0))
+  for i in range(4)
+]
+_carrier_rim_1 = box(270, 10, 31, z0=14, at=(6200, 130, 0))
+_carrier_rim_2 = box(270, 10, 31, z0=14, at=(6200, -130, 0))
+_carrier_rim_3 = box(10, 270, 31, z0=14, at=(6200 + 130, 0, 0))
+_carrier_rim_4 = box(10, 270, 31, z0=14, at=(6200 - 130, 0, 0))
+_carrier_handle = box(20, 60, 31, z0=14, at=(6200, 0, 0))
+  | cut(cyl(8, 26, segs=16, axis=x, at=(6200, 0, 32)))
+
+# PIVOT: none (picked up).
+cup_carrier = M_paper_kraft(_carrier_base | cut(_carrier_holes)
+  | add(_carrier_rim_1) | add(_carrier_rim_2) | add(_carrier_rim_3) | add(_carrier_rim_4)
+  | add(_carrier_handle))
+
+# === CONDIMENT_CADDY (X offset = 6550 mm) === ----------------------------
+# 200 W x 120 D x 120 H: walnut box with dividers (sugar, napkins, etc.) and
+# a visible stack of paper_filter napkins in one compartment.
+_caddy_body = box(200, 120, 120, z0=0, at=(6550, 0, 0))
+  | shell(3, open_top=true)
+_caddy_divider_1 = box(200, 8, 120, z0=0, at=(6550, -30, 0))
+_caddy_divider_2 = box(200, 8, 120, z0=0, at=(6550, 30, 0))
+_caddy_napkins = [box(45, 20, 4, z0=2 + i * 3, at=(6550 + 48, 0, 0)) for i in range(5)]
+
+# PIVOT: none (placed on counter).
+condiment_caddy = M_walnut(_caddy_body | add(_caddy_divider_1) | add(_caddy_divider_2) | bevel(top_rim, 3))
+  | add(M_paper_filter(_caddy_napkins))
+  | vcolor(color=(1,1,1), sun=(0.3,-0.5,0.8), ambient=0.45, ao=0.35, multiply=true)
+
+# === STRAW_CADDY (X offset = 6950 mm) === --------------------------------
+# Ø100 x 150 H: steel_brushed open cylinder with plastic_clear straws
+# poking up above the rim.
+_straw_base = cyl(50, 20, segs=32, z0=0, at=(6950, 0, 0))
+_straw_wall = M_steel_brushed(cyl(50, 150, segs=24, z0=20, at=(6950, 0, 0))
+  | shell(2, open_top=true))
+_straws = [
+  M_plastic_clear(cyl(3, 165 + 10 * (i % 3), segs=8, z0=15,
+    at=(6950 + 18 * cos(2 * pi * i / 6), 18 * sin(2 * pi * i / 6), 0)))
+  for i in range(6)
+]
+
+# PIVOT: none (placed on counter).
+straw_caddy = M_steel_brushed(_straw_base) | add(_straw_wall) | add(_straws)

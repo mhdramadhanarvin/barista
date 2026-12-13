@@ -10,6 +10,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 | need | file |
 | --- | --- |
+| The game's goals (8 shop-management mechanics) and the 3D objects each still needs | `docs/GAMEPLAY.md` |
 | What an asset must be: exact part names, dimensions, materials, motions | `docs/SPEC.md` (one `##` section per batch) |
 | Authoring rules (original Master Prompt), `.sculta` primer, change/add workflow, lint codes, rules learned | `docs/AUTHORING.md` |
 | Built part tables (tris, motion) + engine hand-off | `docs/PARTS.md` |
@@ -21,7 +22,7 @@ Before any geometry change, read `docs/AUTHORING.md` → "Authoring rules" and "
 ## Commands
 
 ```bash
-./build.sh                 # build all six batches (stops on first failure)
+./build.sh                 # build all batches (stops on first failure)
 ./build.sh espresso        # one batch
 ./preview.sh [batch]       # build, then serve viewer.html on :8000 for visual review
 SCULTA=/path/to/sculta ./build.sh
@@ -33,7 +34,7 @@ $S inspect --json public/<b>.glb                    # verify exported node names
 $S spec [--topic scene|deform|curves|uv|remesh]     # DSL reference
 ```
 
-Batches: `bar tools manual espresso cups beans`. `build.sh` writes `public/<b>.glb`, `assets/<b>_preview.png`, `assets/<b>_blueprint.svg` (gitignored) and `/tmp/<b>_eval.log`. Look at the preview PNG after geometry changes — lint doesn't catch visual mistakes.
+Batches: `bar tools manual espresso cups beans` (drink layer) + `furn clean pos stock staff promo people shop` (shop-management layer, see `docs/GAMEPLAY.md`). `build.sh` writes `public/<b>.glb`, `assets/<b>_preview.png`, `assets/<b>_blueprint.svg` (gitignored) and `/tmp/<b>_eval.log`. Look at the preview PNG after geometry changes — lint doesn't catch visual mistakes.
 
 ## Acceptance bar (every batch, every change)
 
@@ -45,7 +46,7 @@ Batches: `bar tools manual espresso cups beans`. `build.sh` writes `public/<b>.g
 
 ## Cross-file conventions
 
-- **Palette is pasted, not imported.** `assets/_palette.sculta` holds 39 `def M_<name>(m)` macros; each batch carries a verbatim copy. Change it there, then paste into all six batches.
+- **Palette is pasted, not imported.** `assets/_palette.sculta` holds 39 `def M_<name>(m)` macros; each batch carries a verbatim copy. Change it there, then paste into every batch.
 - **Batch file layout:** standard header (spec section, exported parts, X lanes, conventions) → `units("mm")` → palette → one `# === NAME (X offset = N mm) ===` section per asset. Keep header lanes and banners in sync with the `*_X` / `*_OFF` constants.
 - **Lanes:** each asset in its own +X lane, ≥50 mm gaps. Check lane collisions when adding assets.
 - **Axes:** mm, Z-up, fronts −Y, handles +X. Origin = bottom-centre of footprint (except `bar_pendant_lamp`: top of cable).

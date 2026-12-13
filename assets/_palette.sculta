@@ -5,9 +5,9 @@
 # Sculta has no import, so each batch file (assets/<b>.sculta) pastes these 39 lines
 # verbatim right after units("mm"). To change a material:
 #   1. edit it here,
-#   2. paste the same line into all 6 batch files,
+#   2. paste the same line into every batch file,
 #   3. check for drift (must print nothing):
-#      for b in bar tools manual espresso cups beans; do
+#      for b in bar tools manual espresso cups beans furn clean pos stock staff promo people shop; do
 #        diff <(grep '^def M_' assets/_palette.sculta) <(grep '^def M_' assets/$b.sculta); done
 #
 # Usage: part = M_walnut(<shape pipeline>)

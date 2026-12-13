@@ -227,6 +227,196 @@ Source: `assets/beans.sculta` → `public/beans.glb`.
 9. sugar_cube: 15 mm cube bevel 1, ceramic_white roughness 0.95; sugar_bowl Ø 90 ceramic_white.
 10. condensed_milk_can: Ø 75 × 80 steel_brushed can, ring rims, paper label band (paper_filter).
 
+## furn — Café furniture
+
+Source: `assets/furn.sculta` → `public/furn.glb`. Mechanics 8 (upgrades), 5 (cleanup), 2 (serving);
+see [GAMEPLAY.md](GAMEPLAY.md).
+
+1. cafe_table — Ø700 oak top 30 thick (top-rim bevel 3, unwrap UVs) at 750 H, steel_brushed Ø60 column,
+   Ø450 × 20 round base. AO pass.
+2. cafe_chair — 450 W × 460 D, seat 470 H, back 850 H. Oak seat + back slat, 4 steel_brushed legs +
+   2 back uprights. AO pass.
+3. cafe_bench — 1200 W × 400 D × 450 H, 5 oak slats on an oak under-rail, 4 steel_brushed legs.
+4. cafe_sofa — 1600 × 800 × 800. cloth_linen base, back, arms and seat cushion merged into one part
+   (separate cushions would need 2–3 mm air and read as floating), 4 oak feet. AO pass.
+5. cafe_rug — 1400 (X) × 2000 (Y) × 15 cloth_linen slab, bevelled edge (15 not 8: THIN_WALL).
+6. cafe_planter — Ø400 × 400 tile_terracotta pot, open-top revolve.
+7. cafe_planter_foliage — grounds soil disc + bean_green stem and 5 radial leaves; separate from the
+   pot (merging soil into the pot read as FLOATING_SHELL). Foliage has no palette macro.
+8. display_case — 1200 × 500 × 1200 oak frame: 4 posts, top, bottom, back panel, 2 shelves. AO pass.
+9. display_case_glass — 1060 × 8 × 1070 glass front pane, separate, 3 mm+ air from the frame.
+   PIVOT: lift (remove for cleaning).
+10. wall_art_1 / wall_art_2 — 600 × 800 portrait / 800 × 600 landscape, walnut frame 25 deep with a
+    paper_filter canvas proud on −Y (blank, for in-game artwork). Wall-mounted.
+11. table_number — 60 × 60 × 80 ceramic_white tent prism, blank faces.
+12. napkin_holder — 130 × 130 × 120 steel_brushed open shell with a front slot, paper_filter napkin
+    block merged inside.
+
+All static except the display glass.
+
+## promo — Promotion
+
+Source: `assets/promo.sculta` → `public/promo.glb`. Mechanic 7 (paid influencer promotion).
+
+1. smartphone — 75 W × 10 D × 150 H plastic_black body, bevelled. screen_glow screen proud on −Y
+   with a bezel; camera bump on +Y.
+2. camera — 140 × 80 × 100 plastic_black body, viewfinder hump on top-back, glass lens barrel on −Y
+   with 2 raised chrome focus rings, rubber grip on +X, chrome shutter button.
+3. ring_light — Ø450 lamp_glow ring standing vertical (facing −Y) on a steel_brushed tripod: Ø30
+   pole 1800 tall, collar at 500 with 3 splayed legs, bracket bonding pole to ring, plastic_black
+   phone clamp on an arm in the ring centre.
+4. promo_poster — 600 × 8 × 900 paper_filter sheet, blank (8 not 3: THIN_WALL).
+5. flyer_stack — 150 × 100 × 30 paper_filter block.
+6. a_frame_sign — two walnut-framed panels (550 W) leaning together, feet 600 apart in Y, apex
+   1000 H, walnut hinge bar on top; blank chalk faces on both outer sides (same inline override as
+   `bar_menu_board`).
+7. banner_stand — roll-up banner: aluminium_cast cassette 800 × 150 × 80, pole to a 700 top bar,
+   paper_filter banner 700 × 10 × 1860, blank.
+
+All static props (`PIVOT: none`, picked up / placed).
+
+## clean — Cleanup
+
+Source: `assets/clean.sculta` → `public/clean.glb`. Mechanic 5 (clean tables after customers leave).
+
+1. trash_bin — Ø300 × 600 steel_brushed open-top hollow cylinder, 4 mm wall.
+2. trash_bin_lid — Ø306 shallow dome flap (55 rise) with a hinge-bar knuckle on the back edge,
+   steel_brushed, 2 mm clear above the bin rim. PIVOT: back rim AXIS: X rotate 0–100°.
+3. bus_tub — 500 × 350 × 150 plastic_black open tub, 4 mm wall.
+4. dish_rack — 500 × 500 × 80 steel_brushed crossing-bar grid on a base plate.
+5. cleaning_rag — 300 × 300 × 10 cloth_linen folded slab, bevel + subsurf.
+6. spray_bottle — Ø80 × 260 plastic_clear body + neck, plastic_black trigger head with nozzle
+   pointing −Y and trigger lever, one solid shell.
+7. broom — rubber bristle block + 300 × 60 × 80 plastic_black head on the floor, oak handle to 1500.
+8. dustpan — 300 × 260 plastic_black pan, 30 mm back/side walls (open −Y), short handle.
+9. mop — Ø350 cloth_linen head on the floor, oak handle to 1400.
+10. mop_bucket — 450 × 450 × 430 plastic_black wringer bucket on 4 rubber casters.
+11. wet_floor_sign — 300 W paint_cream A-frame, apex 900, feet ~350 apart in Y, blank faces.
+
+Broom, dustpan, mop, rag and spray bottle are picked up by the handle/body; the rest are static.
+
+## people — Characters
+
+Source: `assets/people.sculta` → `public/people.glb`. Mechanics 1, 2, 4, 7. Layout follows
+`../game-test/human.sculta`, re-authored in mm.
+
+Three ~1750 mm figures, origin between the feet, facing −Y, lanes X = 0 / 800 / 1600. Each is 10
+separate parts so the engine can rig them: `<who>_head` (skull + ears + neck), `_hair`, `_torso`,
+`_pelvis`, `_arm_upper_l/r`, `_arm_lower_l/r` (forearm + hand), `_leg_l/r` (hip to floor, shoe
+merged). `_l` is the +X side. Segments keep 4–5 mm air (elbows flush).
+
+| character | torso | pelvis / legs | hair | extra |
+| --- | --- | --- | --- | --- |
+| `barista` | paint_sage | ceramic_glaze_ink | bean_dark | cloth_linen apron + brass nametag merged on the front of the torso |
+| `customer` | cloth_linen | ceramic_glaze_ink | bean_medium | one body; a/b/c variants are engine-side tints |
+| `influencer` | paint_cream | plastic_black | walnut | slimmer build, longer hair |
+
+Skin (head, forearms) is the one inline override: `mat("skin", color=(0.87,0.67,0.55), roughness=0.6)`
+— the palette has no skin value.
+
+| joint (relative to lane X) | point (mm) | axis | motion |
+| --- | --- | --- | --- |
+| neck | (0, 0, 1402) | X | rotate ±25 (Y ±15) |
+| waist (rig root, pelvis) | (0, 0, 897) | X | torso bends ±20 |
+| shoulder | (±222, 0, 1420) | X | rotate −60..180 |
+| elbow | (±222, 0, 1141) | X | rotate 0–150 |
+| hip | (±95, 0, 695) | X | rotate ±45 |
+
+No knee/ankle/wrist joints; rigging and animation are engine work.
+
+## stock — Stock and deliveries
+
+Source: `assets/stock.sculta` → `public/stock.glb`. Mechanic 3 (buy coffee and milk from a distributor).
+
+1. coffee_sack — 30–60 kg distributor sack, 600 × 400 × 860 paper_kraft pillow body (bevel + subsurf),
+   gathered neck with tied cord and knot, blank paper_filter label panel on −Y. unwrap UVs.
+2. milk_crate — 330 × 330 × 280 plastic_black open-top crate, 4 mm walls, thick top rim, 3 vent slots
+   per side, oval hand-holds on two sides.
+3. delivery_box — 400 × 300 × 250 paper_kraft box, flap-seam groove crossed by a paper_filter tape strip.
+4. storage_rack — 1200 × 450 × 1800 steel_brushed: 4 uprights, 4 shelves, X-bracing on the back,
+   plastic_black levelling feet. AO pass.
+5. stock_bin — 400 × 300 × 200 plastic_clear open bin, rounded corners, 3 mm wall, front label holder.
+6. stock_bin_lid — 406 × 306 × 15 plastic_black lid with grip bar, 3 mm above the rim. PIVOT: lift 0–80.
+7. syrup_bottle — Ø70 × 280 glass bottle (one revolve with neck), plastic_black pump head + side nozzle.
+8. cup_sleeve_stack — Ø90 × 92, 5 nested paper_kraft sleeve rings.
+9. napkin_stack — 200 × 100 × 80 paper_filter block, sheet-edge grooves on all sides.
+
+## shop — Shop shell and exterior
+
+Source: `assets/shop.sculta` → `public/shop.glb`. Mechanic 8 (upgrade / decorate the shop).
+
+1. wall_panel — 1000 × 100 × 2400 paint_cream wall, 150 mm oak skirting, oak chair rail at z=900.
+   Tileable; unwrap UVs.
+2. cafe_door_frame — 1000 × 100 × 2200 oak frame, 800 × 2000 opening.
+3. cafe_door — 780 × 50 × 1990 oak leaf centred in the frame opening (10 mm air sides, 5 mm top/bottom),
+   glazed window, chrome push bar, steel kick plate. PIVOT: +X edge AXIS: Z rotate 0–100.
+4. window_frame — 1200 × 80 × 1500 walnut frame, applied centre mullion, proud sill.
+5. window_glass — 1090 × 12 × 1440 glass pane inside the frame opening, 5 mm air all round.
+6. ceiling_light — Ø500 copper hemisphere shade (8 mm wall: THIN_WALL), chrome canopy plate + cable.
+   Origin at the ceiling, hangs at z<0 (like `bar_pendant_lamp`).
+7. ceiling_light_bulb — Ø90 lamp_glow sphere inside the shade mouth. Lifted out to replace.
+8. exterior_sign — 1200 × 150 × 600 walnut box, blank paint_cream face proud on −Y, two steel_brushed
+   wall brackets.
+9. awning — 2000 × 800 sloped cloth_linen canopy (back 500 H, front 300 H), 5 paint_sage stripes,
+   2 steel_brushed support arms, scalloped valance. One shell.
+
+## staff — Staff and money
+
+Source: `assets/staff.sculta` → `public/staff.glb`. Mechanics 4 (baristas: salary, bonuses) and 6
+(revenue, operational costs, rent).
+
+1. apron — ~600 × 10 × 809 cloth_linen apron (bib over a wider skirt, chest pocket, neck strap)
+   hanging from a steel_brushed wall hook.
+2. nametag — 60 × 3 × 25 brass plate.
+3. time_clock — 200 × 120 × 300 paint_cream wall unit, screen_glow display, card slot, plastic_black
+   card rack on top.
+4. schedule_board — 900 × 25 × 600 walnut frame, paper_filter sheet held by 4 brass pins (blank).
+5. wage_envelope — 220 × 110 × 9 paper_kraft envelope with flap, peeking paper edge, brass seal.
+6. calculator — 150 × 200 × 64 plastic_black base with a tilted keypad: screen_glow display, 4 × 5
+   rubber keys.
+7. cash_register — 380 × 420 × 250 plastic_black till: drawer seam, angled 3 × 3 rubber keypad,
+   screen_glow customer display on a steel_brushed post.
+8. bill_stack — 160 × 80 × 20 paint_sage notes with a paper_filter band.
+9. coin_stack — Ø25 × 15, 5 brass coins.
+10. ledger — 300 × 220 × 30 walnut cover, paper_filter page block with page-edge grooves.
+11. locker — 400 × 450 × 1800 paint_sage body.
+12. locker_door — ~396 × 20 × 1790 paint_sage, 2 mm in front of the body in the same lane: vent slots,
+    chrome handle, nameplate holder. PIVOT: +X edge AXIS: Z rotate 0–110.
+13. safe — 450 × 450 × 608 steel_brushed, bevelled edges, 4 rubber feet.
+14. safe_door — ~430 × 49 × 580 steel_brushed, raised rim, chrome dial with ticks, chrome handle.
+    PIVOT: +X edge AXIS: Z rotate 0–110.
+15. laptop — 350 × 250 × 23 aluminium_cast base, 4 × 10 plastic_black keys, trackpad inset.
+16. laptop_lid — 350 × 240 × 8 aluminium_cast, screen_glow inner face, modelled open ~100°.
+    PIVOT: rear hinge AXIS: X rotate 0–110.
+17. rent_notice, utility_bill — 210 × 2 × 297 (A4) paper_filter sheets, blank.
+
+The till drawer is `pos_drawer` (batch `pos`), reused rather than duplicated.
+
+## pos — Ordering and serving
+
+Source: `assets/pos.sculta` → `public/pos.glb`. Mechanics 1 (ordering), 2 (serving), 6 (income).
+
+1. pos_terminal — steel_brushed swivel stand (weighted base, post, cap) + 220 × 16 × 260 tablet tilted
+   20°, plastic_black bezel, screen_glow face.
+2. pos_drawer — 400 × 400 × 100 steel_brushed cash drawer: front seam, chrome lock, recessed tray, pull
+   handle. PIVOT: front face AXIS: Y slide −Y 0–300. Also the till drawer for `cash_register` (staff).
+3. card_reader — 80 × 150 × 50 plastic_black handheld: screen_glow display, 3 × 4 rubber keypad, card slot.
+4. receipt_printer — 150 × 200 × 130 plastic_black, rounded lid, paper exit slot.
+5. receipt_paper — ~55 × 2 × 140 paper_filter strip rising 2 mm above the slot. PIVOT: slide +Z 0–100.
+6. order_ticket — 80 × 2 × 120 paper_filter card with engraved print lines.
+7. ticket_rail — 600 × 40 × 60 steel_brushed channel holding 3 paper_filter tickets.
+8. menu_stand — 200 × 150 × 330 walnut easel with a blank face panel.
+9. queue_post — Ø300 × 1050 chrome stanchion, weighted base, belt-cassette head.
+10. queue_rope — ~1480 sagging cloth_linen rope, chrome ball end clips.
+11. service_bell — Ø70 × 80 walnut base, chrome dome, rubber plunger.
+12. serving_tray — 450 × 350 × 35 walnut tray, raised rim, handle cut-outs.
+13. tray_stand — 450 × 380 × 700 two crossed oak X-frames, 2 cloth_linen straps (fixed open, no fold).
+14. cup_carrier — ~270 × 270 × 45 paper_kraft 4-cup carrier, centre handle tab.
+15. condiment_caddy — 200 × 120 × 120 walnut, 3 compartments, paper_filter napkins in one.
+16. straw_caddy — Ø100 × 200 steel_brushed cylinder, 6 plastic_clear straws.
+
+Small props are picked up; the rest are static.
+
 ## Revision request template
 
 After reviewing a preview PNG, ask for fixes in this shape (paste into Claude Code):

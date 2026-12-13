@@ -1,0 +1,364 @@
+# ============================================================================
+# BATCH: people  ->  public/people.glb  (spec: docs/SPEC.md › people)
+# Characters: 3 riggable staff and customer figures for the coffee-shop game.
+#   barista (uniform, apron, nametag), customer (neutral), influencer (distinct).
+#
+# Parts (exported GLB nodes): 30 total (10 per character)
+#   barista_head, barista_hair, barista_torso, barista_pelvis,
+#   barista_arm_upper_l, barista_arm_upper_r, barista_arm_lower_l, barista_arm_lower_r,
+#   barista_leg_l, barista_leg_r,
+#   customer_head, customer_hair, customer_torso, customer_pelvis,
+#   customer_arm_upper_l, customer_arm_upper_r, customer_arm_lower_l, customer_arm_lower_r,
+#   customer_leg_l, customer_leg_r,
+#   influencer_head, influencer_hair, influencer_torso, influencer_pelvis,
+#   influencer_arm_upper_l, influencer_arm_upper_r, influencer_arm_lower_l, influencer_arm_lower_r,
+#   influencer_leg_l, influencer_leg_r
+#
+# X lanes (mm):
+#   barista 0, customer 800, influencer 1600
+#
+# Conventions: mm, Z-up, fronts face -Y, origin between feet at z=0 (~1750 mm tall).
+#   Each character sits in its own X lane (>=50mm gaps).
+#   Body segments are separate parts so the engine can rig/pose them.
+#   Joints: 4-5mm air between adjacent segments (neck, waist, hips, shoulders);
+#   elbows are flush (FlushContact, benign).
+#   `name = ...` -> exported GLB node.  `_name = ...` -> helper, NOT exported.
+#   Every exported part has `# PIVOT: <point> AXIS: <axis> MOTION: <motion> <range>`.
+#
+# Joint pivot points (mm, relative to each character's lane X; _l = +X side):
+#   Neck:     (0, 0, 1402)      AXIS: X  MOTION: rotate ±25 (Y ±15)
+#   Waist:    (0, 0, 897)       rig root (pelvis); torso bends ±20 about X
+#   Shoulder: (±222, 0, 1420)   AXIS: X  MOTION: rotate -60..180
+#   Elbow:    (±222, 0, 1141)   AXIS: X  MOTION: rotate 0-150
+#   Hip:      (±95, 0, 695)     AXIS: X  MOTION: rotate ±45
+#   Legs are one piece hip-to-floor (no knee/ankle joint); forearm includes the hand.
+# ============================================================================
+
+units("mm")
+
+# === Material palette: verbatim copy of assets/_palette.sculta ===
+def M_steel_polished(m) = m | mat("steel_polished", color=(0.86,0.87,0.89), metallic=1, roughness=0.18)
+def M_steel_brushed(m) = m | mat("steel_brushed", color=(0.78,0.79,0.80), metallic=1, roughness=0.38)
+def M_aluminium_cast(m) = m | mat("aluminium_cast", color=(0.72,0.73,0.74), metallic=1, roughness=0.5)
+def M_chrome(m) = m | mat("chrome", color=(0.95,0.95,0.97), metallic=1, roughness=0.06)
+def M_copper(m) = m | mat("copper", color=(0.85,0.50,0.32), metallic=1, roughness=0.3)
+def M_brass(m) = m | mat("brass", color=(0.84,0.68,0.36), metallic=1, roughness=0.3)
+def M_plastic_black(m) = m | mat("plastic_black", color=(0.06,0.06,0.07), roughness=0.55)
+def M_plastic_clear(m) = m | mat("plastic_clear", color=(0.85,0.88,0.90), alpha=0.45, transmission=0.6, roughness=0.15)
+def M_bakelite(m) = m | mat("bakelite", color=(0.05,0.045,0.04), roughness=0.35)
+def M_rubber(m) = m | mat("rubber", color=(0.08,0.08,0.08), roughness=0.9)
+def M_silicone_grey(m) = m | mat("silicone_grey", color=(0.35,0.36,0.38), roughness=0.8)
+def M_glass(m) = m | mat("glass", color=(0.92,0.96,0.98), alpha=0.25, transmission=0.9, ior=1.5, roughness=0.04)
+def M_ceramic_white(m) = m | mat("ceramic_white", color=(0.95,0.94,0.91), roughness=0.22)
+def M_ceramic_glaze_ink(m) = m | mat("ceramic_glaze_ink", color=(0.12,0.16,0.22), roughness=0.25)
+def M_stoneware_matte(m) = m | mat("stoneware_matte", color=(0.62,0.58,0.52), roughness=0.85)
+def M_walnut(m) = m | mat("walnut", color=(0.36,0.22,0.13), roughness=0.6)
+def M_oak(m) = m | mat("oak", color=(0.72,0.55,0.36), roughness=0.65)
+def M_marble(m) = m | mat("marble", color=(0.92,0.91,0.89), roughness=0.3)
+def M_tile_terracotta(m) = m | mat("tile_terracotta", color=(0.72,0.42,0.30), roughness=0.85)
+def M_paint_cream(m) = m | mat("paint_cream", color=(0.93,0.89,0.80), roughness=0.5)
+def M_paint_sage(m) = m | mat("paint_sage", color=(0.52,0.60,0.52), roughness=0.5)
+def M_paper_filter(m) = m | mat("paper_filter", color=(0.97,0.96,0.92), roughness=0.95, double_sided=true)
+def M_paper_kraft(m) = m | mat("paper_kraft", color=(0.70,0.55,0.38), roughness=0.95)
+def M_cloth_linen(m) = m | mat("cloth_linen", color=(0.85,0.82,0.75), roughness=1.0)
+def M_bean_light(m) = m | mat("bean_light", color=(0.55,0.36,0.20), roughness=0.55)
+def M_bean_medium(m) = m | mat("bean_medium", color=(0.36,0.22,0.12), roughness=0.45)
+def M_bean_dark(m) = m | mat("bean_dark", color=(0.17,0.10,0.06), roughness=0.3)
+def M_bean_green(m) = m | mat("bean_green", color=(0.62,0.66,0.48), roughness=0.7)
+def M_grounds(m) = m | mat("grounds", color=(0.24,0.15,0.09), roughness=0.95)
+def M_coffee_liquid(m) = m | mat("coffee_liquid", color=(0.16,0.08,0.03), alpha=0.92, roughness=0.05)
+def M_crema(m) = m | mat("crema", color=(0.70,0.47,0.25), roughness=0.4)
+def M_milk(m) = m | mat("milk", color=(0.98,0.97,0.94), roughness=0.3)
+def M_milk_foam(m) = m | mat("milk_foam", color=(0.99,0.98,0.95), roughness=0.75)
+def M_condensed_milk(m) = m | mat("condensed_milk", color=(0.97,0.92,0.78), alpha=0.95, roughness=0.2)
+def M_water(m) = m | mat("water", color=(0.85,0.93,0.98), alpha=0.3, transmission=0.8, ior=1.33, roughness=0.02)
+def M_ice(m) = m | mat("ice", color=(0.92,0.97,1.0), alpha=0.5, transmission=0.7, ior=1.31, roughness=0.12)
+def M_screen_glow(m) = m | mat("screen_glow", color=(0.05,0.05,0.05), emissive=(0.95,0.55,0.15), emissive_strength=2)
+def M_led_green(m) = m | mat("led_green", color=(0.1,0.3,0.1), emissive=(0.2,1.0,0.3), emissive_strength=2)
+def M_lamp_glow(m) = m | mat("lamp_glow", color=(1.0,0.9,0.7), emissive=(1.0,0.82,0.55), emissive_strength=3)
+
+# === Shared geometry generators ===
+def ell(a, b, n=28) = [(a * cos(2 * 3.14159265359 * i / n), b * sin(2 * 3.14159265359 * i / n)) for i in range(n)]
+
+# === BARISTA (X offset = 0 mm) ===
+# Barista: uniform sage shirt + linen apron + brass nametag. Short dark hair.
+# Proportions: 1750 mm tall, shoulder at 1420 mm, waist at 897 mm, hip at 695 mm.
+
+# -- head (sphere scaled to ellipsoid) + neck + ears --
+_barista_skull = sphere(1, segs=32) | scale(85, 95, 110) | move(0, -20, 1620)
+_barista_ears = sphere(1, segs=16) | scale(18, 28, 26) | move(32, 0, 1620)
+_barista_neck = cyl(42, 112, segs=20, z0=1404)
+# PIVOT: neck (0, 0, 1402) AXIS: X MOTION: rotate ±25 (Y ±15)
+barista_head = _barista_skull | add(_barista_ears) | add(_barista_ears | mirror(x))
+  | add(_barista_neck)
+  | smooth(35)
+  | mat("skin", color=(0.87,0.67,0.55), roughness=0.6)
+
+# -- hair: short dark cap, 4mm air above the skull (head top z=1730) --
+# PIVOT: none (follows the head)
+barista_hair = M_bean_dark(sphere(1, segs=28) | scale(80, 85, 55) | move(0, -5, 1750.5)
+  | cut(box(400, 400, 1000, z0=734, at=(0, 0, 0))))
+
+# -- torso: sage shirt, linen apron on the FRONT (-Y) chest/waist, brass nametag --
+_barista_torso_base = loft([
+  (1400, ell(80, 60)),
+  (1350, ell(100, 75)),
+  (1250, ell(112, 82)),
+  (1150, ell(102, 76)),
+  (1050, ell(88, 62)),
+  (900, ell(78, 55))
+], segs=24)
+
+_barista_apron = box(140, 140, 350, z0=950, at=(0, -40, 0)) | bevel(all, 8)
+_barista_nametag = box(36, 6, 16, z0=1240, at=(28, -108, 0))
+# PIVOT: waist (0, 0, 897) AXIS: X MOTION: bend ±20 (rig root is the pelvis)
+barista_torso = M_paint_sage(_barista_torso_base)
+  | add(M_cloth_linen(_barista_apron))
+  | add(M_brass(_barista_nametag))
+
+# -- pelvis: hips and upper legs base (5mm air above leg top, 5mm below torso) --
+# PIVOT: none (rig root at (0, 0, 897); moves the whole body)
+barista_pelvis = M_ceramic_glaze_ink(loft([
+  (895, ell(90, 65)),
+  (850, ell(108, 85)),
+  (750, ell(100, 78)),
+  (700, ell(92, 70))
+], segs=24))
+
+# -- upper arm (left/right) --
+def barista_upper_arm(s) = revolve([
+  (0, 0),
+  (28, 40),
+  (40, 30),
+  (42, -50),
+  (38, -200),
+  (35, -250),
+  (0, -260)
+], segs=28) | rot(0, -s * 5, 0) | move(s * 215, 0, 1400)
+
+# PIVOT: shoulder (222, 0, 1420) AXIS: X MOTION: rotate -60..180
+barista_arm_upper_l = M_paint_sage(barista_upper_arm(1))
+# PIVOT: shoulder (-222, 0, 1420) AXIS: X MOTION: rotate -60..180
+barista_arm_upper_r = M_paint_sage(barista_upper_arm(-1))
+
+# -- forearm + hand (left/right) --
+def barista_forearm(s) = revolve([
+  (0, -260),
+  (32, -270),
+  (35, -320),
+  (28, -430),
+  (20, -530),
+  (0, -550)
+], segs=24) | rot(0, -s * 5, 0) | move(s * 215, 0, 1400)
+
+# PIVOT: elbow (222, 0, 1141) AXIS: X MOTION: rotate 0-150
+barista_arm_lower_l = barista_forearm(1) | mat("skin", color=(0.87,0.67,0.55), roughness=0.6)
+# PIVOT: elbow (-222, 0, 1141) AXIS: X MOTION: rotate 0-150
+barista_arm_lower_r = barista_forearm(-1) | mat("skin", color=(0.87,0.67,0.55), roughness=0.6)
+
+# -- legs (left/right): thigh + shin + foot, single revolve, hip (695) to floor (0) --
+def barista_leg(s) = revolve([
+  (0, 695),
+  (62, 650),
+  (66, 560),
+  (58, 400),
+  (48, 250),
+  (40, 120),
+  (38, 60),
+  (42, 30),
+  (30, 10),
+  (0, 0)
+], segs=24) | move(s * 95, 0, 0)
+
+# PIVOT: hip (95, 0, 695) AXIS: X MOTION: rotate ±45
+barista_leg_l = M_ceramic_glaze_ink(barista_leg(1))
+# PIVOT: hip (-95, 0, 695) AXIS: X MOTION: rotate ±45
+barista_leg_r = M_ceramic_glaze_ink(barista_leg(-1))
+
+# === CUSTOMER (X offset = 800 mm) ===
+# Customer: neutral body, linen shirt, ink-glaze pants. Medium brown hair.
+# Same proportions as barista.
+
+# -- head --
+_customer_skull = sphere(1, segs=32) | scale(85, 95, 110) | move(0, -20, 1620)
+_customer_ears = sphere(1, segs=16) | scale(18, 28, 26) | move(32, 0, 1620)
+_customer_neck = cyl(42, 112, segs=20, z0=1404)
+# PIVOT: neck (800, 0, 1402) AXIS: X MOTION: rotate ±25 (Y ±15)
+customer_head = _customer_skull | add(_customer_ears) | add(_customer_ears | mirror(x))
+  | add(_customer_neck)
+  | smooth(35)
+  | mat("skin", color=(0.87,0.67,0.55), roughness=0.6)
+  | move(800, 0, 0)
+
+# -- hair: medium length medium-brown, 4mm air above the skull (head top z=1730) --
+# PIVOT: none (follows the head)
+customer_hair = M_bean_medium(sphere(1, segs=28) | scale(85, 92, 60) | move(0, 0, 1752)
+  | cut(box(400, 400, 1000, z0=734, at=(0, 0, 0))))
+  | move(800, 0, 0)
+
+# -- torso: linen shirt --
+_customer_torso = loft([
+  (1400, ell(80, 60)),
+  (1350, ell(100, 75)),
+  (1250, ell(112, 82)),
+  (1150, ell(102, 76)),
+  (1050, ell(88, 62)),
+  (900, ell(78, 55))
+], segs=24)
+
+# PIVOT: waist (800, 0, 897) AXIS: X MOTION: bend ±20 (rig root is the pelvis)
+customer_torso = M_cloth_linen(_customer_torso) | move(800, 0, 0)
+
+# -- pelvis: ink-glaze pants (5mm air above leg top, 5mm below torso) --
+_customer_pelvis = loft([
+  (895, ell(90, 65)),
+  (850, ell(108, 85)),
+  (750, ell(100, 78)),
+  (700, ell(92, 70))
+], segs=24)
+
+# PIVOT: none (rig root at (800, 0, 897); moves the whole body)
+customer_pelvis = M_ceramic_glaze_ink(_customer_pelvis) | move(800, 0, 0)
+
+# # -- arms --
+def customer_upper_arm(s) = revolve([
+  (0, 0),
+  (28, 40),
+  (40, 30),
+  (42, -50),
+  (38, -200),
+  (35, -250),
+  (0, -260)
+], segs=28) | rot(0, -s * 5, 0) | move(s * 215, 0, 1400)
+
+# PIVOT: shoulder (1022, 0, 1420) AXIS: X MOTION: rotate -60..180
+customer_arm_upper_l = M_cloth_linen(customer_upper_arm(1)) | move(800, 0, 0)
+# PIVOT: shoulder (578, 0, 1420) AXIS: X MOTION: rotate -60..180
+customer_arm_upper_r = M_cloth_linen(customer_upper_arm(-1)) | move(800, 0, 0)
+
+def customer_forearm(s) = revolve([
+  (0, -260),
+  (32, -270),
+  (35, -320),
+  (28, -430),
+  (20, -530),
+  (0, -550)
+], segs=24) | rot(0, -s * 5, 0) | move(s * 215, 0, 1400)
+
+# PIVOT: elbow (1022, 0, 1141) AXIS: X MOTION: rotate 0-150
+customer_arm_lower_l = customer_forearm(1) | mat("skin", color=(0.87,0.67,0.55), roughness=0.6) | move(800, 0, 0)
+# PIVOT: elbow (578, 0, 1141) AXIS: X MOTION: rotate 0-150
+customer_arm_lower_r = customer_forearm(-1) | mat("skin", color=(0.87,0.67,0.55), roughness=0.6) | move(800, 0, 0)
+
+# -- legs: thigh + shin + foot, single revolve, hip (695) to floor (0) --
+def customer_leg(s) = revolve([
+  (0, 695),
+  (62, 650),
+  (66, 560),
+  (58, 400),
+  (48, 250),
+  (40, 120),
+  (38, 60),
+  (42, 30),
+  (30, 10),
+  (0, 0)
+], segs=24) | move(s * 95, 0, 0)
+
+# PIVOT: hip (895, 0, 695) AXIS: X MOTION: rotate ±45
+customer_leg_l = M_ceramic_glaze_ink(customer_leg(1)) | move(800, 0, 0)
+# PIVOT: hip (705, 0, 695) AXIS: X MOTION: rotate ±45
+customer_leg_r = M_ceramic_glaze_ink(customer_leg(-1)) | move(800, 0, 0)
+
+# === INFLUENCER (X offset = 1600 mm) ===
+# Influencer: distinct silhouette, longer walnut hair, cream jacket, black pants.
+# Taller/slimmer proportions.
+
+# -- head --
+_influencer_skull = sphere(1, segs=32) | scale(80, 92, 108) | move(0, -18, 1630)
+_influencer_ears = sphere(1, segs=16) | scale(16, 26, 24) | move(30, 0, 1630)
+_influencer_neck = cyl(40, 124, segs=20, z0=1404)
+# PIVOT: neck (1600, 0, 1402) AXIS: X MOTION: rotate ±25 (Y ±15)
+influencer_head = _influencer_skull | add(_influencer_ears) | add(_influencer_ears | mirror(x))
+  | add(_influencer_neck)
+  | smooth(35)
+  | mat("skin", color=(0.87,0.67,0.55), roughness=0.6)
+  | move(1600, 0, 0)
+
+# -- hair: longer walnut, 4mm air above the skull (head top z=1738) --
+# PIVOT: none (follows the head)
+influencer_hair = M_walnut(sphere(1, segs=28) | scale(88, 98, 65) | move(0, 5, 1761.5)
+  | cut(box(400, 400, 1000, z0=742, at=(0, 0, 0))))
+  | move(1600, 0, 0)
+
+# -- torso: cream jacket --
+_influencer_torso = loft([
+  (1400, ell(78, 58)),
+  (1350, ell(98, 72)),
+  (1250, ell(108, 78)),
+  (1150, ell(98, 72)),
+  (1050, ell(84, 58)),
+  (900, ell(74, 52))
+], segs=24)
+
+# PIVOT: waist (1600, 0, 897) AXIS: X MOTION: bend ±20 (rig root is the pelvis)
+influencer_torso = M_paint_cream(_influencer_torso) | move(1600, 0, 0)
+
+# -- pelvis: black pants (5mm air above leg top, 5mm below torso) --
+_influencer_pelvis = loft([
+  (895, ell(88, 63)),
+  (850, ell(104, 82)),
+  (750, ell(96, 75)),
+  (700, ell(88, 67))
+], segs=24)
+
+# PIVOT: none (rig root at (1600, 0, 897); moves the whole body)
+influencer_pelvis = M_plastic_black(_influencer_pelvis) | move(1600, 0, 0)
+
+# -- arms: match customer (skin tone) --
+def influencer_upper_arm(s) = revolve([
+  (0, 0),
+  (26, 38),
+  (38, 28),
+  (40, -48),
+  (36, -195),
+  (33, -245),
+  (0, -255)
+], segs=28) | rot(0, -s * 5, 0) | move(s * 215, 0, 1400)
+
+# PIVOT: shoulder (1822, 0, 1420) AXIS: X MOTION: rotate -60..180
+influencer_arm_upper_l = M_paint_cream(influencer_upper_arm(1)) | move(1600, 0, 0)
+# PIVOT: shoulder (1378, 0, 1420) AXIS: X MOTION: rotate -60..180
+influencer_arm_upper_r = M_paint_cream(influencer_upper_arm(-1)) | move(1600, 0, 0)
+
+def influencer_forearm(s) = revolve([
+  (0, -260),
+  (30, -270),
+  (33, -318),
+  (26, -425),
+  (18, -525),
+  (0, -545)
+], segs=24) | rot(0, -s * 5, 0) | move(s * 215, 0, 1400)
+
+# PIVOT: elbow (1822, 0, 1141) AXIS: X MOTION: rotate 0-150
+influencer_arm_lower_l = influencer_forearm(1) | mat("skin", color=(0.87,0.67,0.55), roughness=0.6) | move(1600, 0, 0)
+# PIVOT: elbow (1378, 0, 1141) AXIS: X MOTION: rotate 0-150
+influencer_arm_lower_r = influencer_forearm(-1) | mat("skin", color=(0.87,0.67,0.55), roughness=0.6) | move(1600, 0, 0)
+
+# -- legs: thigh + shin + foot, single revolve, hip (695) to floor (0) --
+def influencer_leg(s) = revolve([
+  (0, 695),
+  (58, 650),
+  (62, 560),
+  (54, 400),
+  (45, 250),
+  (38, 120),
+  (36, 60),
+  (40, 30),
+  (28, 10),
+  (0, 0)
+], segs=24) | move(s * 95, 0, 0)
+
+# PIVOT: hip (1695, 0, 695) AXIS: X MOTION: rotate ±45
+influencer_leg_l = M_plastic_black(influencer_leg(1)) | move(1600, 0, 0)
+# PIVOT: hip (1505, 0, 695) AXIS: X MOTION: rotate ±45
+influencer_leg_r = M_plastic_black(influencer_leg(-1)) | move(1600, 0, 0)
