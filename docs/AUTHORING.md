@@ -54,7 +54,7 @@ mug_coffee = M_coffee_liquid(revolve([(0,6.3),(38.2,6.3),(38.2,94),(0,94)], segs
    - add a `# PIVOT:` line above every exported part
 4. Run `./build.sh <batch>`. It must print `OK`. A non-zero exit means a part is not watertight.
 5. Run `../sculta/target/release/sculta lint --json --unit mm assets/<batch>.sculta`. It must report `clean`. Fix findings using the lint codes table below.
-6. Open `assets/<batch>_preview.png` and check that it looks right. Lint can't see proportions or missing details.
+6. Run `./preview.sh <batch>` and open `viewer.html` (also worth a look: `assets/<batch>_preview.png`). Orbit the part, hide the liquid/foam to see inside a vessel, and compare against [SPEC.md](SPEC.md). Lint can't see proportions or missing details.
 7. Update the part table in [PARTS.md](PARTS.md) (tris from `sculta eval --json --scene --unit mm`).
 
 ### Lint codes

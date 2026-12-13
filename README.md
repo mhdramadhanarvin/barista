@@ -39,6 +39,19 @@ SCULTA=/path/to/sculta ./build.sh   # override the binary
 Each batch writes `public/<b>.glb`, `assets/<b>_preview.png` (quad render) and
 `assets/<b>_blueprint.svg` (gitignored). A non-zero exit means a part is not watertight.
 
+## Preview in the browser
+
+```bash
+./preview.sh            # build all six, then serve http://localhost:8000/viewer.html
+./preview.sh cups       # build one batch
+```
+
+`viewer.html` orbits any part in 3D, lists every GLB part with its material, triangle
+count and real size in mm, and lets you hide parts (uncheck the liquid to see inside a
+cup) or click one to frame it. Use it — not just the preview PNG — to check proportion
+and missing detail against [docs/SPEC.md](docs/SPEC.md). Needs only Python 3; Three.js
+comes from a CDN.
+
 ## Batches
 
 | batch | file | parts | tris | notes |

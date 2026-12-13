@@ -17,3 +17,4 @@ Thumbs.db
 # Local tooling caches
 .tokensave/
 .claude/settings.local.json
+.playwright-mcp/

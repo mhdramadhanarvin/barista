@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Barista assets — viewer</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { color-scheme: dark; --bg:#1b1e24; --panel:#14171c; --line:#2b3038; --text:#e6e9ee; --dim:#8b95a5; --accent:#f0b46a; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--text);
+    font:13px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow:hidden; }
+  canvas { display:block; }
+
+  #panel { position:fixed; top:0; left:0; bottom:0; width:430px; max-width:100vw;
+    display:flex; flex-direction:column; background:var(--panel);
+    border-right:1px solid var(--line); z-index:10; }
+  #head { padding:12px 12px 10px; border-bottom:1px solid var(--line); }
+  h1 { margin:0 0 10px; font-size:13px; font-weight:600; letter-spacing:.04em; text-transform:uppercase; color:var(--dim); }
+  #bar { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+  select, button { font:inherit; color:var(--text); background:#1e232b; border:1px solid var(--line);
+    border-radius:5px; padding:4px 8px; cursor:pointer; }
+  select { flex:1; min-width:110px; }
+  button:hover, select:hover { border-color:#3d4552; background:#242a33; }
+  button.on { border-color:var(--accent); color:var(--accent); }
+  #summary { margin-top:9px; color:var(--dim); font-size:11.5px; min-height:16px; }
+  #summary b { color:var(--text); font-weight:600; }
+
+  #cols, .row { display:grid; grid-template-columns:16px minmax(0,1fr) 104px 48px 86px; gap:6px; align-items:center; }
+  #cols { padding:6px 12px; color:var(--dim); font-size:10.5px; text-transform:uppercase;
+    letter-spacing:.06em; border-bottom:1px solid var(--line); }
+  #cols span:nth-child(n+3) { text-align:right; }
+
+  #parts { overflow-y:auto; flex:1; padding:2px 0 12px; }
+  .row { padding:3px 12px; }
+  .row:hover { background:#1d222a; }
+  .row.sel { background:#2a2114; box-shadow:inset 2px 0 0 var(--accent); }
+  .row.off .name, .row.off .mat, .row.off .tris, .row.off .size { opacity:.38; }
+  .row input { margin:0; accent-color:var(--accent); cursor:pointer; }
+  .name { background:none; border:0; padding:0; text-align:left; color:var(--text);
+    font:inherit; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; cursor:pointer; }
+  .name:hover { color:var(--accent); }
+  .mat, .tris, .size { color:var(--dim); font-size:11.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .tris, .size { text-align:right; }
+
+  #foot { border-top:1px solid var(--line); padding:8px 12px; color:var(--dim); font-size:10.5px; line-height:1.6; }
+  #foot b { color:#b9c3d2; font-weight:600; }
+
+  @media (max-width:720px) {
+    #panel { top:auto; height:46vh; width:100vw; border-right:0; border-top:1px solid var(--line); }
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+
+<aside id="panel">
+  <div id="head">
+    <h1>Barista asset viewer</h1>
+    <div id="bar">
+      <select id="batch" title="asset batch (public/&lt;batch&gt;.glb)"></select>
+      <button id="fit" title="frame every visible part (F)">fit all</button>
+      <button id="wire" title="toggle wireframe">wire</button>
+      <button id="grid" class="on" title="toggle ground grid">grid</button>
+    </div>
+    <div id="summary">loading…</div>
+  </div>
+  <div id="cols"><span></span><span>part</span><span>material</span><span>tris</span><span>size mm</span></div>
+  <div id="parts"></div>
+  <div id="foot">
+    <b>drag</b> orbit · <b>scroll</b> zoom · <b>right-drag</b> pan<br>
+    <b>click</b> a part to frame it · <b>R</b> reload glb · <b>F</b> fit all
+  </div>
+</aside>
+
+<script type="module">
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+
+const BATCHES = ["bar", "tools", "manual", "espresso", "cups", "beans"];
+const el = {
+  batch: document.getElementById("batch"),
+  summary: document.getElementById("summary"),
+  parts: document.getElementById("parts"),
+  fit: document.getElementById("fit"),
+  wire: document.getElementById("wire"),
+  grid: document.getElementById("grid"),
+};
+
+// --- renderer / scene -------------------------------------------------------
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+document.body.append(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x1b1e24);
+// Metallic palette materials (steel, chrome, copper) render black without this.
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.55;
+
+const sun = new THREE.DirectionalLight(0xffffff, 2.4);
+sun.position.set(2.5, 4.5, 3);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { near: 0.1, far: 40, left: -9, right: 9, top: 9, bottom: -9 });
+sun.shadow.bias = -0.0006;
+scene.add(sun, new THREE.HemisphereLight(0xffffff, 0x33404d, 0.45));
+
+const grid = new THREE.GridHelper(24, 48, 0x46506b, 0x2b3038);
+scene.add(grid);
+// Ground shadow catcher, a hair below the grid so it cannot z-fight.
+const floor = new THREE.Mesh(new THREE.CircleGeometry(14, 64), new THREE.ShadowMaterial({ opacity: 0.28 }));
+floor.rotation.x = -Math.PI / 2;
+floor.position.y = -0.0002;
+floor.receiveShadow = true;
+scene.add(floor);
+
+const camera = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 0.001, 400);
+camera.position.set(1, 0.8, 1.4);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.09;
+controls.minDistance = 0.01;
+controls.maxDistance = 60;
+controls.maxPolarAngle = Math.PI * 0.495; // stay above the floor
+
+// --- state ------------------------------------------------------------------
+let root = null;
+let parts = [];          // meshes carrying gltf `extras.sculta`
+let selected = null;
+const wireState = new Map();
+
+for (const b of BATCHES) el.batch.append(new Option(b, b));
+el.batch.value = BATCHES.includes(new URLSearchParams(location.search).get("batch"))
+  ? new URLSearchParams(location.search).get("batch") : "cups";
+
+// --- load -------------------------------------------------------------------
+function disposeTree(o) {
+  o.traverse((c) => {
+    if (!c.isMesh) return;
+    c.geometry.dispose();
+    (Array.isArray(c.material) ? c.material : [c.material]).forEach((m) => m.dispose());
+  });
+}
+
+async function load(batch) {
+  const url = `public/${batch}.glb?t=${Date.now()}`;
+  el.summary.textContent = `loading ${batch}…`;
+  let gltf;
+  try {
+    gltf = await new GLTFLoader().loadAsync(url);
+  } catch (err) {
+    console.error(err);
+    el.summary.innerHTML = `<b>failed</b> ${url} — run ./preview.sh`;
+    return;
+  }
+  if (root) { scene.remove(root); disposeTree(root); }
+  root = gltf.scene;
+  root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  scene.add(root);
+  root.updateWorldMatrix(true, true);
+
+  // Only exported scene nodes carry extras.sculta; instanced children (bean_l0_*,
+  // ice_0…) have none and are therefore skipped automatically. A multi-primitive
+  // part (cappuccino_cup) arrives as a Group with that extra on the Group, so this
+  // matches on the extra, not on `isMesh`.
+  parts = [];
+  root.traverse((o) => { if (o.userData.sculta) parts.push(o); });
+  for (const p of parts) {
+    p.userData._box = new THREE.Box3().setFromObject(p);
+    for (const m of descendantMeshes(p)) m.userData._part = p; // for picking
+  }
+  parts.sort((a, b) => a.userData._box.min.x - b.userData._box.min.x); // left-to-right = X lanes
+
+  selected = null;
+  wireState.clear();
+  el.wire.classList.remove("on");
+  buildList(batch);
+  sizeFloor(parts.reduce((b, p) => b.union(p.userData._box), new THREE.Box3()));
+  fitAll();
+}
+
+// --- part list --------------------------------------------------------------
+const nf = new Intl.NumberFormat();
+
+function descendantMeshes(part) {
+  const out = [];
+  part.traverse((o) => o.isMesh && out.push(o));
+  return out;
+}
+function materialsOf(part) {
+  const set = new Set();
+  for (const m of descendantMeshes(part)) (Array.isArray(m.material) ? m.material : [m.material]).forEach((x) => x && set.add(x));
+  return [...set];
+}
+const trisOf = (p) => p.userData.sculta.tris
+  ?? descendantMeshes(p).reduce((s, m) => s + (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3, 0);
+const sizeOf = (p) => (p.userData.sculta.size ?? [NaN, NaN, NaN]).map((v) => Math.round(v)).join("×");
+const matName = (p) => {
+  const names = materialsOf(p).map((m) => m.name).filter(Boolean);
+  return names.length > 1 ? `${names[0]} +${names.length - 1}` : names[0] || "—";
+};
+
+function buildList(batch) {
+  el.parts.replaceChildren();
+  let tris = 0;
+  const all = new THREE.Box3();
+
+  parts.forEach((mesh, i) => {
+    const box = mesh.userData._box;
+    all.union(box);
+    tris += trisOf(mesh);
+
+    const row = document.createElement("div");
+    row.className = "row";
+
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.checked = true;
+    cb.title = "show / hide";
+    cb.addEventListener("change", () => {
+      mesh.visible = cb.checked;
+      row.classList.toggle("off", !cb.checked);
+    });
+
+    const name = document.createElement("button");
+    name.className = "name";
+    name.textContent = mesh.name || `part ${i}`;
+    name.title = "frame this part";
+    name.addEventListener("click", () => focus(mesh, row));
+
+    const mat = document.createElement("span");
+    mat.className = "mat";
+    mat.textContent = matName(mesh);
+    mat.title = materialsOf(mesh).map((m) => m.name).join(", ");
+
+    const t = document.createElement("span");
+    t.className = "tris";
+    t.textContent = nf.format(Math.round(trisOf(mesh)));
+
+    const s = document.createElement("span");
+    s.className = "size";
+    s.textContent = sizeOf(mesh);
+
+    row.append(cb, name, mat, t, s);
+    el.parts.append(row);
+    mesh.userData._row = row;
+  });
+
+  const size = all.isEmpty() ? [0, 0, 0] : all.getSize(new THREE.Vector3()).toArray().map((v) => Math.round(v * 1000));
+  el.summary.innerHTML =
+    `<b>${batch}</b> — ${parts.length} parts · ${nf.format(Math.round(tris))} tris · ${size[0]}×${size[1]}×${size[2]} mm`;
+}
+
+// --- camera framing ---------------------------------------------------------
+function frameBox(box) {
+  if (box.isEmpty()) return;
+  const center = box.getCenter(new THREE.Vector3());
+  // Keep the angle the user is already orbiting from.
+  const dir = camera.position.clone().sub(controls.target);
+  if (dir.lengthSq() < 1e-9) dir.set(0.9, 0.65, 1);
+  dir.normalize();
+
+  // Fit both fovs: project the 8 box corners onto the camera basis and solve for
+  // the distance that keeps them inside both the vertical and horizontal frustum.
+  const up = THREE.Object3D.DEFAULT_UP;
+  const fwd = dir.clone().negate();
+  const right = new THREE.Vector3().crossVectors(fwd, up).normalize();
+  const camUp = new THREE.Vector3().crossVectors(right, fwd).normalize();
+  const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  const tanH = tanV * camera.aspect;
+  let dist = 0;
+  const c = new THREE.Vector3();
+  for (let i = 0; i < 8; i++) {
+    c.set(
+      i & 1 ? box.max.x : box.min.x,
+      i & 2 ? box.max.y : box.min.y,
+      i & 4 ? box.max.z : box.min.z,
+    ).sub(center);
+    // camera looks along -fwd toward the box; corner depth is its fwd component
+    const depth = c.dot(fwd);
+    dist = Math.max(dist, Math.abs(c.dot(right)) / tanH - depth, Math.abs(c.dot(camUp)) / tanV - depth);
+  }
+  dist *= 1.12;
+
+  controls.target.copy(center);
+  camera.position.copy(center).addScaledVector(dir, dist);
+  camera.near = Math.max(dist / 500, 0.0005);
+  camera.far = dist * 20 + 20;
+  camera.updateProjectionMatrix();
+  controls.update();
+}
+
+// Grid + shadow floor scale with the model, so a 1.4 m strip and a 6 m lane read the same.
+function sizeFloor(box) {
+  const span = box.isEmpty() ? 1 : Math.max(box.max.x - box.min.x, box.max.z - box.min.z);
+  const step = Math.pow(10, Math.max(-3, Math.floor(Math.log10(span))) - 1);
+  const extent = Math.ceil(span * 1.8 / step) * step;
+  grid.scale.setScalar(extent / 24);
+  floor.scale.setScalar(extent / 14);
+}
+
+function fitAll() {
+  const box = new THREE.Box3();
+  for (const p of parts) if (p.visible) box.union(p.userData._box);
+  if (box.isEmpty()) box.copy(root ? new THREE.Box3().setFromObject(root) : box);
+  frameBox(box);
+}
+
+function focus(mesh, row) {
+  selected = mesh;
+  for (const p of parts) p.userData._row?.classList.toggle("sel", p === mesh);
+  row?.scrollIntoView({ block: "nearest" });
+  frameBox(mesh.userData._box.clone());
+}
+
+// --- picking ----------------------------------------------------------------
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+let downAt = null;
+
+renderer.domElement.addEventListener("pointerdown", (e) => { downAt = { x: e.clientX, y: e.clientY }; });
+renderer.domElement.addEventListener("pointerup", (e) => {
+  if (!downAt) return;
+  const dragged = Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y);
+  downAt = null;
+  if (dragged > 4) return; // orbit / pan, not a click
+  pointer.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  raycaster.setFromCamera(pointer, camera);
+  const pickables = parts.filter((p) => p.visible).flatMap(descendantMeshes);
+  const hit = raycaster.intersectObjects(pickables, false)[0];
+  const part = hit?.object.userData._part;
+  if (part) focus(part, part.userData._row);
+});
+
+// --- controls ---------------------------------------------------------------
+el.batch.addEventListener("change", () => {
+  const b = el.batch.value;
+  history.replaceState(null, "", `?batch=${b}`);
+  load(b);
+});
+el.fit.addEventListener("click", fitAll);
+el.grid.addEventListener("click", () => {
+  grid.visible = !grid.visible;
+  el.grid.classList.toggle("on", grid.visible);
+});
+el.wire.addEventListener("click", () => {
+  const on = !el.wire.classList.contains("on");
+  el.wire.classList.toggle("on", on);
+  const mats = new Set(parts.flatMap(materialsOf));
+  for (const m of mats) {
+    if (on) {
+      wireState.set(m, m.wireframe);
+      m.wireframe = true;
+    } else {
+      m.wireframe = wireState.get(m) ?? false;
+    }
+  }
+});
+
+addEventListener("keydown", (e) => {
+  if (e.target.matches("input, select, textarea")) return;
+  if (e.code === "KeyR") load(el.batch.value);
+  if (e.code === "KeyF") fitAll();
+});
+addEventListener("resize", () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+// --- go ---------------------------------------------------------------------
+await load(el.batch.value);
+renderer.setAnimationLoop(() => {
+  controls.update();
+  renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>

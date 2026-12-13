@@ -23,6 +23,7 @@ Before any geometry change, read `docs/AUTHORING.md` → "Authoring rules" and "
 ```bash
 ./build.sh                 # build all six batches (stops on first failure)
 ./build.sh espresso        # one batch
+./preview.sh [batch]       # build, then serve viewer.html on :8000 for visual review
 SCULTA=/path/to/sculta ./build.sh
 
 S=../sculta/target/release/sculta
