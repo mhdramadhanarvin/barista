@@ -18,3 +18,17 @@
 *.aab
 *.unitypackage
 crashlytics-build.properties
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+*.tmp
+*.symbols.zip
+.utmp/
+.consulo/
+sysinfo.txt
+mono_crash.*
+
+# Kept on purpose (do NOT ignore):
+#   Assets/Models/*.glb   copies of public/*.glb (build.sh). Without them Unity deletes the
+#                         .meta files on open, the GUIDs change and Showroom.unity loses its links.
