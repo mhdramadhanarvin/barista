@@ -54,6 +54,13 @@ cup) or click one to frame it. Use it — not just the preview PNG — to check 
 and missing detail against [docs/SPEC.md](docs/SPEC.md). Needs only Python 3; Three.js
 comes from a CDN.
 
+## Unity
+
+`unity/MyCoffeeShop` is a Unity 6000.7.0f1 URP 3D project (open with `unity open unity/MyCoffeeShop`).
+glTFast imports every `public/<batch>.glb` from `Assets/Models/` as a prefab whose mesh children
+carry the SPEC part names; `./build.sh` refreshes those copies. `Assets/Scenes/Showroom.unity` lays
+out all 23 batches in rows, fronts facing +Z, under ACES tonemapping, bloom and vignette.
+
 ## Batches
 
 | batch | file | parts | tris | notes |
