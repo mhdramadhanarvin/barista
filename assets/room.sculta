@@ -1,19 +1,20 @@
 # ============================================================================
 # BATCH: room  ->  public/room.glb   (spec: docs/SPEC.md › room)
 # Coffee-shop ENVIRONMENT KIT: modular, tileable pieces the engine snaps
-#   together into a room -- 3 floor tiles, 3 wall modules, a corner post,
-#   a round column, a baseboard strip, a ceiling panel and a half-height
-#   glass partition.
+#   together into a room -- 3 floor tiles, 3 wall modules, a windowed
+#   wainscot wall, a corner post, a round column, a baseboard strip, a ceiling
+#   panel and a half-height glass partition.
 #
 # Parts (exported GLB nodes):
 #   floor_wood, floor_concrete, floor_checker, wall_brick, wall_wainscot,
 #   wall_tile, wall_corner, column_round, baseboard, ceiling_panel,
-#   partition_half, partition_half_glass
+#   partition_half, partition_half_glass, wall_wainscot_window
 #
 # X lanes (mm):
 #   floor_wood 0, floor_concrete 1300, floor_checker 2600, wall_brick 3900,
 #   wall_wainscot 5200, wall_tile 6500, wall_corner 7800, column_round 9100,
-#   baseboard 10400, ceiling_panel 11700, partition_half 13000 (+glass, same lane)
+#   baseboard 10400, ceiling_panel 11700, partition_half 13000 (+glass, same lane),
+#   wall_wainscot_window 14700
 #
 # Conventions: mm, Z-up, fronts face -Y (room side), backs face +Y. Each
 #   asset sits in its own X lane (>=50mm gaps); the engine re-centres every
@@ -273,3 +274,31 @@ partition_half = _ph_body_mat | add(_ph_cap_mat)
 # PIVOT: none (static).
 partition_half_glass = M_glass(box(1160, 10, 700, z0=1125))
   | move(PARTITION_X, 0, 0)
+
+# === WALL_WAINSCOT_WINDOW (X offset = 14700 mm) === -------------------------
+# 2000x100x2400 double-width wainscot wall with a 1206x1506 opening (sill
+# z=797) for shop.glb's window_frame (1200x1500, 3mm air all round; separate
+# batch, the engine sets its bottom border at z=800 and its back flush with
+# this wall's +Y face minus 10mm). Same build as WALL_WAINSCOT: paint_sage
+# upper z 1100-2400 over oak lower 0-1100, chair rail at 1100, skirting.
+# Raised panels: one tall 180x800 panel each side of the opening, four short
+# 180x560 under it (top 710 < sill 797, so no panel pokes into the opening).
+# The opening is cut from each material piece AFTER its unions (rule 5); the
+# 97mm header (z 2303-2400) plus the 397mm jamb columns keep each piece one
+# closed ring (components=1). Lane gap: partition_half's cap ends at 13625,
+# so 75mm of air to this module's 13700 edge.
+WWW_X = 14700
+_www_open = box(1206, 140, 1506, z0=797)
+_www_upper = box(2000, 100, 1300, z0=1100)
+_www_base = box(2000, 100, 1100, z0=0)
+_www_panels_side = box(180, 6, 800, z0=150, at=[(-801,-52,0),(801,-52,0)])
+_www_panels_low = box(180, 6, 560, z0=150, at=[(-354,-52,0),(-118,-52,0),(118,-52,0),(354,-52,0)])
+_www_rail = box(2000, 8, 70, at=(0, -51, 1100))
+_www_skirt = box(2000, 10, 100, at=(0, -52, 50))
+_www_upper_mat = M_paint_sage(_www_upper | cut(_www_open))
+_www_oak_mat = M_oak(_www_base | add(_www_panels_side) | add(_www_panels_low) | add(_www_rail) | add(_www_skirt)
+  | cut(_www_open)) | unwrap()
+# PIVOT: none (static; tileable module, 2 slots wide).
+wall_wainscot_window = _www_upper_mat | add(_www_oak_mat)
+  | vcolor(color=(1,1,1), sun=(0.3,-0.5,0.8), ambient=0.45, ao=0.35, multiply=true)
+  | move(WWW_X, 0, 0)

@@ -1,0 +1,4 @@
+<linker>
+  <!-- ponytail: keeps all game types for Cloud Save JSON reflection; narrow to save types if build size matters -->
+  <assembly fullname="Assembly-CSharp" preserve="all"/>
+</linker>

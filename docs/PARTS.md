@@ -431,6 +431,7 @@ Totals: barista 3,862 · customer 3,726 · influencer 3,726 (11,314 for the batc
 | wall_corner | 28 | static (tileable) |
 | wall_tile | 6,630 | static (tileable) |
 | wall_wainscot | 132 | static (tileable) |
+| wall_wainscot_window | 224 | static (tileable) |
 
 `bar_counter_l` seat anchors (4 stools) are listed in [SPEC.md](SPEC.md#counter--l-bar-with-customer-seating);
 they are in authored coordinates, so subtract the template's bbox centre after re-centring.

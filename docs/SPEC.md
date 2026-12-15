@@ -654,6 +654,8 @@ their tiling axis; walls match `wall_panel` (100 thick, 2400 H). All static.
     (bbox 1250 × 180 × 1140) with a slot groove on top for the glass. unwrap.
 12. partition_half_glass — 1160 × 10 × 700 glass pane standing in the cap slot, ≥5 mm air on every
     side. Same lane as partition_half.
+13. wall_wainscot_window — 2000 × 100 × 2400 wainscot wall (as wall_wainscot) with a 1206 × 1506
+    opening, sill 797, for shop window_frame.
 
 ## Revision request template
 
