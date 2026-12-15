@@ -17,8 +17,8 @@ public class CustomerSpawner : MonoBehaviour
     public Transform[] queueSlots;           // [0] nearest the till
     public Transform orderPoint;
     public Transform[] exitPath;             // order point -> door -> outside
-    public Vector2 spawnSeconds = new Vector2(4f, 9f);
-    public Vector2 orderSeconds = new Vector2(3f, 5f);
+    public Vector2 spawnSeconds = new Vector2(1f, 6f);
+    public Vector2 orderSeconds = new Vector2(3f, 7f);
 
     readonly List<CustomerWalker> line = new List<CustomerWalker>();
     int spawned;

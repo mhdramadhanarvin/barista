@@ -320,6 +320,9 @@ Totals: barista 3,862 · customer 3,726 · influencer 3,726 (11,314 for the batc
 | cash_drawer_tray | 1,288 | slide −Y 0–300 |
 | tablet | 72 | follows stand; lift out |
 | tablet_stand | 680 | rotate Z 0–180 (swivel) |
+| qris_stand | 6,796 | static |
+| edc_terminal | 3,898 | lift 0–300 |
+| edc_card | 182 | slide −Y 0–60 |
 
 ### seat
 

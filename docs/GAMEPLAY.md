@@ -121,7 +121,7 @@ the proposed names in the matrix above.
 
 ## Shop upgrade round 2 (all built)
 
-Twelve requests after the first management round. Each maps to new parts; the originals
+Thirteen requests after the first management round. Each maps to new parts; the originals
 (`bar_counter`, `pos_terminal`, `pos_drawer`, `cafe_*`) stay as the base tier.
 
 | # | request | batch | parts |
@@ -138,9 +138,10 @@ Twelve requests after the first management round. Each maps to new parts; the or
 | 10 | Chair/table variants beyond wood, oval and rectangle tables | `seat`, `table` | `chair_bistro`, `chair_rattan`, `chair_shell`, `chair_lounge`; `table_oval`, `table_rect_4`, `table_square_2`, `table_high`, `table_coffee`, `table_bistro_marble` |
 | 11 | Pop-up / facial tissue holders | `decor` | `tissue_popup_holder` + `tissue_popup`, `tissue_box` + `tissue_box_tuft` (tufts pull +Z) |
 | 12 | Cash drawer for money | `till` | `cash_drawer` + `cash_drawer_tray` (5 note slots with clips, 8 coin cups, slides −Y) |
+| 13 | Indonesian payment: QRIS stand + EDC | `till` | `qris_stand`, `edc_terminal`, `edc_card` |
 
-Round 2 extended the palette by 8 macros (leaf, leather, velvet, rattan, brick, concrete,
-charcoal paint), so the variants differ by material as well as shape.
+Round 2 extended the palette by 12 macros (leaf, leather, velvet, rattan, brick, concrete,
+charcoal paint, acrylic white, plastic red/yellow/green), so the variants differ by material as well as shape.
 
 ## Adding a batch
 

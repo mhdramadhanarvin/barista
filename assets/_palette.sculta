@@ -2,7 +2,7 @@
 # Values are the binding palette from the original Master Prompt (see docs/AUTHORING.md:
 # "Authoring rules" for usage hints: aluminium_cast = moka, plastic_clear = AeroPress, ...).
 #
-# Sculta has no import, so each batch file (assets/<b>.sculta) pastes these 47 lines
+# Sculta has no import, so each batch file (assets/<b>.sculta) pastes these 51 lines
 # verbatim right after units("mm"). To change a material:
 #   1. edit it here,
 #   2. paste the same line into every batch file,
@@ -60,3 +60,7 @@ def M_rattan(m) = m | mat("rattan", color=(0.78,0.62,0.38), roughness=0.75)
 def M_brick(m) = m | mat("brick", color=(0.62,0.30,0.22), roughness=0.9)
 def M_concrete(m) = m | mat("concrete", color=(0.62,0.62,0.60), roughness=0.9)
 def M_paint_charcoal(m) = m | mat("paint_charcoal", color=(0.16,0.17,0.18), roughness=0.6)
+def M_acrylic_white(m) = m | mat("acrylic_white", color=(0.96,0.96,0.95), roughness=0.2)
+def M_plastic_red(m) = m | mat("plastic_red", color=(0.80,0.08,0.13), roughness=0.45)
+def M_plastic_yellow(m) = m | mat("plastic_yellow", color=(0.96,0.74,0.10), roughness=0.45)
+def M_plastic_green(m) = m | mat("plastic_green", color=(0.12,0.62,0.26), roughness=0.45)

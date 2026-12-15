@@ -466,6 +466,16 @@ the older till variant.
    234 × 159 straddling the −Y face. Same lane and same −15° tilt as the stand; 2 mm air to the
    cradle lips, ~8 mm to the cap. PIVOT: cradle centre AXIS: Z MOTION: follows tablet_stand swivel;
    lift out.
+5. qris_stand — 148 W × 210 H face (standing 203.6 H) × 80 D bent 3 mm acrylic_white A5 stand,
+   15° rearward lean, rounded front-bottom bend and flat rear foot. Raised geometric QR is decorative,
+   not scannable; blank logo zone and abstract print bars. PIVOT: none (static; counter prop).
+6. edc_terminal — 78 W × 168 L × 57 H body (80 W over grip ribs, 61.75 H with screen/keycaps),
+   silicone_grey body and plastic_black deck, screen_glow screen, 3 × 4 bakelite keypad with generic
+   0–9/*/# legends, grey/red/yellow/green function keys, nav keys, front chip slot and rear mag-stripe groove.
+   PIVOT: base centre AXIS: Z MOTION: lift 0–300.
+7. edc_card — 54 W × 86 L × 2 H paint_charcoal card (2.4 H with raised details), brass chip and
+   steel_brushed number bars; inserted 30 mm into the EDC slot.
+   PIVOT: card centre AXIS: Y MOTION: slide −Y 0–60.
 
 ## seat — Sofa and chair variants
 

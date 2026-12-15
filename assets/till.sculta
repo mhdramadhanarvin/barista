@@ -5,11 +5,13 @@
 #
 # Parts (exported GLB nodes):
 #   cash_drawer, cash_drawer_tray (same lane, nests inside the drawer cavity),
-#   tablet_stand, tablet (same lane, rests in the stand's cradle)
+#   tablet_stand, tablet (same lane, rests in the stand's cradle),
+#   qris_stand, edc_terminal, edc_card (card nests in the terminal slot)
 #
 # X lanes (mm):
 #   cash_drawer 0 (+ cash_drawer_tray, nested, not a separate lane),
-#   tablet_stand 500 (+ tablet, nested, not a separate lane)
+#   tablet_stand 500 (+ tablet, nested, not a separate lane),
+#   qris_stand 800, edc_terminal 1000 (+ edc_card, nested)
 #
 # Conventions: mm, Z-up, fronts face -Y, handles point +X. Each asset sits in its own
 #   X lane (>=50mm gaps); the engine re-centres every template on load.
@@ -26,6 +28,7 @@
 #   - Tablet cradle is tilted -15 deg about X; the mount height is sunk 20mm
 #     into the stand's cap (not flush) so the rotation-induced edge creep
 #     (rule 11) still lands on solid material, not air.
+#   - QRIS print is a decorative geometric QR pattern, not scannable.
 # ============================================================================
 
 units("mm")
@@ -79,6 +82,10 @@ def M_rattan(m) = m | mat("rattan", color=(0.78,0.62,0.38), roughness=0.75)
 def M_brick(m) = m | mat("brick", color=(0.62,0.30,0.22), roughness=0.9)
 def M_concrete(m) = m | mat("concrete", color=(0.62,0.62,0.60), roughness=0.9)
 def M_paint_charcoal(m) = m | mat("paint_charcoal", color=(0.16,0.17,0.18), roughness=0.6)
+def M_acrylic_white(m) = m | mat("acrylic_white", color=(0.96,0.96,0.95), roughness=0.2)
+def M_plastic_red(m) = m | mat("plastic_red", color=(0.80,0.08,0.13), roughness=0.45)
+def M_plastic_yellow(m) = m | mat("plastic_yellow", color=(0.96,0.74,0.10), roughness=0.45)
+def M_plastic_green(m) = m | mat("plastic_green", color=(0.12,0.62,0.26), roughness=0.45)
 
 # === CASH_DRAWER (X offset = 0 mm) === -----------------------------------
 # 410 W x 415 D x 100 H plastic_black housing, 5mm walls/top/bottom (practice
@@ -169,3 +176,111 @@ _screen_face = box(234, 2, 159, z0=25, at=(0, -15.5, 0))
 tablet = (M_plastic_black(_tab_body) | add(M_screen_glow(_screen_face)))
   | rot(-15, 0, 0)
   | move(STAND_X, 0, 170)
+
+# === QRIS_STAND (X offset = 800 mm) === -------------------------------------
+QRIS_X = 800
+# 148 W x 210 H, 3mm acrylic; side profile extruded along X. Profile uses a
+# segmented R10 inner bend, 13mm outer radius and 80mm rear foot. The face is
+# tilted 15deg toward +Y about its bottom edge; print relief is built flat in
+# that face frame, then shares the exact tilt and joins the continuous shell.
+# QR pattern is decorative only (not a scannable payload).
+_qris_profile = extrude2d([(52.9, 203.62), (2.73, 16.36), (2.33, 14.02), (2.36, 11.64), (2.82, 9.31), (3.7, 7.1), (4.97, 5.09), (6.59, 3.34), (8.49, 1.92), (10.63, 0.86), (12.92, 0.22), (15.28, 0.0), (80, 0), (80, 3), (15.28, 3), (13.46, 3.17), (11.7, 3.66), (10.06, 4.47), (8.59, 5.57), (7.35, 6.91), (6.37, 8.46), (5.7, 10.16), (5.34, 11.95), (5.32, 13.78), (5.63, 15.59), (55.8, 202.84)], z0=-74, z1=74) | rot(0,90,0) | rot(90,0,0) | bevel(sharp,0.8)
+_qris_shell = M_acrylic_white(_qris_profile)
+# A5 face frame: face front y=-1.5, bottom edge z=0. Decals are 1mm thick at
+# y=-1.5 (0.5mm proud, 0.5mm embedded, rule 4).
+# Literal coordinates from: python3 -c 'import random; r=random.Random(7); print([(round(-43.2+3.6*i,2),-1.5,round(76.8+3.6*j,2)) for j in range(25) for i in range(25) if not ((i<8 and j<8) or (i<8 and j>=17) or (i>=17 and j>=17) or i==6 or j==6) and r.random()<0.5])'
+_qr_data = box(3.2, 1, 3.2, at=[(-14.4, -1.5, 76.8), (-10.8, -1.5, 76.8), (-3.6, -1.5, 76.8), (3.6, -1.5, 76.8), (7.2, -1.5, 76.8), (14.4, -1.5, 76.8), (18.0, -1.5, 76.8), (21.6, -1.5, 76.8), (25.2, -1.5, 76.8), (28.8, -1.5, 76.8), (36.0, -1.5, 76.8), (39.6, -1.5, 76.8), (-7.2, -1.5, 80.4), (0.0, -1.5, 80.4), (7.2, -1.5, 80.4), (10.8, -1.5, 80.4), (14.4, -1.5, 80.4), (18.0, -1.5, 80.4), (25.2, -1.5, 80.4), (36.0, -1.5, 80.4), (43.2, -1.5, 80.4), (-14.4, -1.5, 84.0), (-10.8, -1.5, 84.0), (-3.6, -1.5, 84.0), (0.0, -1.5, 84.0), (7.2, -1.5, 84.0), (10.8, -1.5, 84.0), (21.6, -1.5, 84.0), (39.6, -1.5, 84.0), (-14.4, -1.5, 87.6), (-10.8, -1.5, 87.6), (-3.6, -1.5, 87.6), (0.0, -1.5, 87.6), (3.6, -1.5, 87.6), (21.6, -1.5, 87.6), (36.0, -1.5, 87.6), (-14.4, -1.5, 91.2), (-7.2, -1.5, 91.2), (10.8, -1.5, 91.2), (14.4, -1.5, 91.2), (21.6, -1.5, 91.2), (25.2, -1.5, 91.2), (28.8, -1.5, 91.2), (32.4, -1.5, 91.2), (36.0, -1.5, 91.2), (43.2, -1.5, 91.2), (-14.4, -1.5, 94.8), (-10.8, -1.5, 94.8), (-3.6, -1.5, 94.8), (0.0, -1.5, 94.8), (18.0, -1.5, 94.8), (21.6, -1.5, 94.8), (25.2, -1.5, 94.8), (36.0, -1.5, 94.8), (39.6, -1.5, 94.8), (43.2, -1.5, 94.8), (-14.4, -1.5, 102.0), (-10.8, -1.5, 102.0), (-3.6, -1.5, 102.0), (0.0, -1.5, 102.0), (3.6, -1.5, 102.0), (7.2, -1.5, 102.0), (32.4, -1.5, 102.0), (-39.6, -1.5, 105.6), (-36.0, -1.5, 105.6), (-32.4, -1.5, 105.6), (-25.2, -1.5, 105.6), (-18.0, -1.5, 105.6), (-14.4, -1.5, 105.6), (-10.8, -1.5, 105.6), (-7.2, -1.5, 105.6), (-3.6, -1.5, 105.6), (0.0, -1.5, 105.6), (3.6, -1.5, 105.6), (7.2, -1.5, 105.6), (10.8, -1.5, 105.6), (14.4, -1.5, 105.6), (25.2, -1.5, 105.6), (28.8, -1.5, 105.6), (32.4, -1.5, 105.6), (36.0, -1.5, 105.6), (39.6, -1.5, 105.6), (-39.6, -1.5, 109.2), (-36.0, -1.5, 109.2), (-32.4, -1.5, 109.2), (-28.8, -1.5, 109.2), (-25.2, -1.5, 109.2), (-18.0, -1.5, 109.2), (-10.8, -1.5, 109.2), (-7.2, -1.5, 109.2), (3.6, -1.5, 109.2), (10.8, -1.5, 109.2), (28.8, -1.5, 109.2), (32.4, -1.5, 109.2), (36.0, -1.5, 109.2), (-39.6, -1.5, 112.8), (-36.0, -1.5, 112.8), (-7.2, -1.5, 112.8), (0.0, -1.5, 112.8), (3.6, -1.5, 112.8), (7.2, -1.5, 112.8), (10.8, -1.5, 112.8), (14.4, -1.5, 112.8), (25.2, -1.5, 112.8), (39.6, -1.5, 112.8), (43.2, -1.5, 112.8), (-43.2, -1.5, 116.4), (-39.6, -1.5, 116.4), (-36.0, -1.5, 116.4), (-18.0, -1.5, 116.4), (-7.2, -1.5, 116.4), (10.8, -1.5, 116.4), (14.4, -1.5, 116.4), (21.6, -1.5, 116.4), (32.4, -1.5, 116.4), (36.0, -1.5, 116.4), (-43.2, -1.5, 120.0), (-39.6, -1.5, 120.0), (-36.0, -1.5, 120.0), (-25.2, -1.5, 120.0), (-7.2, -1.5, 120.0), (0.0, -1.5, 120.0), (3.6, -1.5, 120.0), (21.6, -1.5, 120.0), (32.4, -1.5, 120.0), (36.0, -1.5, 120.0), (39.6, -1.5, 120.0), (43.2, -1.5, 120.0), (-39.6, -1.5, 123.6), (-36.0, -1.5, 123.6), (-32.4, -1.5, 123.6), (-25.2, -1.5, 123.6), (-18.0, -1.5, 123.6), (-7.2, -1.5, 123.6), (10.8, -1.5, 123.6), (14.4, -1.5, 123.6), (18.0, -1.5, 123.6), (21.6, -1.5, 123.6), (28.8, -1.5, 123.6), (32.4, -1.5, 123.6), (43.2, -1.5, 123.6), (-32.4, -1.5, 127.2), (-25.2, -1.5, 127.2), (-18.0, -1.5, 127.2), (3.6, -1.5, 127.2), (21.6, -1.5, 127.2), (28.8, -1.5, 127.2), (-43.2, -1.5, 130.8), (-28.8, -1.5, 130.8), (-25.2, -1.5, 130.8), (-18.0, -1.5, 130.8), (-14.4, -1.5, 130.8), (-10.8, -1.5, 130.8), (-7.2, -1.5, 130.8), (7.2, -1.5, 130.8), (18.0, -1.5, 130.8), (28.8, -1.5, 130.8), (36.0, -1.5, 130.8), (39.6, -1.5, 130.8), (-39.6, -1.5, 134.4), (-36.0, -1.5, 134.4), (-28.8, -1.5, 134.4), (-25.2, -1.5, 134.4), (-18.0, -1.5, 134.4), (-10.8, -1.5, 134.4), (-3.6, -1.5, 134.4), (0.0, -1.5, 134.4), (3.6, -1.5, 134.4), (14.4, -1.5, 134.4), (28.8, -1.5, 134.4), (32.4, -1.5, 134.4), (36.0, -1.5, 134.4), (43.2, -1.5, 134.4), (-14.4, -1.5, 138.0), (-10.8, -1.5, 138.0), (0.0, -1.5, 138.0), (3.6, -1.5, 138.0), (-14.4, -1.5, 141.6), (-10.8, -1.5, 141.6), (-3.6, -1.5, 141.6), (0.0, -1.5, 141.6), (14.4, -1.5, 141.6), (-10.8, -1.5, 145.2), (-3.6, -1.5, 145.2), (0.0, -1.5, 145.2), (10.8, -1.5, 145.2), (14.4, -1.5, 145.2), (-10.8, -1.5, 148.8), (-7.2, -1.5, 148.8), (-3.6, -1.5, 148.8), (0.0, -1.5, 148.8), (3.6, -1.5, 148.8), (7.2, -1.5, 148.8), (10.8, -1.5, 148.8), (-14.4, -1.5, 152.4), (-7.2, -1.5, 152.4), (-3.6, -1.5, 152.4), (0.0, -1.5, 152.4), (3.6, -1.5, 152.4), (7.2, -1.5, 152.4), (-14.4, -1.5, 156.0), (-10.8, -1.5, 156.0), (-3.6, -1.5, 156.0), (3.6, -1.5, 156.0), (7.2, -1.5, 156.0), (14.4, -1.5, 156.0), (-3.6, -1.5, 159.6), (10.8, -1.5, 159.6), (14.4, -1.5, 159.6), (-14.4, -1.5, 163.2), (-10.8, -1.5, 163.2), (-7.2, -1.5, 163.2), (0.0, -1.5, 163.2), (3.6, -1.5, 163.2), (7.2, -1.5, 163.2)])
+# Finder patterns: 7-module outer ring 25.2mm, 1-module rim, 3x3 centre box.
+_qr_finders = [
+  box(25.2,1,25.2,at=(-32.4,-1.5,152.4)) | cut(box(18,2,18,at=(-32.4,-1.5,152.4))) | add(box(10.8,1,10.8,at=(-32.4,-1.5,152.4))),
+  box(25.2,1,25.2,at=(32.4,-1.5,152.4)) | cut(box(18,2,18,at=(32.4,-1.5,152.4))) | add(box(10.8,1,10.8,at=(32.4,-1.5,152.4))),
+  box(25.2,1,25.2,at=(-32.4,-1.5,87.6)) | cut(box(18,2,18,at=(-32.4,-1.5,87.6))) | add(box(10.8,1,10.8,at=(-32.4,-1.5,87.6)))
+]
+# Timing row 6 / column 6, alternating modules from index 8 through 16 between finder zones.
+_qr_timing = box(3.2,1,3.2, at=[(-14.4, -1.5, 98.4), (-21.6, -1.5, 105.6), (-7.2, -1.5, 98.4), (-21.6, -1.5, 112.8), (0.0, -1.5, 98.4), (-21.6, -1.5, 120.0), (7.2, -1.5, 98.4), (-21.6, -1.5, 127.2), (14.4, -1.5, 98.4), (-21.6, -1.5, 134.4)])
+# Red angular edge motifs and small top-right mark.
+_qr_red = extrude2d([(-74,70),(-74,150),(-39,110)], z0=1, z1=2) | rot(90,0,0)
+_qr_corner = extrude2d([(19,18),(74,18),(74,88)], z0=1, z1=2) | rot(90,0,0)
+_qr_gpn = extrude2d([(48,184),(60,184),(54,198)], z0=1, z1=2) | rot(90,0,0)
+# Logo zone and text-like print bars; no brand text.
+_qr_logo = box(40,1,12,at=(-45,-1.5,190))
+_qr_bars = [box(60,1,4,at=(0,-1.5,170)), box(45,1,3,at=(0,-1.5,177)),
+            box(50,1,3,at=(-20,-1.5,65)), box(70,1,2.5,at=(-10,-1.5,57)),
+            box(40,1,2.5,at=(-25,-1.5,50))]
+# Black QR, logo zone and bars as one material-pure union.
+_qr_black = M_plastic_black(_qr_data | add(_qr_finders) | add(_qr_timing) | add(_qr_logo) | add(_qr_bars))
+# Red motifs as separate material-pure union (each still straddles face).
+_qr_red_set = M_plastic_red(_qr_red | add(_qr_corner) | add(_qr_gpn))
+# PIVOT: none (static; counter prop).
+qris_stand = (_qris_shell
+  | add(_qr_red_set | rot(-15,0,0) | move(0,0,0.39))
+  | add(_qr_black | rot(-15,0,0) | move(0,0,0.39))
+  | move(QRIS_X,0,0))
+
+# === EDC_TERMINAL (X offset = 1000 mm) === ---------------------------------
+EDC_X = 1000
+# 78 W x 168 L x 57 H grey side shell, front at -Y. Sloped deck rises 8deg
+# from 30mm at front to a rear hump whose flat top is 57mm high from y=+40..+84.
+_edc_profile = [(-84,0),(-84,30),(30,46.02),(40,57),(84,57),(84,0)]
+_edc_body = extrude2d(_edc_profile, z0=-39, z1=39) | rot(0,90,0) | rot(90,0,0) | bevel(sharp,4)
+# Black top deck overlays the top profile by 3mm, inset 3mm each side.
+_edc_deck_profile = [(-84,33.03),(28.51,48.84),(38.67,60),(84,60),(84,54),(41.33,54),(31.49,43.2),(-84,26.97)]
+_edc_deck = extrude2d(_edc_deck_profile,z0=-36,z1=36) | rot(0,90,0) | rot(90,0,0)
+# 5 rubber grip ribs per side on the rear side walls, inset 1mm / proud 1mm.
+_edc_ribs_l = [box(2,24,3, at=(39,58,16+8*i)) for i in range(5)]
+_edc_ribs_r = [box(2,24,3, at=(-39,58,16+8*i)) for i in range(5)]
+# Deck-local key cluster: front y=-84,z=30 is local origin; local +Y runs
+# up the 8deg slope toward the screen. Keys are 4mm thick, straddling the black
+# deck top (embedded 2mm, 2mm proud). Numeric rows 30/44/58/72; top row 72 is
+# nearest the screen (1-2-3), front row 30 is nearest the slot (*-0-#).
+_edc_numeric = [box(14,9,4, at=(-20+16*(i%3), 30+14*floor(i/3), 3)) for i in range(12)]
+_edc_nav = [box(11,6,4, at=(-24+16*i, 96, 3)) for i in range(4)]
+def _key_plane(m) = m | rot(8,0,0) | move(0,-84,30)
+# Digits 0-9 use text3d; * and # use raised strokes because text3d rejects those glyphs.
+_edc_symbol_marks = [box(4.2,0.8,0.6) | move(-20,30,5.0),
+  box(4.2,0.8,0.6) | rot(0,0,60) | move(-20,30,5.0),
+  box(4.2,0.8,0.6) | rot(0,0,120) | move(-20,30,5.0),
+  box(0.8,4.2,0.6) | move(10.8,30,5.0), box(0.8,4.2,0.6) | move(13.2,30,5.0),
+  box(4.2,0.8,0.6) | move(12,28.8,5.0), box(4.2,0.8,0.6) | move(12,31.2,5.0)]
+_edc_digit_marks = [text3d("1",height=5,depth=0.6) | move(-20,72,4.7), text3d("2",height=5,depth=0.6) | move(-4,72,4.7), text3d("3",height=5,depth=0.6) | move(12,72,4.7),
+  text3d("4",height=5,depth=0.6) | move(-20,58,4.7), text3d("5",height=5,depth=0.6) | move(-4,58,4.7), text3d("6",height=5,depth=0.6) | move(12,58,4.7),
+  text3d("7",height=5,depth=0.6) | move(-20,44,4.7), text3d("8",height=5,depth=0.6) | move(-4,44,4.7), text3d("9",height=5,depth=0.6) | move(12,44,4.7),
+  text3d("0",height=5,depth=0.6) | move(-4,30,4.7)]
+_edc_bakelite = M_bakelite(_key_plane(_edc_numeric | add(_edc_nav)))
+_edc_legends = M_paper_filter(_key_plane(_edc_digit_marks | add(_edc_symbol_marks)))
+# Right-hand key column, top (near screen) to bottom (near slot):
+# grey round, red, yellow, green. Built flat then tilted with deck.
+_edc_fn_grey = M_silicone_grey(_key_plane(cyl(4.5,4,segs=16,axis=z,at=(27,72,3))))
+_edc_fn_red = M_plastic_red(_key_plane(box(12,9,4,at=(27,58,3))))
+_edc_fn_yellow = M_plastic_yellow(_key_plane(box(12,9,4,at=(27,44,3))))
+_edc_fn_green = M_plastic_green(_key_plane(box(16,12,4,at=(27,30,3))))
+# Screen bezel and lit glass: black rounded bezel slab straddles hump deck top
+# at z=60; glow screen 57x43 straddles the bezel top.
+_edc_bezel = box(60,44,2, at=(0,62,60))
+_edc_screen = box(57,43,1.5, at=(0,62,61))
+# Cuts after body/deck/key/screen union (rule 5):
+# chip slot front-facing 62W x 6H x 35 deep, centre z=10, overshoots -Y by 2mm.
+_edc_slot = box(62,37,6, at=(0,-67.5,10))
+# mag-stripe groove 3 wide (Z) x 12 deep (Y), across X on the rear hump face.
+_edc_mag_groove = box(82,14,3, at=(0,79,46))
+# PIVOT: base centre AXIS: Z MOTION: lift 0-300 (pick up, hand to customer).
+edc_terminal = (M_silicone_grey(_edc_body)
+  | add(M_plastic_black(_edc_deck))
+  | add(M_rubber(_edc_ribs_l)) | add(M_rubber(_edc_ribs_r))
+  | add(_edc_bakelite) | add(_edc_legends)
+  | add(_edc_fn_grey) | add(_edc_fn_red) | add(_edc_fn_yellow) | add(_edc_fn_green)
+  | add(M_plastic_black(_edc_bezel)) | add(M_screen_glow(_edc_screen))
+  | cut(_edc_slot) | cut(_edc_mag_groove)
+  | vcolor(color=(1,1,1),sun=(0.3,-0.5,0.8),ambient=0.45,ao=0.35,multiply=true))
+  | move(EDC_X,0,0)
+
+# === EDC_CARD (same lane as edc_terminal; nested, not a separate lane) === --
+# 54 W x 86 L x 2 H charcoal card; chip end enters the front slot 30mm, leaving
+# 56mm visible toward -Y. 4mm lateral and 2mm vertical air inside the slot.
+_edc_card_body = box(54,86,2,z0=9,at=(0,-97,0)) | bevel(vertical,3)
+_edc_card_chip = box(11,9,0.8,z0=10.6,at=(0,-60,0))
+_edc_card_nums = [box(12,2.5,0.8,z0=10.6,at=(-12,-104,0)), box(12,2.5,0.8,z0=10.6,at=(12,-104,0)),
+                  box(12,2.5,0.8,z0=10.6,at=(-12,-120,0)), box(12,2.5,0.8,z0=10.6,at=(12,-120,0))]
+# PIVOT: card centre AXIS: Y MOTION: slide -Y 0-60 (pull out of chip slot).
+edc_card = (M_paint_charcoal(_edc_card_body) | add(M_brass(_edc_card_chip)) | add(M_steel_brushed(_edc_card_nums)))
+  | move(EDC_X,0,0)

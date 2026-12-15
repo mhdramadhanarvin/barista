@@ -47,7 +47,7 @@ Batches: `bar tools manual espresso cups beans` (drink layer) + `furn clean pos 
 
 ## Cross-file conventions
 
-- **Palette is pasted, not imported.** `assets/_palette.sculta` holds 47 `def M_<name>(m)` macros; each batch carries a verbatim copy. Change it there, then paste into every batch.
+- **Palette is pasted, not imported.** `assets/_palette.sculta` holds 51 `def M_<name>(m)` macros; each batch carries a verbatim copy. Change it there, then paste into every batch.
 - **Batch file layout:** standard header (spec section, exported parts, X lanes, conventions) → `units("mm")` → palette → one `# === NAME (X offset = N mm) ===` section per asset. Keep header lanes and banners in sync with the `*_X` / `*_OFF` constants.
 - **Lanes:** each asset in its own +X lane, ≥50 mm gaps. Check lane collisions when adding assets.
 - **Axes:** mm, Z-up, fronts −Y, handles +X. Origin = bottom-centre of footprint (except `bar_pendant_lamp`: top of cable).
