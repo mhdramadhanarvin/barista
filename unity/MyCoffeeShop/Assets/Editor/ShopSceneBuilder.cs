@@ -27,6 +27,9 @@ public static class ShopSceneBuilder
     const float Work = 0.90f, Ledge = 1.10f, Ceil = 2.40f;       // worktop / customer ledge / fixture hang
     const float LedgeZ = 2.775f, BaristaFace = 2.075f;           // long-leg ledge centre / barista face
     const float WallZ = 0.05f, LeftX = 0.05f, RightX = 7.95f;    // inside wall faces
+    const float DoorX = 1.90f, FrontZ = 6f;
+    const float BarX = 1.20f, TillZ = 1.60f;
+    const float QueueX = LeftX + 0.25f, ExitX = BarX - 0.25f;
     const string GenDir = "Assets/Scenes/ShopScene";              // generated meshes, materials and textures
     const string FontDir = "Assets/Fonts/Caveat";
     static readonly string[,] MenuRows =
@@ -111,11 +114,21 @@ public static class ShopSceneBuilder
         {
             Place(front, "shop", new Vector3(i + 0.5f, 0, 6), 180, Align.Bottom, "wall_panel");
         }
-        Place(front, "shop", new Vector3(1.9f, 0, 6), 180, Align.Bottom, "cafe_door_frame", "cafe_door");
+        var door = Node(shell, "Door");
+        door.position = new Vector3(DoorX, 0, FrontZ);
+        var doorGroup = Place(door, "shop", door.position, 180, Align.Bottom, "cafe_door_frame", "cafe_door");
+        var lb = Bnd(doorGroup, "cafe_door");
+        var hinge = Node(doorGroup, "DoorHinge");
+        hinge.position = new Vector3(lb.min.x, 0, lb.center.z);
+        doorGroup.Find("cafe_door").SetParent(hinge, true);
+        foreach (var t in hinge.GetComponentsInChildren<Transform>(true))
+        {
+            GameObjectUtility.SetStaticEditorFlags(t.gameObject, 0);
+        }
         Place(front, "shop", new Vector3(5.6f, 0.9f, 6), 180, Align.Bottom, "window_frame", "window_glass");
 
         // §3.1 L counter (customer side +Z) + 4 stools on its authored seat anchors.
-        var counter = Place(counterL, "counter", new Vector3(1.20f, 0, 0.30f), 0, Align.Min, "bar_counter_l");
+        var counter = Place(counterL, "counter", new Vector3(BarX, 0, 0.30f), 0, Align.Min, "bar_counter_l");
         for (int s = 0; s < 4; s++)
         {
             Place(counterL, "counter", new Vector3(2.80f + s * 0.6f, 0, 3.10f), 0, Align.Bottom, "bar_stool_high");
@@ -151,9 +164,9 @@ public static class ShopSceneBuilder
         Place(props, "tools", new Vector3(1.85f, Work, 1.18f), 90, Align.Bottom, "hand_grinder", "hand_grinder_crank");
 
         // §3.5 till: drawer + tablet on the short-leg worktop facing the queue (-X), card reader on the ledge.
-        var drawer = Place(till, "till", new Vector3(1.86f, Work, 1.60f), -90, Align.Bottom, "cash_drawer", "cash_drawer_tray");
+        var drawer = Place(till, "till", new Vector3(1.86f, Work, TillZ), -90, Align.Bottom, "cash_drawer", "cash_drawer_tray");
         Place(till, "till", TopOf(drawer, "cash_drawer"), -90, Align.Bottom, "tablet_stand", "tablet");
-        Place(till, "pos", new Vector3(1.40f, Ledge, 1.60f), -90, Align.Bottom, "card_reader");
+        Place(till, "pos", new Vector3(1.40f, Ledge, TillZ), -90, Align.Bottom, "card_reader");
         Place(till, "pos", new Vector3(1.85f, Work, 0.75f), -90, Align.Bottom, "receipt_printer", "receipt_paper");
         Place(till, "promo", new Vector3(1.40f, Ledge, 1.10f), 0, Align.Bottom, "flyer_stack");
         Place(till, "plants", new Vector3(1.40f, Ledge, 0.70f), 0, Align.Bottom, "plant_succulent", "plant_succulent_foliage");
@@ -223,31 +236,41 @@ public static class ShopSceneBuilder
         // Spawns and despawns happen off-screen (checked in Validate), 4-9 s apart, 1 ordering + 4 queued.
         var spawner = customers.gameObject.AddComponent<CustomerSpawner>();
         spawner.template = CustomerTemplate(customers);
-        // Route points are scene objects (Characters/CustomerRoute/*): drag them in the editor to retune the
-        // loop; the spawner reads .position at runtime and orderPoint's Y rotation is the facing yaw.
-        var route = Node(customers, "CustomerRoute");
+        var doorComp = door.gameObject.AddComponent<ShopDoor>();
+        doorComp.leaf = hinge;
+        doorComp.watch = customers;
+        doorComp.openClips = AssetDatabase.FindAssets("doorOpen t:AudioClip", new[] { "Assets/Audio/Door" })
+            .Select(g => AssetDatabase.LoadAssetAtPath<AudioClip>(AssetDatabase.GUIDToAssetPath(g))).ToArray();
+        doorComp.closeClips = AssetDatabase.FindAssets("doorClose t:AudioClip", new[] { "Assets/Audio/Door" })
+            .Select(g => AssetDatabase.LoadAssetAtPath<AudioClip>(AssetDatabase.GUIDToAssetPath(g))).ToArray();
+        if (doorComp.openClips.Length == 0 || doorComp.closeClips.Length == 0)
+        {
+            fails.Add("no door clips in Assets/Audio/Door");
+        }
+        CameraAudio(door.GetComponent<AudioSource>());
+        // Route points are scene objects derived from the door/bar constants: door-side points are parented
+        // under Shell/Door, bar-side points under Bar/Till, so dragging either moves its waypoints; the
+        // spawner reads .position at runtime and orderPoint's Y rotation is the facing yaw.
         spawner.entryPath = new[]
         {
-            Point(route, "Entry_0_Spawn", new Vector3(1.90f, 0, 8.00f)),
-            Point(route, "Entry_1", new Vector3(1.90f, 0, 5.40f)),
-            Point(route, "Entry_2", new Vector3(1.20f, 0, 5.05f)),
-            Point(route, "Entry_3", new Vector3(0.30f, 0, 5.05f)),
+            Point(door, "Entry_0_Spawn", new Vector3(DoorX, 0, FrontZ + 2.0f)),
+            Point(door, "Entry_1_Inside", new Vector3(DoorX, 0, FrontZ - 1.0f)),
+            Point(door, "Entry_2_LaneHead", new Vector3(QueueX, 0, FrontZ - 1.0f)),
         };
         spawner.queueSlots = new[]
         {
-            Point(route, "Slot_0", new Vector3(0.30f, 0, 2.30f)),
-            Point(route, "Slot_1", new Vector3(0.30f, 0, 3.00f)),
-            Point(route, "Slot_2", new Vector3(0.30f, 0, 3.70f)),
-            Point(route, "Slot_3", new Vector3(0.30f, 0, 4.40f)),
+            Point(till, "Slot_0", new Vector3(QueueX, 0, TillZ + 0.70f)),
+            Point(till, "Slot_1", new Vector3(QueueX, 0, TillZ + 1.40f)),
+            Point(till, "Slot_2", new Vector3(QueueX, 0, TillZ + 2.10f)),
+            Point(till, "Slot_3", new Vector3(QueueX, 0, TillZ + 2.80f)),
         };
-        spawner.orderPoint = Point(route, "OrderPoint", new Vector3(0.85f, 0, 1.60f), 90);
+        spawner.orderPoint = Point(till, "OrderPoint", new Vector3(BarX - 0.35f, 0, TillZ), 90);
         spawner.exitPath = new[]
         {
-            Point(route, "Exit_0", new Vector3(0.95f, 0, 1.95f)),
-            Point(route, "Exit_1", new Vector3(0.95f, 0, 4.80f)),
-            Point(route, "Exit_2", new Vector3(1.60f, 0, 5.30f)),
-            Point(route, "Exit_3", new Vector3(1.90f, 0, 5.60f)),
-            Point(route, "Exit_4_Spawn", new Vector3(1.90f, 0, 8.00f)),
+            Point(till, "Exit_0", new Vector3(ExitX, 0, TillZ + 0.35f)),
+            Point(door, "Exit_1", new Vector3(ExitX, 0, FrontZ - 1.2f)),
+            Point(door, "Exit_2_Inside", new Vector3(DoorX, 0, FrontZ - 1.0f)),
+            Point(door, "Exit_3_Spawn", new Vector3(DoorX, 0, FrontZ + 2.0f)),
         };
         for (int s = 0; s < 4; s++)
         {
@@ -335,7 +358,7 @@ public static class ShopSceneBuilder
         scenes.Insert(0, new EditorBuildSettingsScene(ScenePath, true));
         EditorBuildSettings.scenes = scenes.ToArray();
 
-        Validate(shop, shell, front, counter, prepCounter, cam, rig);
+        Validate(shop, shell, front, counter, prepCounter, door, hinge, cam, rig);
         if (fails.Count > 0)
         {
             throw new Exception($"ShopSceneBuilder: {fails.Count} check(s) failed (scene saved for inspection):\n  " + string.Join("\n  ", fails));
@@ -343,7 +366,7 @@ public static class ShopSceneBuilder
     }
 
     // §10 assertions. Appends to `fails`; Build throws after saving so the failing scene can be inspected.
-    static void Validate(Transform shop, Transform shell, Transform front, Transform counter, Transform prepCounter, Camera cam, ShopCameraRig rig)
+    static void Validate(Transform shop, Transform shell, Transform front, Transform counter, Transform prepCounter, Transform door, Transform hinge, Camera cam, ShopCameraRig rig)
     {
         var characters = shop.Find("Characters");
 
@@ -363,7 +386,8 @@ public static class ShopSceneBuilder
             .ToList();
         items.Add(("bar_counter_l long leg", Rect.MinMaxRect(1.45f, 2.075f, 5.05f, 2.725f)));
         items.Add(("bar_counter_l short leg", Rect.MinMaxRect(1.45f, 0.30f, 2.10f, BaristaFace - 0.01f)));
-        items.Add(("door swing zone", Rect.MinMaxRect(1.40f, 5.10f, 2.40f, 6.00f)));
+        var doorZone = Rect.MinMaxRect(DoorX - 0.5f, FrontZ - 0.9f, DoorX + 0.5f, FrontZ);
+        items.Add(("door swing zone", doorZone));
         for (int i = 0; i < items.Count; i++)
         {
             for (int j = i + 1; j < items.Count; j++)
@@ -398,7 +422,8 @@ public static class ShopSceneBuilder
         }
         pts.AddRange(new[] { new Vector3(l.min.x, l.max.y, l.min.z), new Vector3(l.max.x, l.max.y, l.min.z),
             new Vector3(l.min.x, l.max.y, l.max.z), new Vector3(l.max.x, l.max.y, l.max.z) });
-        pts.AddRange(new[] { new Vector3(1.4f, 0, 6), new Vector3(2.4f, 0, 6), new Vector3(1.4f, 2.2f, 6), new Vector3(2.4f, 2.2f, 6) });
+        pts.AddRange(new[] { new Vector3(DoorX - 0.5f, 0, FrontZ), new Vector3(DoorX + 0.5f, 0, FrontZ),
+            new Vector3(DoorX - 0.5f, 2.2f, FrontZ), new Vector3(DoorX + 0.5f, 2.2f, FrontZ) });
         foreach (var aspect in new[] { 16f / 9, 19.5f / 9, 4f / 3 })
         {
             cam.aspect = aspect;
@@ -436,6 +461,16 @@ public static class ShopSceneBuilder
         cam.ResetAspect();
         cam.fieldOfView = rig.verticalFov;
 
+        // 3c. Customer root is the feet centre: waypoint, mesh and footstep audio coincide.
+        var tpl = spawner.template.transform;
+        var tb = Bnd(tpl);
+        var feet = new Vector3(tb.center.x, tb.min.y, tb.center.z);
+        if ((feet - tpl.position).magnitude > 0.01f || spawner.template.body.localPosition != Vector3.zero
+            || tpl.GetComponent<AudioSource>() == null)
+        {
+            fails.Add($"customer template feet {feet:F3} vs root {tpl.position:F3} (body local {spawner.template.body.localPosition:F3})");
+        }
+
         // 9. Wall mounts: nothing on the back wall (XY rects) or the right wall (ZY rects) hangs through
         // anything else. Items stacked on another mount are exempt: their wall rects overlap by design.
         // Lights, particle systems and the outdoor backdrop are not wall mounts (no renderer / outside the room).
@@ -449,8 +484,25 @@ public static class ShopSceneBuilder
         CheckMounts(mounts.Where(m => m.b.max.x > 7.90f && m.b.min.x < 8.02f).ToList(),
             b => Rect.MinMaxRect(b.min.z, b.min.y, b.max.z, b.max.y), "right wall");
 
-        // 10. Customer routes: a 0.30 m foot square stays clear of every floor item (door swing excepted).
+        // Door swings inward and stays inside the reserved swing zone.
+        var doorComp = door.GetComponent<ShopDoor>();
+        hinge.localRotation = Quaternion.Euler(0, doorComp.openAngle, 0);
+        var open = Bnd(hinge);
+        hinge.localRotation = Quaternion.identity;
+        var openXZ = XZ(open);
+        if (open.max.z > FrontZ + 0.01f)
+        {
+            fails.Add("door swings outward — flip openAngle sign");
+        }
+        if (openXZ.xMin < doorZone.xMin - 0.001f || openXZ.xMax > doorZone.xMax + 0.001f
+            || openXZ.yMin < doorZone.yMin - 0.001f || openXZ.yMax > doorZone.yMax + 0.001f)
+        {
+            fails.Add($"door open bbox {openXZ} outside door swing zone {doorZone}");
+        }
+
+        // 10. Customer routes: a 0.30 m foot square stays clear of every floor item and the open door leaf.
         var walkItems = items.Where(i => i.name != "door swing zone").ToList();
+        walkItems.Add(("cafe_door open", openXZ));
         var entry = spawner.entryPath.Select(t => t.position).ToArray();
         var exitRoute = spawner.exitPath.Select(t => t.position).ToArray();
         var routes = new[]
@@ -680,6 +732,13 @@ public static class ShopSceneBuilder
     {
         var root = Place(parent, "people", Vector3.zero, 0, Align.Bottom, Rig("customer"));
         root.name = "CustomerTemplate";
+        root.localPosition = Vector3.zero;
+        var b = Bnd(root);   // feet centre: bottom-centre of the figure
+        var delta = new Vector3(root.position.x - b.center.x, root.position.y - b.min.y, root.position.z - b.center.z);
+        foreach (Transform part in root)
+        {
+            part.position += delta;
+        }
         var body = Node(root, "Body");
         foreach (var part in root.Cast<Transform>().Where(t => t != body).ToList())
         {
@@ -708,18 +767,22 @@ public static class ShopSceneBuilder
         {
             fails.Add("no footstep clips in Assets/Audio/Footsteps");
         }
-        var src = root.GetComponent<AudioSource>();
-        src.playOnAwake = false;
-        src.spatialBlend = 0.8f;
-        src.rolloffMode = AudioRolloffMode.Linear;
-        src.minDistance = 8;    // camera sits ~10-12 m away
-        src.maxDistance = 30;
+        CameraAudio(root.GetComponent<AudioSource>());
         foreach (var t in root.GetComponentsInChildren<Transform>(true))
         {
             GameObjectUtility.SetStaticEditorFlags(t.gameObject, 0);   // it moves: no static batching
         }
         root.gameObject.SetActive(false);
         return w;
+    }
+
+    static void CameraAudio(AudioSource s)
+    {
+        s.playOnAwake = false;
+        s.spatialBlend = 0.8f;
+        s.rolloffMode = AudioRolloffMode.Linear;
+        s.minDistance = 8;    // camera sits ~10-12 m away
+        s.maxDistance = 30;
     }
 
     // Chalk menu on the board's recessed face (front plane 28 mm from the back): Caveat SDF, off-white face

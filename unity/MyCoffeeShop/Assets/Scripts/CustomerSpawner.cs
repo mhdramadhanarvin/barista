@@ -5,8 +5,9 @@ using UnityEngine;
 // First customer loop: spawn off-screen outside the door, walk in, queue along the left wall, order at the till
 // for orderSeconds, then walk back out and despawn. line[0] stands at orderPoint, line[i] at queueSlots[i - 1];
 // whoever leaves line[0] moves everyone up one spot (FIFO).
-// Route points are scene Transforms (Shop/Characters/CustomerRoute/*) so they can be dragged in the editor;
-// the spawner reads their positions at runtime. orderPoint's Y rotation is the facing yaw.
+// Route points are scene Transforms (Shop/Shell/Door/Entry_* and Shop/Bar/Till/Slot_*/OrderPoint/Exit_*) so
+// they can be dragged in the editor; the spawner reads their positions at runtime. orderPoint's Y rotation
+// is the facing yaw.
 // ponytail: no avoidance, entering and leaving customers can brush past each other near the door; add
 // per-segment reservations when the crossing shows.
 public class CustomerSpawner : MonoBehaviour
