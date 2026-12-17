@@ -2,6 +2,11 @@
 # Blueprint SVGs are ~9 MB total and fully rewritten on every build (noisy diffs).
 assets/*_blueprint.svg
 
+# Fetched by ./fetch_textures.sh (CC0 ambientCG, ~73 MB). Their .meta files stay tracked so GUIDs
+# (and the ShopScene/Surfaces material links) survive. Fresh clone: run the script BEFORE opening
+# Unity, or Unity deletes the orphan .meta files.
+unity/MyCoffeeShop/Assets/Textures/Surfaces/*.jpg
+
 # Kept on purpose (do NOT ignore):
 #   public/*.glb          the deliverable the game loads; building needs ../sculta
 #   assets/*_preview.png  small (~35 KB each), lets reviewers see changes on GitHub
@@ -18,3 +23,4 @@ Thumbs.db
 .tokensave/
 .claude/settings.local.json
 .playwright-mcp/
+opencode.json
