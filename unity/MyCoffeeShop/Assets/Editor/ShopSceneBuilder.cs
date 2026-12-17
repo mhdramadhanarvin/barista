@@ -6,9 +6,12 @@ using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.TextCore.LowLevel;
+using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
 // Builds Assets/Scenes/ShopScene.unity (room shell + bar station, dollhouse cutaway) from the Sculta GLBs
@@ -19,6 +22,7 @@ using Object = UnityEngine.Object;
 // Rerun after a layout edit or a GLB rebuild: Tools > Build Shop Scene, or
 //   Unity -batchmode -nographics -quit -projectPath . -executeMethod ShopSceneBuilder.Build
 // Materials named in SurfaceTile get Shop/SurfaceTriplanar when ./fetch_textures.sh has been run (ApplySurfaces).
+// Gameplay wiring: BaristaStation (tap boxes on machine/pitcher, cup templates on Bar/Till/ServeSpot), CustomerSpawner, DayManager UI (BuildUI).
 public static class ShopSceneBuilder
 {
     const string ScenePath = "Assets/Scenes/ShopScene.unity";
@@ -35,17 +39,25 @@ public static class ShopSceneBuilder
     const string SurfaceTexDir = "Assets/Textures/Surfaces";                // fetch_textures.sh output (CC0 ambientCG)
     const string FontDir = "Assets/Fonts/Caveat";
 
-    // Triplanar tile size (m) per palette material; only these get Shop/SurfaceTriplanar.
-    static readonly Dictionary<string, float> SurfaceTile = new()
+    // Triplanar look per palette material; only these get Shop/SurfaceTriplanar. tile: texture size (m);
+    // detail: albedo luminance strength; rough: roughness-detail strength (smoothness varies around the palette value).
+    static readonly Dictionary<string, (float tile, float detail, float rough)> SurfaceTile = new()
     {
-        ["oak"] = 1.0f, ["walnut"] = 1.0f, ["concrete"] = 2.0f, ["marble"] = 0.8f, ["brick"] = 0.5f, ["tile_terracotta"] = 0.5f,
-        ["leather_brown"] = 0.4f, ["paper_kraft"] = 0.4f, ["velvet_green"] = 0.3f, ["rattan"] = 0.25f, ["cloth_linen"] = 0.25f,
+        ["oak"] = (1.0f, 1f, 0.5f), ["walnut"] = (1.0f, 1f, 0.5f), ["concrete"] = (2.0f, 1f, 0.5f), ["marble"] = (0.8f, 1f, 0.5f),
+        ["brick"] = (0.5f, 1f, 0.5f), ["tile_terracotta"] = (0.5f, 1f, 0.5f), ["leather_brown"] = (0.4f, 1f, 0.5f),
+        ["paper_kraft"] = (0.4f, 1f, 0.5f), ["velvet_green"] = (0.3f, 1f, 0.5f), ["rattan"] = (0.25f, 1f, 0.5f),
+        ["cloth_linen"] = (0.25f, 1f, 0.5f),
+        // Phase 0b: metal, paint, plastic, ceramic, rubber, soil, leaves; low detail so the palette colour still reads.
+        ["steel_brushed"] = (0.3f, 0.3f, 0.5f), ["steel_polished"] = (0.5f, 0.2f, 0.3f), ["chrome"] = (0.5f, 0.2f, 0.3f),
+        ["brass"] = (0.5f, 0.2f, 0.3f), ["aluminium_cast"] = (0.5f, 0.2f, 0.3f),
+        ["paint_cream"] = (1.0f, 0.35f, 0.5f), ["paint_sage"] = (1.0f, 0.35f, 0.5f), ["paint_charcoal"] = (1.0f, 0.35f, 0.5f),
+        ["plastic_black"] = (0.3f, 0.3f, 0.5f), ["bakelite"] = (0.3f, 0.3f, 0.5f),
+        ["ceramic_white"] = (0.3f, 0.3f, 0.3f), ["ceramic_glaze_ink"] = (0.3f, 0.3f, 0.3f), ["stoneware_matte"] = (0.3f, 0.3f, 0.3f),
+        ["grounds"] = (0.3f, 1f, 0.5f), ["rubber"] = (0.3f, 0.5f, 0.5f), ["silicone_grey"] = (0.3f, 0.5f, 0.5f),
+        ["leaf_green"] = (0.15f, 0.5f, 0.5f), ["leaf_dark"] = (0.15f, 0.5f, 0.5f),   // look-dev: drop if leaves read as plaster
     };
-    static readonly string[,] MenuRows =
-    {
-        { "Espresso", "18.000" }, { "Americano", "22.000" }, { "Kopi Susu Gula Aren", "25.000" },
-        { "Cappuccino", "28.000" }, { "Caffè Latte", "30.000" }, { "V60 Manual Brew", "35.000" },
-    };
+    // Every glyph the HUD, order bubbles and summary can print, pre-added to the dynamic Caveat SDF atlas.
+    static readonly string Ascii = new string(Enumerable.Range(32, 95).Select(i => (char)i).ToArray()) + "è";
 
     public enum Align { Bottom, Top, Min, Back, Front, Left, Right }
 
@@ -157,7 +169,7 @@ public static class ShopSceneBuilder
         var mat = Place(prep, "bar", new Vector3(3.80f, Work, 0.25f), 0, Align.Bottom, "bar_tamp_mat");
         Place(prep, "espresso", TopOf(mat), 0, Align.Bottom, "tamper");
         Place(prep, "espresso", new Vector3(3.80f, Work, 0.50f), 0, Align.Bottom, "portafilter", "pf_basket");
-        Place(prep, "espresso", new Vector3(3.50f, Work, 0.58f), 0, Align.Bottom, "milk_pitcher", "milk_pitcher_milk", "milk_pitcher_foam");
+        var pitcher = Place(prep, "espresso", new Vector3(3.50f, Work, 0.58f), 0, Align.Bottom, "milk_pitcher", "milk_pitcher_milk", "milk_pitcher_foam");
 
         // §3.4 customer ledge (z 2.575..2.975, top 1.10); ticket rail on the upstand's barista face.
         Place(props, "furn", new Vector3(2.10f, Ledge, LedgeZ), 0, Align.Bottom, "napkin_holder");
@@ -332,6 +344,28 @@ public static class ShopSceneBuilder
         // Sun through the right-wall window: backdrop, light shaft, floor patch, warm spot, dust (all faked,
         // because URP Mobile has no volumetrics and additional lights cast no shadows).
         AddSunshine(window, lighting, Bnd(win, "window_glass"), Bnd(rug).max.y + 0.003f);
+
+        // Tap-to-serve: the machine and pitcher take taps; each recipe's cup waits inactive on the ledge serve spot
+        // (under Characters: it moves, so no static batching and outside the tris budget) until BaristaStation clones it.
+        var serve = Point(till, "ServeSpot", new Vector3(1.40f, Ledge, 1.85f));
+        var station = bar.gameObject.AddComponent<BaristaStation>();
+        station.machine = TapBox(machine);
+        station.pitcher = TapBox(pitcher);
+        var drinks = Node(characters, "Drinks");
+        station.cups = Menu.Recipes.Select(r =>
+        {
+            var cup = Place(drinks, "cups", serve.position, 0, Align.Bottom, r.cup);
+            TapBox(cup);
+            foreach (var t in cup.GetComponentsInChildren<Transform>(true))
+            {
+                GameObjectUtility.SetStaticEditorFlags(t.gameObject, 0);   // it moves: no static batching
+            }
+            cup.gameObject.SetActive(false);
+            return cup.gameObject;
+        }).ToArray();
+        spawner.station = station;
+        spawner.font = ChalkFont(Ascii);
+        spawner.day = BuildUI(spawner, station);
 
         // §8 camera: fixed diorama view looking -Z; storefront layer culled.
         var camGo = new GameObject("MainCamera");
@@ -568,11 +602,29 @@ public static class ShopSceneBuilder
             }
         }
 
-        // 8. Budget: visible static tris (characters sit in the headroom, §10.8).
+        // 11. Tap-to-serve: station wired with a cup per recipe, and the serve spot is clear ledge (no ledge prop on it).
+        var serveSpot = shop.Find("Bar/Till/ServeSpot");
+        var station = shop.GetComponentInChildren<BaristaStation>(true);
+        if (serveSpot == null || station == null || station.machine == null || station.pitcher == null
+            || station.cups == null || station.cups.Length != Menu.Recipes.Length || station.cups.Any(c => c == null))
+        {
+            fails.Add("tap-to-serve wiring incomplete (Bar/Till/ServeSpot, BaristaStation machine/pitcher/cups)");
+        }
+        else
+        {
+            var sp = serveSpot.position;
+            var spot = Rect.MinMaxRect(sp.x - 0.08f, sp.z - 0.08f, sp.x + 0.08f, sp.z + 0.08f);
+            foreach (var g in placed.Where(g => !g.IsChildOf(characters) && Mathf.Abs(Bnd(g).min.y - Ledge) < 0.02f))
+            {
+                if (XZ(Bnd(g)).Overlaps(spot)) fails.Add($"serve spot overlaps {g.name} {XZ(Bnd(g))}");
+            }
+        }
+
+        // 8. Budget: visible static tris (characters sit in the headroom, §10.8). 180k → 190k for the till port (QRIS + EDC, +7k).
         long tris = shop.GetComponentsInChildren<MeshFilter>(true)
             .Where(f => f.sharedMesh != null && f.gameObject.layer != FrontLayer && !f.transform.IsChildOf(characters))
             .Sum(f => Enumerable.Range(0, f.sharedMesh.subMeshCount).Sum(i => (long)f.sharedMesh.GetIndexCount(i)) / 3);
-        if (tris > 180000) fails.Add($"tris {tris} > 180k");
+        if (tris > 190000) fails.Add($"tris {tris} > 190k");
         Debug.Log($"ShopSceneBuilder: {placed.Count} groups, {tris} tris, pocket {pocket:F3}, queue {queue:F3}, exit {exit:F3} -> {ScenePath}");
     }
 
@@ -680,6 +732,17 @@ public static class ShopSceneBuilder
     {
         var b = Bnd(t, part);
         return new Vector3(b.center.x, b.max.y, b.center.z);
+    }
+
+    // Tap target for BaristaStation: a box around the group's rendered bounds, at least 0.35 m so small props stay
+    // tappable on a phone. Assumes yaw 0 and unit scale (true for every caller).
+    static BoxCollider TapBox(Transform t)
+    {
+        var b = Bnd(t);
+        var c = t.gameObject.AddComponent<BoxCollider>();
+        c.center = t.InverseTransformPoint(b.center);
+        c.size = Vector3.Max(b.size, Vector3.one * 0.35f);
+        return c;
     }
 
     static Rect XZ(Bounds b) => Rect.MinMaxRect(b.min.x, b.min.z, b.max.x, b.max.z);
@@ -804,9 +867,9 @@ public static class ShopSceneBuilder
     static void AddChalkMenu(Transform board)
     {
         var text = "<align=center><size=140%>Menu Kopi</size></align>\n";
-        for (int i = 0; i < MenuRows.GetLength(0); i++)
+        foreach (var r in Menu.Recipes)
         {
-            text += $"<align=left>{MenuRows[i, 0]}<line-height=0>\n<align=right>Rp {MenuRows[i, 1]}</line-height>\n";
+            text += $"<align=left>{r.name}<line-height=0>\n<align=right>Rp {Menu.Rp(r.price)}</line-height>\n";
         }
         var b = Bnd(board);
         var go = new GameObject("MenuText", typeof(RectTransform));
@@ -824,6 +887,63 @@ public static class ShopSceneBuilder
         tmp.horizontalMapping = TextureMappingOptions.Paragraph;   // continuous chalk grain
         tmp.verticalMapping = TextureMappingOptions.Paragraph;
         go.AddComponent<ChalkWriter>();
+    }
+
+    // Screen-space HUD (day, clock, money, station prompt) and the end-of-day summary, at the scene root (outside Shop,
+    // so Validate's Shop checks don't see it). The project runs the Input System only: InputSystemUIInputModule, whose
+    // editor Reset assigns the default UI actions on AddComponent.
+    static DayManager BuildUI(CustomerSpawner spawner, BaristaStation station)
+    {
+        var font = ChalkFont(Ascii);
+        var ui = new GameObject("GameUI", typeof(RectTransform));
+        ui.AddComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
+        var scaler = ui.AddComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920, 1080);
+        scaler.matchWidthOrHeight = 0.5f;
+        ui.AddComponent<GraphicRaycaster>();
+        new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
+
+        RectTransform Rect(Transform parent, string name, Vector2 anchor, Vector2 pos, Vector2 size)
+        {
+            var rt = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
+            rt.SetParent(parent, false);
+            rt.anchorMin = rt.anchorMax = rt.pivot = anchor;
+            rt.anchoredPosition = pos;
+            rt.sizeDelta = size;
+            return rt;
+        }
+        TextMeshProUGUI Label(RectTransform rt, TextAlignmentOptions align)
+        {
+            var t = rt.gameObject.AddComponent<TextMeshProUGUI>();
+            t.font = font;
+            t.fontSize = 64;
+            t.alignment = align;
+            t.raycastTarget = false;
+            return t;
+        }
+
+        var day = ui.AddComponent<DayManager>();
+        day.spawner = spawner;
+        day.station = station;
+        day.hud = Label(Rect(ui.transform, "HUD", new Vector2(0, 1), new Vector2(40, -30), new Vector2(1400, 200)), TextAlignmentOptions.TopLeft);
+
+        var summary = Rect(ui.transform, "Summary", new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+        summary.anchorMin = Vector2.zero;
+        summary.anchorMax = Vector2.one;
+        summary.gameObject.AddComponent<Image>().color = new Color(0, 0, 0, 0.75f);   // also blocks scene taps
+        day.summary = summary.gameObject;
+        day.summaryText = Label(Rect(summary, "SummaryText", new Vector2(0.5f, 0.5f), new Vector2(0, 80), new Vector2(1000, 600)), TextAlignmentOptions.Center);
+        var button = Rect(summary, "NextDay", new Vector2(0.5f, 0.5f), new Vector2(0, -320), new Vector2(480, 120));
+        var img = button.gameObject.AddComponent<Image>();
+        img.color = new Color(0.93f, 0.87f, 0.75f);
+        day.nextDay = button.gameObject.AddComponent<Button>();
+        day.nextDay.targetGraphic = img;
+        var label = Label(Rect(button, "Label", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(480, 120)), TextAlignmentOptions.Center);
+        label.text = "Next day";
+        label.color = new Color(0.20f, 0.13f, 0.08f);
+        summary.gameObject.SetActive(false);
+        return day;
     }
 
     static TMP_FontAsset ChalkFont(string text)
@@ -992,12 +1112,13 @@ public static class ShopSceneBuilder
             for (int i = 0; i < mats.Length; i++)
             {
                 var src = mats[i];
-                if (src == null || !SurfaceTile.TryGetValue(src.name, out var tile))
+                if (src == null || !SurfaceTile.TryGetValue(src.name, out var s))
                 {
                     continue;
                 }
                 var albedo = SurfaceTexture(src.name, "albedo", false);
                 var normal = SurfaceTexture(src.name, "normal", true);
+                var rough = SurfaceTexture(src.name, "rough", false);
                 if (albedo == null || normal == null)
                 {
                     continue;
@@ -1011,7 +1132,13 @@ public static class ShopSceneBuilder
                     m.SetFloat("_Smoothness", 1 - src.GetFloat("roughnessFactor"));
                     m.SetTexture("_BaseMap", albedo);
                     m.SetTexture("_BumpMap", normal);
-                    m.SetFloat("_TileSize", tile);
+                    m.SetFloat("_TileSize", s.tile);
+                    m.SetFloat("_Detail", s.detail);
+                    if (rough != null)
+                    {
+                        m.SetTexture("_RoughMap", rough);
+                        m.SetFloat("_RoughDetail", s.rough);
+                    }
                     m.SetFloat("_ObjectSpace", obj ? 1 : 0);
                     m.SetFloat("_VertexColor", vc ? 1 : 0);
                     if (obj) m.EnableKeyword("_OBJECT_SPACE");
@@ -1033,7 +1160,7 @@ public static class ShopSceneBuilder
         }
     }
 
-    // Import settings applied once: 1K, mipmaps (the shader reads the smallest mip as the mean), repeat, normal map type.
+    // Import settings applied once: 1K, mipmaps (the shader reads the smallest mip as the mean), repeat, normal map type, linear roughness.
     static Texture2D SurfaceTexture(string mat, string kind, bool normal)
     {
         var path = $"{SurfaceTexDir}/{mat}_{kind}.jpg";
@@ -1042,12 +1169,14 @@ public static class ShopSceneBuilder
             return null;
         }
         var type = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
-        if (imp.textureType != type || imp.maxTextureSize != 1024 || !imp.mipmapEnabled || imp.wrapMode != TextureWrapMode.Repeat)
+        bool srgb = kind != "rough";
+        if (imp.textureType != type || imp.maxTextureSize != 1024 || !imp.mipmapEnabled || imp.wrapMode != TextureWrapMode.Repeat || (!normal && imp.sRGBTexture != srgb))
         {
             imp.textureType = type;
             imp.maxTextureSize = 1024;
             imp.mipmapEnabled = true;
             imp.wrapMode = TextureWrapMode.Repeat;
+            if (!normal) imp.sRGBTexture = srgb;
             imp.SaveAndReimport();
         }
         return AssetDatabase.LoadAssetAtPath<Texture2D>(path);

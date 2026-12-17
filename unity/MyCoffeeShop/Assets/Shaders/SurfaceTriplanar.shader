@@ -13,6 +13,8 @@ Shader "Shop/SurfaceTriplanar"
         _TileSize ("Tile size (m)", Float) = 1
         _Detail ("Detail strength", Range(0, 1)) = 1
         _NormalScale ("Normal strength", Range(0, 2)) = 1
+        [NoScaleOffset] _RoughMap ("Roughness detail", 2D) = "grey" {}
+        _RoughDetail ("Roughness detail strength", Range(0, 1)) = 0
         [Toggle(_OBJECT_SPACE)] _ObjectSpace ("Object-space projection (moving objects)", Float) = 0
         [Toggle(_VERTEX_COLOR)] _VertexColor ("Multiply vertex colour (baked AO)", Float) = 0
     }
@@ -29,6 +31,7 @@ Shader "Shop/SurfaceTriplanar"
             float _TileSize;
             half _Detail;
             half _NormalScale;
+            half _RoughDetail;
         CBUFFER_END
         ENDHLSL
 
@@ -61,6 +64,7 @@ Shader "Shop/SurfaceTriplanar"
 
             TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
             TEXTURE2D(_BumpMap); SAMPLER(sampler_BumpMap);
+            TEXTURE2D(_RoughMap); SAMPLER(sampler_RoughMap);
             static const half3 Lum = half3(0.2126, 0.7152, 0.0722);
 
             struct Attributes
@@ -77,6 +81,7 @@ Shader "Shop/SurfaceTriplanar"
                 float3 projPos    : TEXCOORD1;   // world (static) or object (moving) position
                 float3 projNormal : TEXCOORD2;
                 half4  color      : TEXCOORD3;   // rgb: vertex colour, a: texture mean luminance
+                half   roughMean  : TEXCOORD4;   // roughness map mean (smallest mip)
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -102,6 +107,7 @@ Shader "Shop/SurfaceTriplanar"
             #endif
                 // smallest mip = texture mean, so detail averages to 1 and the palette colour stays the average
                 o.color.a = dot(SAMPLE_TEXTURE2D_LOD(_BaseMap, sampler_BaseMap, float2(0.5, 0.5), 16).rgb, Lum);
+                o.roughMean = SAMPLE_TEXTURE2D_LOD(_RoughMap, sampler_RoughMap, float2(0.5, 0.5), 16).r;
                 return o;
             }
 
@@ -155,7 +161,11 @@ Shader "Shop/SurfaceTriplanar"
                 SurfaceData sd = (SurfaceData)0;
                 sd.albedo = _BaseColor.rgb * detail * i.color.rgb;
                 sd.metallic = _Metallic;
-                sd.smoothness = _Smoothness;
+                // roughness detail varies around the palette smoothness, so the average stays the palette value
+                half rough = SAMPLE_TEXTURE2D(_RoughMap, sampler_RoughMap, uvX).r * w.x
+                           + SAMPLE_TEXTURE2D(_RoughMap, sampler_RoughMap, uvY).r * w.y
+                           + SAMPLE_TEXTURE2D(_RoughMap, sampler_RoughMap, uvZ).r * w.z;
+                sd.smoothness = saturate(_Smoothness - (rough - i.roughMean) * _RoughDetail);
                 sd.normalTS = half3(0, 0, 1);
                 sd.occlusion = 1;
                 sd.alpha = 1;

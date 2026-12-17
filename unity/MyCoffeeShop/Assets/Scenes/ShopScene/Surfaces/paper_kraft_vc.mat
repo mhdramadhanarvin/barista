@@ -32,12 +32,17 @@ Material:
         m_Texture: {fileID: 2800000, guid: c94d334a58a9a713db4d945f9ef3275b, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _RoughMap:
+        m_Texture: {fileID: 2800000, guid: ed32d4d543ff6de63833cafce44e4aa9, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
     - _Detail: 1
     - _Metallic: 0
     - _NormalScale: 1
     - _ObjectSpace: 0
+    - _RoughDetail: 0.5
     - _Smoothness: 0.050000012
     - _TileSize: 0.4
     - _VertexColor: 1
