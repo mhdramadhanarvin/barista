@@ -10,17 +10,24 @@ public class SaveData
     public int money;   // IDR
 }
 
-// The shop day: daySeconds of open time (CustomerSpawner only spawns while Open), then the summary once the last
-// queued customer has left. Day number and money persist as PlayerPrefs JSON at the end of each day.
+// The shop day: daySeconds of open time = 09:00-21:00 on the HUD clock (CustomerSpawner only spawns while Open), then
+// the summary once the last queued customer has left. Day number and money persist as PlayerPrefs JSON at the end of
+// each day; also drives the day/night lighting.
 // ponytail: saves only at day end, so mid-day progress is lost on quit; add a save in OnApplicationPause if days get long.
+// ponytail: sun shaft/patch meshes stay visible at night; hide them when it shows.
 public class DayManager : MonoBehaviour
 {
-    public float daySeconds = 180;
+    public float daySeconds = 720;   // 09:00-21:00, one game minute per second
     public CustomerSpawner spawner;
     public BaristaStation station;
     public TMP_Text hud, summaryText;
     public GameObject summary;
     public Button nextDay;
+    public Light sun, windowSun;
+    public Light[] lamps;   // every other light: bar spots, pendants
+    float sunBase, windowBase;
+    float[] lampBase;
+    Color sunColor;
 
     public bool Open { get; private set; }
     SaveData save;
@@ -34,6 +41,10 @@ public class DayManager : MonoBehaviour
 
     void Start()
     {
+        sunBase = sun.intensity;
+        sunColor = sun.color;
+        windowBase = windowSun.intensity;
+        lampBase = System.Array.ConvertAll(lamps, l => l.intensity);
         save = Load();
         StartDay();
     }
@@ -71,8 +82,9 @@ public class DayManager : MonoBehaviour
         {
             EndDay();
         }
-        int s = Mathf.CeilToInt(left);
-        hud.text = $"Day {save.day}   {s / 60}:{s % 60:00}   Rp {Menu.Rp(save.money)}\n<size=70%>{station.Status}</size>";
+        int minute = 540 + Mathf.FloorToInt(daySeconds - left);
+        SetLight(minute / 60f);
+        hud.text = $"Day {save.day}   {(Open ? Clock(minute) : "Closed")}   Rp {Menu.Rp(save.money)}\n<size=70%>{station.Status}</size>";
     }
 
     public void Paid(int price, int tip)
@@ -86,6 +98,30 @@ public class DayManager : MonoBehaviour
     public void Missed()
     {
         missed++;
+    }
+
+    // 540 -> "9:00 AM", 720 -> "12:00 PM", 1260 -> "9:00 PM".
+    public static string Clock(int minutes)
+    {
+        int h = minutes / 60 % 24, m = minutes % 60;
+        return $"{(h + 11) % 12 + 1}:{m:00} {(h < 12 ? "AM" : "PM")}";
+    }
+
+    // Full sun until 14:00, warm low dusk by 19:30, then night; bar lamps ramp up 16:00-19:00.
+    void SetLight(float hour)
+    {
+        float dusk = Mathf.InverseLerp(14f, 19.5f, hour);
+        float sunK = 1 - 0.9f * dusk;
+        sun.intensity = sunBase * sunK;
+        sun.color = Color.Lerp(sunColor, new Color(1f, 0.55f, 0.3f), Mathf.InverseLerp(14f, 18.5f, hour));
+        sun.transform.rotation = Quaternion.Euler(Mathf.Lerp(50, 15, dusk), 160, 0);
+        windowSun.intensity = windowBase * sunK;
+        RenderSettings.ambientIntensity = Mathf.Lerp(0.8f, 0.35f, dusk);
+        float lampK = Mathf.Lerp(1, 1.8f, Mathf.InverseLerp(16f, 19f, hour));
+        for (int i = 0; i < lamps.Length; i++)
+        {
+            lamps[i].intensity = lampBase[i] * lampK;
+        }
     }
 
     void EndDay()

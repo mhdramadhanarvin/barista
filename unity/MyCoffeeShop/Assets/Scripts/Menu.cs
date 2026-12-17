@@ -1,7 +1,8 @@
 using System.Globalization;
+using System.Linq;
 using UnityEngine;
 
-// The drink menu: chalk board rows, the cups.glb parts BaristaStation serves, and the tip rule.
+// The drink menu: chalk board rows, the cups.glb parts BaristaStation serves, and order/tip rules.
 public static class Menu
 {
     public struct Recipe
@@ -11,6 +12,8 @@ public static class Menu
         public bool milk;       // needs the pitcher step
         public string[] cup;    // cups.glb parts placed on the serve spot
     }
+
+    public struct Line { public int recipe, qty; }
 
     public static readonly Recipe[] Recipes =
     {
@@ -23,6 +26,12 @@ public static class Menu
         new Recipe { name = "Caffè Latte", price = 30000, milk = true,
             cup = new[] { "latte_glass", "latte_milk", "latte_coffee", "latte_foam" } },
     };
+
+    public static Line[] RandomOrder() => Enumerable.Range(0, Recipes.Length).OrderBy(_ => Random.value)
+        .Take(Random.Range(1, 4)).Select(r => new Line { recipe = r, qty = Random.Range(1, 4) }).ToArray();
+    public static int Price(Line[] order) => order.Sum(l => Recipes[l.recipe].price * l.qty);
+    public static int Cups(Line[] order) => order.Sum(l => l.qty);
+    public static string Text(Line[] order) => string.Join("\n", order.Select(l => $"{l.qty}x {Recipes[l.recipe].name}"));
 
     // 25000 -> "25.000" (Indonesian thousands separator).
     public static string Rp(int n) => n.ToString("N0", CultureInfo.InvariantCulture).Replace(',', '.');

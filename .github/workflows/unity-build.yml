@@ -30,6 +30,9 @@ jobs:
         with:
           fetch-depth: 0 # Semantic versioning reads tags
 
+      # Surface JPGs are gitignored; fetch before Unity opens so their tracked .meta files are kept.
+      - run: ./fetch_textures.sh
+
       # Android editor image is large; the hosted runner's own SDKs are unused (Unity runs in Docker).
       - if: matrix.targetPlatform == 'Android'
         run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL && df -h /

@@ -2,7 +2,7 @@ using System;
 using System.Linq;
 using UnityEngine;
 
-// Asserts the pure game rules: tip, Rp format, save round trip, recipes. Batchmode:
+// Asserts the pure game rules: tip, Rp format, save round trip, recipes, orders, clock. Batchmode:
 //   Unity -batchmode -nographics -quit -projectPath . -executeMethod GameSelfCheck.Run
 public static class GameSelfCheck
 {
@@ -19,6 +19,18 @@ public static class GameSelfCheck
         var back = JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(new SaveData { day = 3, money = 125000 }));
         Check(back.day == 3 && back.money == 125000, "SaveData JSON round trip");
         Check(Menu.Recipes.Length == 4 && Menu.Recipes.Count(r => !r.milk) == 1 && !Menu.Recipes[0].milk, "4 recipes, only Espresso without milk");
+        Check(DayManager.Clock(540) == "9:00 AM", "Clock(540)");
+        Check(DayManager.Clock(720) == "12:00 PM", "Clock(720)");
+        Check(DayManager.Clock(780) == "1:00 PM", "Clock(780)");
+        Check(DayManager.Clock(1260) == "9:00 PM", "Clock(1260)");
+        for (int i = 0; i < 1000; i++)
+        {
+            var o = Menu.RandomOrder();
+            Check(o.Length >= 1 && o.Length <= 3 && o.All(l => l.qty >= 1 && l.qty <= 3)
+                && o.Select(l => l.recipe).Distinct().Count() == o.Length, "RandomOrder: 1-3 distinct drinks, 1-3 cups");
+        }
+        var two = new[] { new Menu.Line { recipe = 0, qty = 2 }, new Menu.Line { recipe = 2, qty = 1 } };
+        Check(Menu.Price(two) == 64000 && Menu.Cups(two) == 3 && Menu.Text(two) == "2x Espresso\n1x Cappuccino", "order price/cups/text");
         Debug.Log("GameSelfCheck: OK");
     }
 

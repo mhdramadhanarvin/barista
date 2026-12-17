@@ -1,18 +1,24 @@
+using System.Collections;
+using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 
-// Tap-to-make station for the order at the till: tap the espresso machine (brew timer), tap the milk pitcher when the
-// recipe has milk (steam timer), then tap the cup that appears on the ledge serve spot. CustomerSpawner calls Take()
-// when a customer reaches the order point, polls Served, and calls Clear() when the customer leaves.
-// ponytail: timers only, no fill animation or barista walk; add when Phase 3 animates the barista.
+// Tap-to-make station for the order at the till. Each order line (one drink, 1-3 cups) is one cycle: tap the espresso
+// machine (brew timer), the milk pitcher if the recipe has milk (steam timer), then tap a cup on the ledge to serve all
+// cups of that line. A bobbing "?" marks the next thing to tap. The barista faces the customer while the order is open,
+// walks to each tool on tap and reaches for it. CustomerSpawner calls Take()/Clear() and polls Served.
+// ponytail: timers start on the tap, not when the barista arrives; sync them if the walk ever outlasts the brew.
 public class BaristaStation : MonoBehaviour
 {
     public Collider machine, pitcher;
-    public GameObject[] cups;               // inactive templates on the serve spot, indexed like Menu.Recipes
-    public float brewSeconds = 3, steamSeconds = 2;
+    public GameObject[] cups;                               // inactive templates on the serve spot, indexed like Menu.Recipes
+    public TextMeshPro hint;                                // the "?" marker
+    public CustomerWalker barista;
+    public Transform idleAnchor, tillAnchor, brewAnchor, milkAnchor;   // Y rotation = facing yaw
+    public float brewSeconds = 3, steamSeconds = 2, cupGap = 0.09f;
 
-    public int Order { get; private set; } = -1;
     public bool Served { get; private set; }
     public string Status { get; private set; } = Waiting;
 
@@ -20,31 +26,43 @@ public class BaristaStation : MonoBehaviour
     enum Step { Idle, Brewing, NeedMilk, Steaming, Ready }
     Step step;
     float timer;
-    GameObject cup;
+    Menu.Line[] order;
+    int line;
+    Transform customer;
+    readonly List<GameObject> made = new List<GameObject>();
+    Coroutine move;
 
-    public void Take(int recipe)
+    Menu.Recipe Current => Menu.Recipes[order[line].recipe];
+
+    public void Take(Menu.Line[] o, Transform who)
     {
         Clear();
-        Order = recipe;
-        Status = $"{Menu.Recipes[recipe].name}: tap the espresso machine";
+        order = o;
+        line = 0;
+        customer = who;
+        Status = $"{Current.name}: tap the espresso machine";
+        Go(tillAnchor, false);
     }
 
     public void Clear()
     {
-        if (cup != null)
+        foreach (var c in made)
         {
-            Destroy(cup);
+            Destroy(c);
         }
-        cup = null;
-        Order = -1;
+        made.Clear();
+        order = null;
+        customer = null;
         Served = false;
         step = Step.Idle;
         Status = Waiting;
+        Go(idleAnchor, false);
     }
 
     void Update()
     {
-        if (Order < 0 || Served)
+        UpdateHint();
+        if (order == null || Served)
         {
             return;
         }
@@ -54,16 +72,24 @@ public class BaristaStation : MonoBehaviour
             {
                 return;
             }
-            if (step == Step.Brewing && Menu.Recipes[Order].milk)
+            if (step == Step.Brewing && Current.milk)
             {
                 step = Step.NeedMilk;
-                Status = "Tap the milk pitcher";
+                Status = $"{Current.name}: tap the milk pitcher";
                 return;
             }
             step = Step.Ready;
-            cup = Instantiate(cups[Order], cups[Order].transform.parent);
-            cup.SetActive(true);
-            Status = "Tap the cup to serve";
+            var src = cups[order[line].recipe];
+            int n = order[line].qty;
+            for (int i = 0; i < n; i++)
+            {
+                var c = Instantiate(src, src.transform.parent);
+                c.transform.position += Vector3.forward * ((i - (n - 1) / 2f) * cupGap);   // the ledge runs along Z here
+                c.SetActive(true);
+                made.Add(c);
+            }
+            Status = $"{n}x {Current.name}: tap a cup to serve";
+            Go(tillAnchor, false);
             return;
         }
         if (!Tapped(out var hit))
@@ -75,19 +101,76 @@ public class BaristaStation : MonoBehaviour
             step = Step.Brewing;
             timer = brewSeconds;
             Status = "Brewing...";
+            Go(brewAnchor, true);
         }
         else if (step == Step.NeedMilk && hit.collider == pitcher)
         {
             step = Step.Steaming;
             timer = steamSeconds;
             Status = "Steaming milk...";
+            Go(milkAnchor, true);
         }
-        else if (step == Step.Ready && hit.collider.gameObject == cup)
+        else if (step == Step.Ready && made.Contains(hit.collider.gameObject))
         {
-            Served = true;
-            Destroy(cup);
-            cup = null;
-            Status = "Served!";
+            foreach (var c in made)
+            {
+                Destroy(c);
+            }
+            made.Clear();
+            step = Step.Idle;
+            if (++line == order.Length)
+            {
+                Served = true;
+                Status = "Served!";
+            }
+            else
+            {
+                Status = $"{Current.name}: tap the espresso machine";
+            }
+        }
+    }
+
+    // "?" over the next tap target: machine when idle, pitcher when milk is due, the middle cup when ready.
+    void UpdateHint()
+    {
+        Collider target = order == null || Served ? null
+            : step == Step.Idle ? machine
+            : step == Step.NeedMilk ? pitcher
+            : step == Step.Ready && made.Count > 0 ? made[made.Count / 2].GetComponent<Collider>()
+            : null;
+        hint.gameObject.SetActive(target != null);
+        if (target == null)
+        {
+            return;
+        }
+        var b = target.bounds;
+        hint.transform.position = b.center + Vector3.up * (b.extents.y + 0.1f + Mathf.Sin(Time.time * 4) * 0.03f);
+        if (Camera.main != null)
+        {
+            hint.transform.rotation = Camera.main.transform.rotation;
+        }
+    }
+
+    void Go(Transform anchor, bool reach)
+    {
+        if (move != null)
+        {
+            StopCoroutine(move);
+        }
+        move = StartCoroutine(GoTo(anchor, reach));
+    }
+
+    // Walk to the anchor, face its yaw (or the customer at the till), then reach for the tool.
+    IEnumerator GoTo(Transform anchor, bool reach)
+    {
+        yield return barista.WalkTo(anchor.position);
+        var to = customer != null ? customer.position - barista.transform.position : Vector3.zero;
+        to.y = 0;
+        float yaw = anchor == tillAnchor && to.sqrMagnitude > 0.01f ? Quaternion.LookRotation(to).eulerAngles.y : anchor.eulerAngles.y;
+        yield return barista.Face(yaw);
+        if (reach)
+        {
+            yield return barista.Reach(1.2f);
         }
     }
 

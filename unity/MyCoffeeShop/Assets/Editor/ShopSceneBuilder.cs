@@ -22,7 +22,7 @@ using Object = UnityEngine.Object;
 // Rerun after a layout edit or a GLB rebuild: Tools > Build Shop Scene, or
 //   Unity -batchmode -nographics -quit -projectPath . -executeMethod ShopSceneBuilder.Build
 // Materials named in SurfaceTile get Shop/SurfaceTriplanar when ./fetch_textures.sh has been run (ApplySurfaces).
-// Gameplay wiring: BaristaStation (tap boxes on machine/pitcher, cup templates on Bar/Till/ServeSpot), CustomerSpawner, DayManager UI (BuildUI).
+// Gameplay wiring: walking barista (Walker rig, Serve/Brew/Milk anchors), TapHint, PatienceTemplate, day/night light refs.
 public static class ShopSceneBuilder
 {
     const string ScenePath = "Assets/Scenes/ShopScene.unity";
@@ -56,7 +56,7 @@ public static class ShopSceneBuilder
         ["grounds"] = (0.3f, 1f, 0.5f), ["rubber"] = (0.3f, 0.5f, 0.5f), ["silicone_grey"] = (0.3f, 0.5f, 0.5f),
         ["leaf_green"] = (0.15f, 0.5f, 0.5f), ["leaf_dark"] = (0.15f, 0.5f, 0.5f),   // look-dev: drop if leaves read as plaster
     };
-    // Every glyph the HUD, order bubbles and summary can print, pre-added to the dynamic Caveat SDF atlas.
+    // Every glyph the HUD, order labels and summary can print, pre-added to dynamic SDF atlases.
     static readonly string Ascii = new string(Enumerable.Range(32, 95).Select(i => (char)i).ToArray()) + "è";
 
     public enum Align { Bottom, Top, Min, Back, Front, Left, Right }
@@ -252,14 +252,21 @@ public static class ShopSceneBuilder
             Place(decor, "lights", new Vector3(RightX, 1.90f, z), -90, Align.Right, "wall_sconce", "wall_sconce_bulb");
         }
 
-        // §3.6 characters: barista at the serve anchor facing the customers; the customers arrive at runtime.
-        Place(barista, "people", new Vector3(3.30f, 0, 1.30f), 0, Align.Bottom, Rig("barista"));
+        // §3.6 characters: barista idles at the serve anchor; at runtime BaristaStation walks it to the till, machine and pitcher.
+        var baristaWalker = Walker(barista, "barista");
+        baristaWalker.name = "Barista";
+        baristaWalker.transform.position = new Vector3(3.30f, 0, 1.30f);
         Anchor(barista, "BaristaAnchorServe", new Vector3(3.30f, 0, 1.30f), 0);
         Anchor(barista, "BaristaAnchorBrew", new Vector3(2.62f, 0, 1.05f), 180);
+        Anchor(barista, "BaristaAnchorTill", new Vector3(BarX + 1.25f, 0, TillZ), 270);   // behind the short leg, facing OrderPoint
+        Anchor(barista, "BaristaAnchorMilk", new Vector3(3.50f, 0, 1.05f), 180);           // in front of the pitcher
         // First customer loop: in from the door, queue along the left wall, order at the till, back out.
-        // Spawns and despawns happen off-screen (checked in Validate), 4-9 s apart, 1 ordering + 4 queued.
+        // Spawns and despawns happen off-screen (checked in Validate), 4-10 s apart.
         var spawner = customers.gameObject.AddComponent<CustomerSpawner>();
-        spawner.template = CustomerTemplate(customers);
+        spawner.template = Walker(customers, "customer");
+        spawner.template.name = "CustomerTemplate";
+        spawner.template.gameObject.SetActive(false);
+        spawner.patienceTemplate = PatienceTemplate(customers, UiFont(Ascii));
         var doorComp = door.gameObject.AddComponent<ShopDoor>();
         doorComp.leaf = hinge;
         doorComp.watch = customers;
@@ -364,7 +371,22 @@ public static class ShopSceneBuilder
             return cup.gameObject;
         }).ToArray();
         spawner.station = station;
-        spawner.font = ChalkFont(Ascii);
+        station.barista = baristaWalker;
+        station.idleAnchor = barista.Find("BaristaAnchorServe");
+        station.tillAnchor = barista.Find("BaristaAnchorTill");
+        station.brewAnchor = barista.Find("BaristaAnchorBrew");
+        station.milkAnchor = barista.Find("BaristaAnchorMilk");
+        var hint = new GameObject("TapHint", typeof(RectTransform)).AddComponent<TextMeshPro>();
+        hint.transform.SetParent(characters, false);
+        hint.font = UiFont(Ascii);
+        hint.text = "?";
+        hint.fontSize = 2.5f;
+        hint.fontStyle = FontStyles.Bold;
+        hint.color = new Color(1f, 0.82f, 0.2f);
+        hint.alignment = TextAlignmentOptions.Center;
+        hint.rectTransform.sizeDelta = new Vector2(0.4f, 0.4f);
+        hint.gameObject.SetActive(false);
+        station.hint = hint;
         spawner.day = BuildUI(spawner, station);
 
         // §8 camera: fixed diorama view looking -Z; storefront layer culled.
@@ -390,6 +412,12 @@ public static class ShopSceneBuilder
         {
             r.shadowCastingMode = ShadowCastingMode.Off;
         }
+
+        // Day/night: DayManager dims the sun and window light through the day and brightens the other lights after 16:00.
+        var lights = lighting.GetComponentsInChildren<Light>();
+        spawner.day.sun = lights.First(l => l.type == LightType.Directional);
+        spawner.day.windowSun = lights.First(l => l.name == "Window Sun Light");
+        spawner.day.lamps = lights.Where(l => l.type != LightType.Directional && l != spawner.day.windowSun).ToArray();
 
         ApplySurfaces();
 
@@ -803,12 +831,11 @@ public static class ShopSceneBuilder
         tags.ApplyModifiedPropertiesWithoutUndo();
     }
 
-    // Inactive walker template for CustomerSpawner: the people.glb customer re-parented under a Body node,
+    // Kinematic walker rig for a people.glb character (customer template or barista): re-parented under a Body node,
     // with hip/shoulder pivots at the SPEC joints (hip +-95 @ 695 mm, shoulder +-222 @ 1420 mm).
-    static CustomerWalker CustomerTemplate(Transform parent)
+    static CustomerWalker Walker(Transform parent, string who)
     {
-        var root = Place(parent, "people", Vector3.zero, 0, Align.Bottom, Rig("customer"));
-        root.name = "CustomerTemplate";
+        var root = Place(parent, "people", Vector3.zero, 0, Align.Bottom, Rig(who));
         root.localPosition = Vector3.zero;
         var b = Bnd(root);   // feet centre: bottom-centre of the figure
         var delta = new Vector3(root.position.x - b.center.x, root.position.y - b.min.y, root.position.z - b.center.z);
@@ -821,7 +848,7 @@ public static class ShopSceneBuilder
         {
             part.SetParent(body, true);
         }
-        var zc = Bnd(body, "customer_pelvis").center.z;
+        var zc = Bnd(body, $"{who}_pelvis").center.z;
         Transform Pivot(string name, float y, params string[] limbs)
         {
             var p = Node(body, name);
@@ -834,10 +861,10 @@ public static class ShopSceneBuilder
         }
         var w = root.gameObject.AddComponent<CustomerWalker>();   // RequireComponent adds the AudioSource
         w.body = body;
-        w.hipL = Pivot("hip_l", 0.695f, "customer_leg_l");
-        w.hipR = Pivot("hip_r", 0.695f, "customer_leg_r");
-        w.shoulderL = Pivot("shoulder_l", 1.420f, "customer_arm_upper_l", "customer_arm_lower_l");
-        w.shoulderR = Pivot("shoulder_r", 1.420f, "customer_arm_upper_r", "customer_arm_lower_r");
+        w.hipL = Pivot("hip_l", 0.695f, $"{who}_leg_l");
+        w.hipR = Pivot("hip_r", 0.695f, $"{who}_leg_r");
+        w.shoulderL = Pivot("shoulder_l", 1.420f, $"{who}_arm_upper_l", $"{who}_arm_lower_l");
+        w.shoulderR = Pivot("shoulder_r", 1.420f, $"{who}_arm_upper_r", $"{who}_arm_lower_r");
         w.footsteps = AssetDatabase.FindAssets("t:AudioClip", new[] { "Assets/Audio/Footsteps" })
             .Select(g => AssetDatabase.LoadAssetAtPath<AudioClip>(AssetDatabase.GUIDToAssetPath(g))).ToArray();
         if (w.footsteps.Length == 0)
@@ -849,7 +876,6 @@ public static class ShopSceneBuilder
         {
             GameObjectUtility.SetStaticEditorFlags(t.gameObject, 0);   // it moves: no static batching
         }
-        root.gameObject.SetActive(false);
         return w;
     }
 
@@ -894,7 +920,7 @@ public static class ShopSceneBuilder
     // editor Reset assigns the default UI actions on AddComponent.
     static DayManager BuildUI(CustomerSpawner spawner, BaristaStation station)
     {
-        var font = ChalkFont(Ascii);
+        var font = UiFont(Ascii);
         var ui = new GameObject("GameUI", typeof(RectTransform));
         ui.AddComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
         var scaler = ui.AddComponent<CanvasScaler>();
@@ -946,19 +972,67 @@ public static class ShopSceneBuilder
         return day;
     }
 
-    static TMP_FontAsset ChalkFont(string text)
+    // Patience ring + order label above a customer: world-space canvas, dark disc, radial-filled coloured disc, dark inner
+    // disc (ring look) and a dark panel with the order text. CustomerSpawner clones it per customer and drives "Fill".
+    static GameObject PatienceTemplate(Transform parent, TMP_FontAsset font)
     {
-        var path = $"{FontDir}/Caveat SDF.asset";
+        var go = new GameObject("PatienceTemplate", typeof(RectTransform));
+        go.transform.SetParent(parent, false);
+        go.AddComponent<Canvas>().renderMode = RenderMode.WorldSpace;
+        var rt = (RectTransform)go.transform;
+        rt.sizeDelta = new Vector2(100, 100);
+        rt.localScale = Vector3.one * 0.003f;   // 100 px = 0.3 m
+        var knob = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Knob.psd");
+        Image Disc(string name, float size, Color c)
+        {
+            var im = new GameObject(name, typeof(RectTransform)).AddComponent<Image>();
+            im.transform.SetParent(go.transform, false);
+            im.rectTransform.sizeDelta = new Vector2(size, size);
+            im.sprite = knob;
+            im.color = c;
+            im.raycastTarget = false;
+            return im;
+        }
+        Disc("Back", 100, new Color(0, 0, 0, 0.45f));
+        var fill = Disc("Fill", 100, Color.green);
+        fill.type = Image.Type.Filled;
+        fill.fillMethod = Image.FillMethod.Radial360;
+        fill.fillOrigin = (int)Image.Origin360.Top;
+        fill.fillClockwise = false;
+        Disc("Inner", 64, new Color(0.12f, 0.08f, 0.05f, 0.9f));
+        var panel = new GameObject("OrderPanel", typeof(RectTransform)).AddComponent<Image>();
+        panel.transform.SetParent(go.transform, false);
+        panel.rectTransform.sizeDelta = new Vector2(420, 150);
+        panel.rectTransform.anchoredPosition = new Vector2(0, 140);
+        panel.color = new Color(0.12f, 0.08f, 0.05f, 0.8f);
+        panel.raycastTarget = false;
+        var label = new GameObject("Order", typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
+        label.transform.SetParent(panel.transform, false);
+        label.rectTransform.sizeDelta = new Vector2(400, 140);
+        label.font = font;
+        label.enableAutoSizing = true;
+        label.fontSizeMin = 14;
+        label.fontSizeMax = 36;
+        label.alignment = TextAlignmentOptions.Center;
+        label.color = new Color(1f, 0.95f, 0.85f);
+        label.raycastTarget = false;
+        go.SetActive(false);
+        return go;
+    }
+
+    static TMP_FontAsset SdfFont(string family, string text)
+    {
+        var path = $"Assets/Fonts/{family}/{family} SDF.asset";
         var fa = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(path);
         if (fa == null)
         {
-            var font = AssetDatabase.LoadAssetAtPath<Font>($"{FontDir}/Caveat.ttf");
+            var font = AssetDatabase.LoadAssetAtPath<Font>($"Assets/Fonts/{family}/{family}.ttf");
             fa = TMP_FontAsset.CreateFontAsset(font, 90, 9, GlyphRenderMode.SDFAA, 1024, 1024, AtlasPopulationMode.Dynamic, false);
-            fa.name = "Caveat SDF";
+            fa.name = $"{family} SDF";
             AssetDatabase.CreateAsset(fa, path);
-            fa.atlasTexture.name = "Caveat SDF Atlas";
+            fa.atlasTexture.name = $"{family} SDF Atlas";
             AssetDatabase.AddObjectToAsset(fa.atlasTexture, fa);
-            fa.material.name = "Caveat SDF Material";
+            fa.material.name = $"{family} SDF Material";
             AssetDatabase.AddObjectToAsset(fa.material, fa);
         }
         fa.TryAddCharacters(text + "0123456789.Rp ");
@@ -966,6 +1040,9 @@ public static class ShopSceneBuilder
         AssetDatabase.SaveAssets();
         return fa;
     }
+
+    static TMP_FontAsset ChalkFont(string text) => SdfFont("Caveat", text);
+    static TMP_FontAsset UiFont(string text) => SdfFont("Fredoka", text);   // HUD, order labels, tap hint
 
     static Material ChalkMaterial(TMP_FontAsset fa)
     {

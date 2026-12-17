@@ -1,7 +1,7 @@
 using System.Collections;
 using UnityEngine;
 
-// Kinematic walker for the people.glb customer, which has no animation clips (layout spec B3). Walks straight
+// Kinematic walker for people.glb customer and barista, which has no animation clips (layout spec B3). Walks straight
 // segments, swings the hip/shoulder pivots ShopSceneBuilder inserts, dips the body on each stride and plays a
 // footstep at every heel strike.
 [RequireComponent(typeof(AudioSource))]
@@ -59,6 +59,18 @@ public class CustomerWalker : MonoBehaviour
             transform.rotation = Quaternion.RotateTowards(transform.rotation, goal, turnSpeed * Time.deltaTime);
             yield return null;
         }
+    }
+
+    public IEnumerator Reach(float seconds)
+    {
+        for (float t = 0; t < seconds; t += Time.deltaTime)
+        {
+            float k = Mathf.Sin(t / seconds * Mathf.PI);
+            shoulderR.localRotation = Quaternion.Euler(-70 * k, 0, 0);
+            shoulderL.localRotation = Quaternion.Euler(-25 * k, 0, 0);
+            yield return null;
+        }
+        Pose(0);
     }
 
     void Pose(float s)
