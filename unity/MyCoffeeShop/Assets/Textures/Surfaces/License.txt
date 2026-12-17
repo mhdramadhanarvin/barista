@@ -1,0 +1,12 @@
+Textures from ambientCG (https://ambientcg.com), CC0 1.0 Universal. Material → asset ID:
+oak → Wood049
+walnut → Wood094
+concrete → Concrete034
+marble → Marble012
+brick → Clay009
+tile_terracotta → Clay005
+rattan → Wicker010A
+cloth_linen → Fabric061
+leather_brown → Leather037
+velvet_green → Fabric084
+paper_kraft → Cardboard002

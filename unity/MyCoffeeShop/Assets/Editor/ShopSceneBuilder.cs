@@ -18,6 +18,7 @@ using Object = UnityEngine.Object;
 // +Z, 180 turns them to the back wall, 90 to +X, -90 to -X.
 // Rerun after a layout edit or a GLB rebuild: Tools > Build Shop Scene, or
 //   Unity -batchmode -nographics -quit -projectPath . -executeMethod ShopSceneBuilder.Build
+// Materials named in SurfaceTile get Shop/SurfaceTriplanar when ./fetch_textures.sh has been run (ApplySurfaces).
 public static class ShopSceneBuilder
 {
     const string ScenePath = "Assets/Scenes/ShopScene.unity";
@@ -31,7 +32,15 @@ public static class ShopSceneBuilder
     const float BarX = 1.20f, TillZ = 1.60f;
     const float QueueX = LeftX + 0.25f, ExitX = BarX - 0.25f;
     const string GenDir = "Assets/Scenes/ShopScene";              // generated meshes, materials and textures
+    const string SurfaceTexDir = "Assets/Textures/Surfaces";                // fetch_textures.sh output (CC0 ambientCG)
     const string FontDir = "Assets/Fonts/Caveat";
+
+    // Triplanar tile size (m) per palette material; only these get Shop/SurfaceTriplanar.
+    static readonly Dictionary<string, float> SurfaceTile = new()
+    {
+        ["oak"] = 1.0f, ["walnut"] = 1.0f, ["concrete"] = 2.0f, ["marble"] = 0.8f, ["brick"] = 0.5f, ["tile_terracotta"] = 0.5f,
+        ["leather_brown"] = 0.4f, ["paper_kraft"] = 0.4f, ["velvet_green"] = 0.3f, ["rattan"] = 0.25f, ["cloth_linen"] = 0.25f,
+    };
     static readonly string[,] MenuRows =
     {
         { "Espresso", "18.000" }, { "Americano", "22.000" }, { "Kopi Susu Gula Aren", "25.000" },
@@ -163,12 +172,14 @@ public static class ShopSceneBuilder
         Place(props, "tools", new Vector3(1.85f, Work, 0.98f), 0, Align.Bottom, "timer");
         Place(props, "tools", new Vector3(1.85f, Work, 1.18f), 90, Align.Bottom, "hand_grinder", "hand_grinder_crank");
 
-        // §3.5 till: drawer + tablet on the short-leg worktop facing the queue (-X), card reader on the ledge.
+        // §3.5 till: drawer + tablet on the short-leg worktop facing the queue (-X); EDC (card inserted) on the ledge.
+        // Card reader removed; its 3.8k tris plus the new 10.9k till props put the scene 6.9k over budget.
         var drawer = Place(till, "till", new Vector3(1.86f, Work, TillZ), -90, Align.Bottom, "cash_drawer", "cash_drawer_tray");
         Place(till, "till", TopOf(drawer, "cash_drawer"), -90, Align.Bottom, "tablet_stand", "tablet");
-        Place(till, "pos", new Vector3(1.40f, Ledge, TillZ), -90, Align.Bottom, "card_reader");
+        Place(till, "till", new Vector3(1.421f, Ledge, TillZ), 90, Align.Bottom, "edc_terminal", "edc_card");
+        Place(till, "till", new Vector3(1.401f, Ledge, 1.084f), 308, Align.Bottom, "qris_stand");
         Place(till, "pos", new Vector3(1.85f, Work, 0.75f), -90, Align.Bottom, "receipt_printer", "receipt_paper");
-        Place(till, "promo", new Vector3(1.40f, Ledge, 1.10f), 0, Align.Bottom, "flyer_stack");
+        Place(till, "promo", new Vector3(1.40f, Ledge, 1.36f), 0, Align.Bottom, "flyer_stack");
         Place(till, "plants", new Vector3(1.40f, Ledge, 0.70f), 0, Align.Bottom, "plant_succulent", "plant_succulent_foliage");
 
         // §4 back wall: racks over machine and sink, the chalk menu between them behind the barista, and the
@@ -217,7 +228,8 @@ public static class ShopSceneBuilder
         // §6.3 plants and wall decor.
         Place(decor, "plants", new Vector3(3.70f, 0, 5.60f), 0, Align.Bottom, "plant_fiddle", "plant_fiddle_foliage");
         Place(decor, "plants", new Vector3(5.60f, 0, 5.55f), 0, Align.Bottom, "planter_trough", "planter_trough_foliage");
-        Place(decor, "plants", new Vector3(7.35f, 0, 5.40f), 0, Align.Bottom, "plant_monstera", "plant_monstera_foliage");
+        // Smaller succulent foliage keeps a plant at the entry while preserving the 180k triangle budget.
+        Place(decor, "plants", new Vector3(7.35f, 0, 5.40f), 0, Align.Bottom, "plant_succulent", "plant_succulent_foliage");
         Place(decor, "decor", new Vector3(RightX, 0, 0.55f), -90, Align.Right, "book_rack");
         var shelf = Place(decor, "rack", new Vector3(RightX, 1.55f, 3.90f), -90, Align.Right, "wall_shelf_floating");
         Place(decor, "plants", TopOf(shelf) + new Vector3(0, 0, -0.20f), 0, Align.Bottom, "plant_herb", "plant_herb_foliage");
@@ -344,6 +356,8 @@ public static class ShopSceneBuilder
         {
             r.shadowCastingMode = ShadowCastingMode.Off;
         }
+
+        ApplySurfaces();
 
         // §10.5: report every missing part name at once, before anything is saved.
         if (missing.Count > 0)
@@ -953,6 +967,90 @@ public static class ShopSceneBuilder
         m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
         m.renderQueue = 3000;
         return SaveAsset(m, $"{GenDir}/{name}.mat");
+    }
+
+    // Phase 0 textures: swap glTFast palette materials for Shop/SurfaceTriplanar (palette colour × CC0 texture detail).
+    // Static renderers project in world space (floor modules tile seamlessly), moving ones in object space; baked AO
+    // vertex colour only where the mesh has it. A material whose textures are absent stays the glTFast one.
+    static void ApplySurfaces()
+    {
+        var shader = Shader.Find("Shop/SurfaceTriplanar");
+        if (shader == null)
+        {
+            fails.Add("Shop/SurfaceTriplanar shader missing or failed to compile");
+            return;
+        }
+        Directory.CreateDirectory($"{GenDir}/Surfaces");
+        var made = new Dictionary<string, Material>();
+        foreach (var r in Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            var mesh = r.GetComponent<MeshFilter>()?.sharedMesh;
+            bool obj = !GameObjectUtility.GetStaticEditorFlags(r.gameObject).HasFlag(StaticEditorFlags.BatchingStatic);
+            bool vc = mesh != null && mesh.HasVertexAttribute(VertexAttribute.Color);
+            var mats = r.sharedMaterials;
+            bool changed = false;
+            for (int i = 0; i < mats.Length; i++)
+            {
+                var src = mats[i];
+                if (src == null || !SurfaceTile.TryGetValue(src.name, out var tile))
+                {
+                    continue;
+                }
+                var albedo = SurfaceTexture(src.name, "albedo", false);
+                var normal = SurfaceTexture(src.name, "normal", true);
+                if (albedo == null || normal == null)
+                {
+                    continue;
+                }
+                var key = src.name + (obj ? "_obj" : "") + (vc ? "_vc" : "");
+                if (!made.TryGetValue(key, out var m))
+                {
+                    m = new Material(shader) { name = key };
+                    m.SetColor("_BaseColor", src.GetColor("baseColorFactor"));
+                    m.SetFloat("_Metallic", src.GetFloat("metallicFactor"));
+                    m.SetFloat("_Smoothness", 1 - src.GetFloat("roughnessFactor"));
+                    m.SetTexture("_BaseMap", albedo);
+                    m.SetTexture("_BumpMap", normal);
+                    m.SetFloat("_TileSize", tile);
+                    m.SetFloat("_ObjectSpace", obj ? 1 : 0);
+                    m.SetFloat("_VertexColor", vc ? 1 : 0);
+                    if (obj) m.EnableKeyword("_OBJECT_SPACE");
+                    if (vc) m.EnableKeyword("_VERTEX_COLOR");
+                    made[key] = m = SaveAsset(m, $"{GenDir}/Surfaces/{key}.mat");
+                }
+                mats[i] = m;
+                changed = true;
+            }
+            if (changed)
+            {
+                r.sharedMaterials = mats;
+            }
+        }
+        Debug.Log($"ShopSceneBuilder.ApplySurfaces: {made.Count} material(s): {string.Join(", ", made.Keys.OrderBy(k => k))}");
+        if (made.Count == 0 && Directory.Exists(SurfaceTexDir) && Directory.GetFiles(SurfaceTexDir, "*_albedo.jpg").Length > 0)
+        {
+            fails.Add("ApplySurfaces: textures present but no material matched (glTFast material names changed?)");
+        }
+    }
+
+    // Import settings applied once: 1K, mipmaps (the shader reads the smallest mip as the mean), repeat, normal map type.
+    static Texture2D SurfaceTexture(string mat, string kind, bool normal)
+    {
+        var path = $"{SurfaceTexDir}/{mat}_{kind}.jpg";
+        if (AssetImporter.GetAtPath(path) is not TextureImporter imp)
+        {
+            return null;
+        }
+        var type = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
+        if (imp.textureType != type || imp.maxTextureSize != 1024 || !imp.mipmapEnabled || imp.wrapMode != TextureWrapMode.Repeat)
+        {
+            imp.textureType = type;
+            imp.maxTextureSize = 1024;
+            imp.mipmapEnabled = true;
+            imp.wrapMode = TextureWrapMode.Repeat;
+            imp.SaveAndReimport();
+        }
+        return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
     }
 
     // Rerunnable save: delete, create, return the same object (so a rebuild never duplicates assets).

@@ -15,6 +15,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | Authoring rules (original Master Prompt), `.sculta` primer, change/add workflow, lint codes, rules learned | `docs/AUTHORING.md` |
 | Built part tables (tris, motion) + engine hand-off | `docs/PARTS.md` |
 | Material values (single source) | `assets/_palette.sculta` |
+| Art style, texture rule, adding a surface texture | `docs/ART.md` |
 | Per-part reasoning (dimensions, lanes, why) | comments in `assets/<b>.sculta` |
 
 Before any geometry change, read `docs/AUTHORING.md` → "Authoring rules" and "Rules learned while building". They encode lint constraints that cost many failed builds to discover.
@@ -26,6 +27,7 @@ Before any geometry change, read `docs/AUTHORING.md` → "Authoring rules" and "
 ./build.sh espresso        # one batch (also copies each GLB to unity/MyCoffeeShop/Assets/Models/ when that folder exists)
 ./preview.sh [batch]       # build, then serve viewer.html on :8000 for visual review
 SCULTA=/path/to/sculta ./build.sh
+./fetch_textures.sh        # CC0 1K surface textures → unity/MyCoffeeShop/Assets/Textures/Surfaces (rerun-safe)
 
 S=../sculta/target/release/sculta
 $S lint --json --unit mm assets/<b>.sculta          # must report clean
