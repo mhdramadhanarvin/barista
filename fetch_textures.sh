@@ -26,6 +26,11 @@ brick Clay009
 tile_terracotta Clay005
 rattan Wicker010A
 cloth_linen Fabric061
+cloth_burgundy Fabric026
+cloth_navy Fabric026
+cloth_mustard Fabric026
+paper_page Paper003
+card_white Paper001
 leather_brown Leather037
 velvet_green Fabric084
 paper_kraft Cardboard002

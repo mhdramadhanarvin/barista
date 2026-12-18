@@ -1,0 +1,4 @@
+serviceBell.ogg - Kenney Impact Sounds (impactBell_heavy_004.ogg), https://kenney.nl/assets/impact-sounds, Kenney Vleugels (www.kenney.nl), CC0 1.0 (http://creativecommons.org/publicdomain/zero/1.0/)
+payCoins.ogg - Kenney RPG Audio (handleCoins.ogg), https://kenney.nl/assets/rpg-audio, Kenney Vleugels (www.kenney.nl), CC0 1.0 (http://creativecommons.org/publicdomain/zero/1.0/)
+espressoBrew.wav - procedural (Run 6), CC0
+milkSteam.wav - procedural (Run 6), CC0

@@ -124,8 +124,8 @@ The original Master Prompt; applies to every batch. Where hard-won practice tigh
   `# PIVOT: none (...)` for static ones, `none (fill level ...)` for liquids.
 
 **Materials and finish**
-- Use only the 51 palette macros in `../assets/_palette.sculta`. Never invent values. Multi-material parts use `mat(..., faces=<selector>)` with palette values.
-- Sculta has no import, so each batch pastes the same 51 lines. To change a value, edit `_palette.sculta`, paste it into every batch, then run the drift check in that file's header.
+- Use only the 57 palette macros in `../assets/_palette.sculta`. Never invent values. Multi-material parts use `mat(..., faces=<selector>)` with palette values.
+- Sculta has no import, so each batch pastes the same 57 lines. To change a value, edit `_palette.sculta`, paste it into every batch, then run the drift check in that file's header.
 - Where the spec allows a per-part override (chalkboard face, sugar cube), write the values inline with a comment.
 - Palette usage hints:
   - `aluminium_cast`: moka pot
@@ -137,7 +137,10 @@ The original Master Prompt; applies to every batch. Where hard-won practice tigh
   - `brick`, `concrete`: room-kit walls, floors and planters
   - `paint_charcoal`: powder-coated steel frames, track lights, wire racks
   - `acrylic_white`: printed acrylic signage (QRIS)
-  - `plastic_red` / `plastic_yellow` / `plastic_green`: QRIS red, EDC cancel/clear/OK keys
+  - `plastic_red` / `plastic_yellow` / `plastic_green` / `plastic_blue`: QRIS red, EDC cancel/clear/OK keys; game pieces and printed game graphics (`plastic_blue` stays flat, like the other coloured plastics)
+  - `card_white`: coated card stock (playing cards, game boxes)
+  - `paper_page`: book page blocks
+  - `cloth_burgundy` / `cloth_navy` / `cloth_mustard`: book cloth covers
 - On large or hero parts, apply an AO pass: `vcolor(color=(1,1,1), sun=(0.3,-0.5,0.8), ambient=0.45, ao=0.35, multiply=true)`.
 - Wood, marble, the counter and paper bags get `unwrap` UVs, since textures are added later in the engine.
 - Curved surfaces get `smooth(35)`. Machined or flat parts get `flat()` where crisp looks better.

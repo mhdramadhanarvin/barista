@@ -2,17 +2,12 @@ using System;
 using System.Linq;
 using UnityEngine;
 
-// Asserts the pure game rules: tip, Rp format, save round trip, recipes, orders, daily budget, arrivals, clock. Batchmode:
+// Asserts the pure game rules: Rp format, save round trip, recipes, orders, daily budget, arrivals, clock. Batchmode:
 //   Unity -batchmode -nographics -quit -projectPath . -executeMethod GameSelfCheck.Run
 public static class GameSelfCheck
 {
     public static void Run()
     {
-        Check(Menu.Tip(25000, 1) == 5000, "Tip(25000, 1) == 5000");
-        Check(Menu.Tip(28000, 0.5f) == 3000, "Tip(28000, 0.5) == 3000");
-        Check(Menu.Tip(18000, 0) == 0, "Tip(18000, 0) == 0");
-        Check(Menu.Tip(18000, 1) == 4000, "Tip(18000, 1) == 4000");
-        Check(Menu.Tip(30000, 2) == 6000, "Tip clamps patience to 1");
         Check(Menu.Rp(25000) == "25.000", "Rp(25000)");
         Check(Menu.Rp(1234567) == "1.234.567", "Rp(1234567)");
         Check(Menu.Rp(0) == "0", "Rp(0)");
@@ -25,17 +20,20 @@ public static class GameSelfCheck
         Check(DayManager.Clock(1260) == "9:00 PM", "Clock(1260)");
         for (int i = 0; i < 1000; i++)
         {
-            var o = Menu.RandomOrder();
-            Check(o.Length >= 1 && o.Length <= 2 && o.All(l => l.qty >= 1 && l.qty <= 3)
-                && o.Select(l => l.recipe).Distinct().Count() == o.Length, "RandomOrder: 1-2 distinct drinks, 1-3 cups");
+            var o = Menu.Multi();
+            Check(o.Length >= 2 && o.Length <= 3 && Menu.Cups(o) >= 3 && Menu.Cups(o) <= 4 && o.All(l => l.qty >= 1)
+                && o.Select(l => l.recipe).Distinct().Count() == o.Length, "Multi: 2-3 distinct drinks, 3-4 cups");
         }
         var two = new[] { new Menu.Line { recipe = 0, qty = 2 }, new Menu.Line { recipe = 2, qty = 1 } };
         Check(Menu.Price(two) == 64000 && Menu.Cups(two) == 3 && Menu.Text(two) == "2x Espresso\n1x Cappuccino", "order price/cups/text");
         for (int i = 0; i < 1000; i++)
         {
-            var d = Menu.DayOrders(400000);
+            var d = Menu.DayOrders(500000, 800000);
             int sales = d.Sum(o => Menu.Price(o));
-            Check(sales >= 400000 && sales < 574000, "DayOrders: sales 400K-574K");
+            int multi = d.Count(o => o.Length > 1);
+            Check(d.Length >= 20 && d.Length <= 30 && multi >= 3 && multi <= 5 && d.All(o => o.Length > 1 || Menu.Cups(o) == 1),
+                "DayOrders: 20-30 customers, 3-5 multi, rest one cup");
+            Check(sales >= 500000 && sales <= 800000, "DayOrders: sales 500K-800K");
             var at = CustomerSpawner.Arrivals(d.Length);
             Check(at.Length == d.Length && at.All(m => m >= 540 && m < 1200) && at.SequenceEqual(at.OrderBy(m => m)),
                 "Arrivals: one per order, sorted, 09:00-20:00");

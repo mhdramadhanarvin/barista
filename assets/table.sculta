@@ -90,6 +90,12 @@ def M_acrylic_white(m) = m | mat("acrylic_white", color=(0.96,0.96,0.95), roughn
 def M_plastic_red(m) = m | mat("plastic_red", color=(0.80,0.08,0.13), roughness=0.45)
 def M_plastic_yellow(m) = m | mat("plastic_yellow", color=(0.96,0.74,0.10), roughness=0.45)
 def M_plastic_green(m) = m | mat("plastic_green", color=(0.12,0.62,0.26), roughness=0.45)
+def M_plastic_blue(m) = m | mat("plastic_blue", color=(0.08,0.33,0.72), roughness=0.45)
+def M_card_white(m) = m | mat("card_white", color=(0.95,0.95,0.93), roughness=0.35)
+def M_paper_page(m) = m | mat("paper_page", color=(0.92,0.88,0.78), roughness=0.9)
+def M_cloth_burgundy(m) = m | mat("cloth_burgundy", color=(0.42,0.08,0.10), roughness=0.8)
+def M_cloth_navy(m) = m | mat("cloth_navy", color=(0.10,0.14,0.28), roughness=0.8)
+def M_cloth_mustard(m) = m | mat("cloth_mustard", color=(0.78,0.58,0.18), roughness=0.75)
 
 # === TABLE_OVAL (X offset = 0 mm) === -----------------------------------
 # 1400x800 oval, marble top 30 thick at 720-750 (top-rim bevel before the

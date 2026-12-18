@@ -557,11 +557,16 @@ tables); see [GAMEPLAY.md](GAMEPLAY.md). Wall parts have their back at +Y.
    same as `bar_menu_board`), walnut chalk ledge along the bottom front. Face ships blank.
 2. menu_chalkboard_tall — wall. 600 × 30 × 1500, same build.
 3. book_rack — 900 × 300 × 1800 oak carcass (2 sides, top, bottom, back panel, 4 shelves → 5 bays).
-   Books merged per bay (varied width/height, sunk 1 mm into the shelf, overlapping neighbours);
-   2 bays partly empty, 1 with a lying stack. Spines in 5 groups: paint_cream, leather_brown,
-   velvet_green, paper_kraft, paint_sage. AO pass.
-4. book_stack — table decor: 3 stacked books, ~250 × 180 footprint, 110 total height, yaw-rotated,
-   each sunk 1 mm into the one below. Picked up whole.
+   Detailed hardcover books merged per bay: cloth covers (6-colour cycle: cloth_burgundy,
+   cloth_navy, velvet_green, cloth_mustard, leather_brown, paint_cream) with recessed paper_page
+   blocks, 2 brass spine bands and narrow spine labels; 24 mm pitch, sinks 1 mm into the shelf.
+   5 bays (16/8/8/14/16 books), 2 bays partly empty (right side free) with paint_charcoal
+   L-bookends, 1 bay with a 3-book lying stack. AO pass, flat shading. Budget trimmed to
+   keep the scene under 190k tris.
+4. book_stack — table decor: 3 stacked books, ~250 × 180 footprint, 110 total height,
+   yaw-rotated (8°/−12°/15°), each sunk 1 mm into the one below. Cloth top/bottom boards
+   + spine in cloth_burgundy / cloth_navy / cloth_mustard with paper_page blocks visible
+   between the boards. Picked up whole.
 5. tissue_popup_holder — 140 × 100 × 80 steel_brushed pop-up dispenser shell (4 mm walls), oval
    slot through the top.
 6. tissue_popup — paper_filter oval tuft rising 35 through the slot, 3–5 mm air from the slot and
@@ -579,6 +584,33 @@ tables); see [GAMEPLAY.md](GAMEPLAY.md). Wall parts have their back at +Y.
     PIVOT: face centre AXIS: Y MOTION: rotate 0–360.
 
 All static except the tissue tufts (pull) and the clock hands (rotate).
+
+## games — Board-game corner
+
+Source: `assets/games.sculta` → `public/games.glb`. Static table and shelf decor; no board-game mechanics.
+All parts are picked up whole. Printed graphics are pure geometry; the paper and cloth palettes use Unity
+triplanar surfaces.
+
+1. `onu_box` — 90 × 25 × 135 red card-game box (bevel all) with a 90 × 4 × 18 hanger tab
+   (euro-slot cut) above it; front geometry: four 26 × 40 card panels (tilted, `card_white`
+   frames + colour fields + white ovals), a three-card window, four colour bars and a yellow ONU
+   wordmark; +X side carries four colour stripes. Bbox ~98 × 26 × 153.
+2. `onu_cards` — 56 × 87 × 12 `card_white` deck with three stacked 48 × 78 card faces
+   (`plastic_red`, `plastic_yellow`, `plastic_green`, 0.5 mm sinks) and a white oval on top.
+3. `stack_tower_box` — 105 × 105 × 290 red game box (bevel all): yellow ONU wordmark, twelve
+   stepped colour bars, three `card_white` photo discs (Ø28) on the front face.
+4. `stack_tower` — 16 alternating levels of three 75 × 25 × 15 walnut/oak blocks (24 mm pitch,
+   1 mm block and layer overlap; 225 H) — a clean, upright Jenga/UNO-Stacko tower.
+5. `card_box_red` / `card_box_black` — 64 × 20 × 90 `card_white` tuck boxes (bevel all) with a
+   front thumb-notch, flap groove, `brass` band, 11-dash arched title, six small title dashes and
+   a three-layer spade emblem; ink `plastic_red` / `plastic_black`.
+6. `playing_cards_fan` — four 63 × 88 × 2 `card_white` cards fanned at −15/−5/+5/+15° about a
+   shared corner (0.5 mm sinks); each carries a colour field (red/yellow/blue/black) and white oval.
+7. `chess_board` — 400 × 400 × 30 `walnut` board (bevel top rim, unwrap): 32 45 × 45 `oak`
+   inlays in an 8 × 8 checker, `brass` 2 mm frame strips and 16 `paint_cream` rank/file dots on
+   the bottom and left border; no pieces.
+
+All parts static; board-game corner is visual decor only.
 
 ## rack — Wall racks
 
@@ -652,8 +684,9 @@ their tiling axis; walls match `wall_panel` (100 thick, 2400 H). All static.
    ends). AO, unwrap.
 5. wall_wainscot — 1000 × 100 × 2400: paint_sage upper + oak wainscot lower 1100 (4 raised panels),
    oak chair rail at z=1100, oak skirting strip. AO, unwrap.
-6. wall_tile — 1000 × 100 × 2400: ceramic_white subway tiles (150 × 75, running bond, 5 mm joints)
-   over the full face on a paint_cream core — the bar back wall. AO, unwrap.
+6. wall_tile — 1000 × 100 × 2400: ceramic_white tiles (150 × 150, running bond, 5 mm joints;
+   course height doubled from 75 to recover scene triangle budget) over the full face on a
+   paint_cream core — the bar back wall. AO, unwrap.
 7. wall_corner — 100 × 100 × 2400 paint_cream corner post closing an inside or outside corner. AO.
 8. column_round — Ø400 × 2400 concrete column with Ø460 base and capital rings. unwrap.
 9. baseboard — 1000 × 20 × 100 walnut skirting, bevelled top edge. unwrap.

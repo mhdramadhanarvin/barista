@@ -2,13 +2,13 @@
 # Values are the binding palette from the original Master Prompt (see docs/AUTHORING.md:
 # "Authoring rules" for usage hints: aluminium_cast = moka, plastic_clear = AeroPress, ...).
 #
-# Sculta has no import, so each batch file (assets/<b>.sculta) pastes these 51 lines
+# Sculta has no import, so each batch file (assets/<b>.sculta) pastes these 57 lines
 # verbatim right after units("mm"). To change a material:
 #   1. edit it here,
 #   2. paste the same line into every batch file,
 #   3. check for drift (must print nothing):
 #      for b in bar tools manual espresso cups beans furn clean pos stock staff promo people shop \
-#               counter till seat table plants decor rack lights room; do
+#               counter till seat table plants decor rack lights room games; do
 #        diff <(grep '^def M_' assets/_palette.sculta) <(grep '^def M_' assets/$b.sculta); done
 #
 # Usage: part = M_walnut(<shape pipeline>)
@@ -64,3 +64,9 @@ def M_acrylic_white(m) = m | mat("acrylic_white", color=(0.96,0.96,0.95), roughn
 def M_plastic_red(m) = m | mat("plastic_red", color=(0.80,0.08,0.13), roughness=0.45)
 def M_plastic_yellow(m) = m | mat("plastic_yellow", color=(0.96,0.74,0.10), roughness=0.45)
 def M_plastic_green(m) = m | mat("plastic_green", color=(0.12,0.62,0.26), roughness=0.45)
+def M_plastic_blue(m) = m | mat("plastic_blue", color=(0.08,0.33,0.72), roughness=0.45)
+def M_card_white(m) = m | mat("card_white", color=(0.95,0.95,0.93), roughness=0.35)
+def M_paper_page(m) = m | mat("paper_page", color=(0.92,0.88,0.78), roughness=0.9)
+def M_cloth_burgundy(m) = m | mat("cloth_burgundy", color=(0.42,0.08,0.10), roughness=0.8)
+def M_cloth_navy(m) = m | mat("cloth_navy", color=(0.10,0.14,0.28), roughness=0.8)
+def M_cloth_mustard(m) = m | mat("cloth_mustard", color=(0.78,0.58,0.18), roughness=0.75)

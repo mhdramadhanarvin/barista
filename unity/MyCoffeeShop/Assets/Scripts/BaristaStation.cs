@@ -10,6 +10,7 @@ using UnityEngine.InputSystem;
 // cups of that line. A bobbing "?" marks the next thing to tap. The barista faces the customer while the order is open,
 // walks to each tool on tap and reaches for it. CustomerSpawner calls Take()/Clear() and polls Served.
 // ponytail: timers start on the tap, not when the barista arrives; sync them if the walk ever outlasts the brew.
+[RequireComponent(typeof(AudioSource))]
 public class BaristaStation : MonoBehaviour
 {
     public Collider machine, pitcher;
@@ -17,7 +18,8 @@ public class BaristaStation : MonoBehaviour
     public TextMeshPro hint;                                // the "?" marker
     public CustomerWalker barista;
     public Transform idleAnchor, tillAnchor, brewAnchor, milkAnchor;   // Y rotation = facing yaw
-    public float brewSeconds = 3, steamSeconds = 2, cupGap = 0.09f;
+    public float brewSeconds = 2, steamSeconds = 1.5f, cupGap = 0.09f;
+    public AudioClip brewClip, steamClip, bellClip;
 
     public bool Served { get; private set; }
     public string Status { get; private set; } = Waiting;
@@ -31,8 +33,22 @@ public class BaristaStation : MonoBehaviour
     Transform customer;
     readonly List<GameObject> made = new List<GameObject>();
     Coroutine move;
+    AudioSource src;
 
     Menu.Recipe Current => Menu.Recipes[order[line].recipe];
+
+    void Awake()
+    {
+        src = GetComponent<AudioSource>();
+    }
+
+    // Machine noise for the brew/steam timer: looped so a short clip covers it, stopped when the timer ends.
+    void Loop(AudioClip c)
+    {
+        src.clip = c;
+        src.loop = true;
+        src.Play();
+    }
 
     public void Take(Menu.Line[] o, Transform who)
     {
@@ -56,6 +72,7 @@ public class BaristaStation : MonoBehaviour
         Served = false;
         step = Step.Idle;
         Status = Waiting;
+        src.Stop();
         Go(idleAnchor, false);
     }
 
@@ -72,6 +89,7 @@ public class BaristaStation : MonoBehaviour
             {
                 return;
             }
+            src.Stop();
             if (step == Step.Brewing && Current.milk)
             {
                 step = Step.NeedMilk;
@@ -79,11 +97,11 @@ public class BaristaStation : MonoBehaviour
                 return;
             }
             step = Step.Ready;
-            var src = cups[order[line].recipe];
+            var cupTemplate = cups[order[line].recipe];
             int n = order[line].qty;
             for (int i = 0; i < n; i++)
             {
-                var c = Instantiate(src, src.transform.parent);
+                var c = Instantiate(cupTemplate, cupTemplate.transform.parent);
                 c.transform.position += Vector3.forward * ((i - (n - 1) / 2f) * cupGap);   // the ledge runs along Z here
                 c.SetActive(true);
                 made.Add(c);
@@ -101,6 +119,7 @@ public class BaristaStation : MonoBehaviour
             step = Step.Brewing;
             timer = brewSeconds;
             Status = "Brewing...";
+            Loop(brewClip);
             Go(brewAnchor, true);
         }
         else if (step == Step.NeedMilk && hit.collider == pitcher)
@@ -108,6 +127,7 @@ public class BaristaStation : MonoBehaviour
             step = Step.Steaming;
             timer = steamSeconds;
             Status = "Steaming milk...";
+            Loop(steamClip);
             Go(milkAnchor, true);
         }
         else if (step == Step.Ready && made.Contains(hit.collider.gameObject))
@@ -122,6 +142,7 @@ public class BaristaStation : MonoBehaviour
             {
                 Served = true;
                 Status = "Served!";
+                src.PlayOneShot(bellClip);
             }
             else
             {
@@ -145,10 +166,6 @@ public class BaristaStation : MonoBehaviour
         }
         var b = target.bounds;
         hint.transform.position = b.center + Vector3.up * (b.extents.y + 0.1f + Mathf.Sin(Time.time * 4) * 0.03f);
-        if (Camera.main != null)
-        {
-            hint.transform.rotation = Camera.main.transform.rotation;
-        }
     }
 
     void Go(Transform anchor, bool reach)

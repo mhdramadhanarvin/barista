@@ -6,13 +6,14 @@ using UnityEngine;
 using UnityEngine.UI;
 
 // Customer loop: spawn the day's budgeted orders at peak-weighted times outside, walk in, queue along the left wall,
-// order 1-2 drinks (Menu.DayOrders), then leave.
+// order (mostly 1 cup; a few 2-3 drinks), then leave. Over the head: nothing while walking in, patience ring in the queue, ring + order at the till.
 // Queue patience drains only while standing in line; at the till a patience ring drains while BaristaStation serves.
 // line[0] stands at orderPoint, line[i] at queueSlots[i - 1]; whoever leaves line[0] moves everyone up one spot (FIFO).
 // Route points are scene Transforms (built by ShopSceneBuilder) so they can be dragged in the editor; orderPoint's Y
 // rotation is the facing yaw.
 // ponytail: no avoidance, entering and leaving customers can brush past each other near the door; add
 // per-segment reservations when the crossing shows.
+// DebugPanel can pause the planned arrivals (manual) and spawn them one by one (SpawnNow).
 public class CustomerSpawner : MonoBehaviour
 {
     public CustomerWalker template;          // inactive in the scene
@@ -23,14 +24,19 @@ public class CustomerSpawner : MonoBehaviour
     public Transform[] exitPath;             // order point -> door -> outside
     public BaristaStation station;
     public DayManager day;
-    public int minSales = 400000;   // daily budget: perfect play sells minSales..minSales+174K (Menu.DayOrders)
+    public int minSales = 500000, maxSales = 800000;   // daily sales window (Menu.DayOrders)
     // Relative arrivals per opening hour 09..20: breakfast, lunch, afternoon nongkrong, after work; none in the last
     // hour so the queue drains before closing.
-    static readonly int[] PeakWeights = { 3, 2, 1, 3, 2, 1, 2, 3, 2, 1, 2, 0 };
+    static readonly int[] PeakWeights = { 3, 2, 2, 3, 3, 2, 2, 3, 2, 2, 1, 0 };
     public Vector2 queuePatience = new Vector2(45f, 75f);                 // s, random per customer, ticks while queued
     public float patienceBase = 20, patiencePerDrink = 12, patiencePerCup = 3;   // s at the till
     readonly List<CustomerWalker> line = new List<CustomerWalker>();
     int spawned;
+    public bool manual;   // DebugPanel: auto arrivals wait; SpawnNow() lets the next planned customer in
+    Menu.Line[][] orders = new Menu.Line[0][];
+    int next;
+    public int Left => orders.Length - next;   // planned customers not yet spawned today
+    bool Room => line.Count < queueSlots.Length + 1;
     public bool Empty => line.Count == 0;
 
     // Each day: roll the day's orders, draw their arrival minutes, spawn each when the clock reaches it (and the line
@@ -40,19 +46,32 @@ public class CustomerSpawner : MonoBehaviour
         while (true)
         {
             yield return new WaitUntil(() => day.Open);
-            var orders = Menu.DayOrders(minSales);
+            orders = Menu.DayOrders(minSales, maxSales);
+            next = 0;
             var at = Arrivals(orders.Length);
             Debug.Log($"CustomerSpawner: day plan {orders.Length} customers, Rp {Menu.Rp(orders.Sum(o => Menu.Price(o)))}, at {string.Join(" ", at.Select(m => DayManager.Clock(m)))}");
-            for (int i = 0; i < orders.Length; i++)
+            while (true)
             {
-                yield return new WaitUntil(() => !day.Open || day.Minute >= at[i] && line.Count < queueSlots.Length + 1);
-                if (!day.Open)
+                // next can jump ahead while waiting (SpawnNow), so re-check it before indexing at[].
+                yield return new WaitUntil(() => !day.Open || next >= orders.Length || !manual && day.Minute >= at[next] && Room);
+                if (!day.Open || next >= orders.Length)
                 {
                     break;
                 }
-                StartCoroutine(Visit(++spawned, orders[i]));
+                SpawnNext();
             }
             yield return new WaitUntil(() => !day.Open);
+        }
+    }
+
+    void SpawnNext() => StartCoroutine(Visit(++spawned, orders[next++]));
+
+    // Debug: the next planned order walks in now (ignores its arrival time); no-op when closed, planned out or the line is full.
+    public void SpawnNow()
+    {
+        if (day.Open && next < orders.Length && Room)
+        {
+            SpawnNext();
         }
     }
 
@@ -77,20 +96,22 @@ public class CustomerSpawner : MonoBehaviour
         c.name = $"Customer_{id}";
         c.gameObject.SetActive(true);
         line.Add(c);
-        var ui = Instantiate(patienceTemplate, c.transform);
+        var ui = Instantiate(patienceTemplate, c.transform);   // template is inactive: nothing shows while walking in
         ui.transform.localPosition = new Vector3(0, 2.15f, 0);
-        ui.SetActive(true);
         var fill = ui.transform.Find("Fill").GetComponent<Image>();
-        ui.GetComponentInChildren<TMP_Text>(true).text = Menu.Text(order);
+        var panel = ui.transform.Find("OrderPanel").gameObject;
+        panel.GetComponentInChildren<TMP_Text>(true).text = Menu.Text(order);
+        panel.SetActive(false);   // queue: patience ring only
         float patience = Random.Range(queuePatience.x, queuePatience.y), t = 0;
         for (int i = 1; i < entryPath.Length; i++)
         {
             yield return c.WalkTo(entryPath[i].position);
         }
+        ui.SetActive(true);
         bool gaveUp = false;
         for (int at = -1; at != 0;)
         {
-            if (!Tick(fill, ui.transform, ref t, patience))
+            if (!Tick(fill, ref t, patience))
             {
                 gaveUp = true;
                 break;
@@ -126,11 +147,12 @@ public class CustomerSpawner : MonoBehaviour
             yield break;
         }
         yield return c.Face(orderPoint.eulerAngles.y);
+        panel.SetActive(true);   // face to face with the barista: ring + order
         Debug.Log($"CustomerSpawner: #{id} orders {Menu.Text(order).Replace('\n', ',')}, line {line.Count}");
         station.Take(order, c.transform);
         patience = patienceBase + patiencePerDrink * order.Length + patiencePerCup * Menu.Cups(order);
         t = 0;
-        while (!station.Served && Tick(fill, ui.transform, ref t, patience))
+        while (!station.Served && Tick(fill, ref t, patience))
         {
             yield return null;
         }
@@ -138,7 +160,8 @@ public class CustomerSpawner : MonoBehaviour
         int price = Menu.Price(order);
         if (served)
         {
-            day.Paid(price, Menu.Tip(price, 1 - t / patience));
+            yield return new WaitForSeconds(0.6f);   // let the service bell ring before the till
+            day.Paid(price);
         }
         else
         {
@@ -155,16 +178,12 @@ public class CustomerSpawner : MonoBehaviour
         Destroy(c.gameObject);
     }
 
-    bool Tick(Image fill, Transform ui, ref float t, float patience)
+    bool Tick(Image fill, ref float t, float patience)
     {
         t += Time.deltaTime;
         float left = Mathf.Clamp01(1 - t / patience);
         fill.fillAmount = left;
         fill.color = left > 0.5f ? Color.Lerp(Color.yellow, Color.green, (left - 0.5f) * 2) : Color.Lerp(Color.red, Color.yellow, left * 2);
-        if (Camera.main != null)
-        {
-            ui.rotation = Camera.main.transform.rotation;
-        }
         return left > 0;
     }
 }

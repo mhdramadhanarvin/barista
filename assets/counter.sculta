@@ -87,6 +87,12 @@ def M_acrylic_white(m) = m | mat("acrylic_white", color=(0.96,0.96,0.95), roughn
 def M_plastic_red(m) = m | mat("plastic_red", color=(0.80,0.08,0.13), roughness=0.45)
 def M_plastic_yellow(m) = m | mat("plastic_yellow", color=(0.96,0.74,0.10), roughness=0.45)
 def M_plastic_green(m) = m | mat("plastic_green", color=(0.12,0.62,0.26), roughness=0.45)
+def M_plastic_blue(m) = m | mat("plastic_blue", color=(0.08,0.33,0.72), roughness=0.45)
+def M_card_white(m) = m | mat("card_white", color=(0.95,0.95,0.93), roughness=0.35)
+def M_paper_page(m) = m | mat("paper_page", color=(0.92,0.88,0.78), roughness=0.9)
+def M_cloth_burgundy(m) = m | mat("cloth_burgundy", color=(0.42,0.08,0.10), roughness=0.8)
+def M_cloth_navy(m) = m | mat("cloth_navy", color=(0.10,0.14,0.28), roughness=0.8)
+def M_cloth_mustard(m) = m | mat("cloth_mustard", color=(0.78,0.58,0.18), roughness=0.75)
 
 # === BAR_COUNTER_L (X offset = 0 mm) === --------------------------------
 # L footprint: long leg X 0-3600 (depth 650, y -325..325), short leg returns
@@ -149,8 +155,8 @@ _counter_cuts = [_toe_notch_long, _toe_notch_short, _shelf1, _shelf2, _shelf3]
 # -- fluted half-round ribs (customer faces only, straight runs; the rounded
 #    corner stays smooth sage). Ribs straddle the face (centred ON it) so they
 #    overlap the wall and never float (rule 4), same trick as bar_counter's. --
-_ribs_long = [cyl(12, 780, segs=16, axis=z, z0=TOE_H, at=(15 + i * 30, -325, 0)) for i in range(103)]
-_ribs_short = [cyl(12, 780, segs=16, axis=z, z0=TOE_H, at=(3600, 225 + i * 30, 0)) for i in range(63)]
+_ribs_long = [cyl(12, 780, segs=8, axis=z, z0=TOE_H, at=(15 + i * 30, -325, 0)) for i in range(103)]
+_ribs_short = [cyl(12, 780, segs=8, axis=z, z0=TOE_H, at=(3600, 225 + i * 30, 0)) for i in range(63)]
 
 _body_shape = extrude2d(_body_foot, z0=0, z1=CH)
   | cut(_counter_cuts)

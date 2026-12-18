@@ -139,19 +139,17 @@ Thirteen requests after the first management round. Each maps to new parts; the 
 | 11 | Pop-up / facial tissue holders | `decor` | `tissue_popup_holder` + `tissue_popup`, `tissue_box` + `tissue_box_tuft` (tufts pull +Z) |
 | 12 | Cash drawer for money | `till` | `cash_drawer` + `cash_drawer_tray` (5 note slots with clips, 8 coin cups, slides −Y) |
 | 13 | Indonesian payment: QRIS stand + EDC | `till` | `qris_stand`, `edc_terminal`, `edc_card` |
+| 14 | Board-game corner (decor upgrade) | `games` | `onu_box`, `onu_cards`, `stack_tower_box`, `stack_tower`, `card_box_red`, `card_box_black`, `playing_cards_fan`, `chess_board` |
 
-Round 2 extended the palette by 12 macros (leaf, leather, velvet, rattan, brick, concrete,
-charcoal paint, acrylic white, plastic red/yellow/green), so the variants differ by material as well as shape.
+Round 2 extended the palette by 18 macros (leaf green/dark, leather, velvet, rattan, brick, concrete,
+charcoal paint, acrylic white, plastic red/yellow/green/blue, card white, paper page, and three book cloth colours),
+so the variants differ by material as well as shape.
+
+The board-game corner adds an ONU-style card game set, block-stacking tower, playing-card tuck
+boxes, a loose card fan and a chessboard without pieces. These are static decor that can be picked
+up whole; they add no rules or game mechanics.
 
 ## Adding a batch
-
-1. Author `assets/<b>.sculta` following [AUTHORING.md](AUTHORING.md) (rules + lint table).
-2. Add the binding section to [SPEC.md](SPEC.md) — names, dimensions, materials, motions.
-3. Add `<b>` to the default list in `build.sh`, `BATCHES` in `viewer.html`, and the drift loop in `assets/_palette.sculta`.
-4. Run `./build.sh <b>`, then `./preview.sh <b>` and check it in the viewer.
-5. Add the row to the README batch table and the tables in [PARTS.md](PARTS.md).
-
-Mark the batch row above ✔ once it is built.
 
 ## Not 3D
 

@@ -94,6 +94,12 @@ def M_acrylic_white(m) = m | mat("acrylic_white", color=(0.96,0.96,0.95), roughn
 def M_plastic_red(m) = m | mat("plastic_red", color=(0.80,0.08,0.13), roughness=0.45)
 def M_plastic_yellow(m) = m | mat("plastic_yellow", color=(0.96,0.74,0.10), roughness=0.45)
 def M_plastic_green(m) = m | mat("plastic_green", color=(0.12,0.62,0.26), roughness=0.45)
+def M_plastic_blue(m) = m | mat("plastic_blue", color=(0.08,0.33,0.72), roughness=0.45)
+def M_card_white(m) = m | mat("card_white", color=(0.95,0.95,0.93), roughness=0.35)
+def M_paper_page(m) = m | mat("paper_page", color=(0.92,0.88,0.78), roughness=0.9)
+def M_cloth_burgundy(m) = m | mat("cloth_burgundy", color=(0.42,0.08,0.10), roughness=0.8)
+def M_cloth_navy(m) = m | mat("cloth_navy", color=(0.10,0.14,0.28), roughness=0.8)
+def M_cloth_mustard(m) = m | mat("cloth_mustard", color=(0.78,0.58,0.18), roughness=0.75)
 
 # === FLOOR_WOOD (X offset = 0 mm) === ---------------------------------------
 # 1000x1000x15 oak plank floor. 8 planks (125mm wide) separated by 7
@@ -180,19 +186,20 @@ wall_wainscot = _ww_upper_mat | add(_ww_oak_mat)
   | move(WALL_WAINSCOT_X, 0, 0)
 
 # === WALL_TILE (X offset = 6500 mm) === -------------------------------------
-# 1000x100x2400 bar back wall: ceramic_white subway tiles (150x75, running
-# bond, 5mm mortar pitch) over the full face, slightly proud (3mm) and 1mm
-# sunk, on a paint_cream core (warm backdrop behind the white tile, same
-# palette-reuse approach as the brick wall's concrete core). Same
-# course-macro + intersect-clip technique as wall_brick (7-wide courses,
-# centres +-465/+-310/+-155/0, odd courses shifted +77.5mm; inner edge of
-# the outermost brick never clears +-500 so no course is fully clipped away).
+# 1000x100x2400 bar back wall: ceramic_white tiles (150x150, running bond,
+# 5mm mortar joints) over the full face, slightly proud (3mm) and 1mm sunk,
+# on a paint_cream core. Budget cut: 16 courses of 150mm tiles at 155mm pitch
+# replace 30 courses of 75mm tiles at 80mm pitch (scene headroom was only 374
+# tris), keeping vertical grout gaps and reducing repeated tile geometry. Same
+# course-macro + intersect-clip technique as wall_brick (7-wide courses, centres
+# +-465/+-310/+-155/0, odd courses shifted +77.5mm; inner edge of the
+# outermost brick never clears +-500 so no course is fully clipped away).
 WALL_TILE_X = 6500
 TILE_W = 150
-TILE_H = 75
+TILE_H = 150
 _wt_core = box(1000, 100, 2400, z0=0)
 def _tile_course(zb, off) = box(TILE_W, 4, TILE_H, z0=zb, at=[(-465+off,-51,0),(-310+off,-51,0),(-155+off,-51,0),(0+off,-51,0),(155+off,-51,0),(310+off,-51,0),(465+off,-51,0)])
-_wt_tiles_raw = [_tile_course(row * 80, (row % 2) * 77.5) for row in range(30)]
+_wt_tiles_raw = [_tile_course(row * 155, (row % 2) * 77.5) for row in range(16)]
 _wt_clip = box(1000, 20, 2400, z0=0, at=(0, -51, 0))
 _wt_tiles = _wt_tiles_raw | intersect(_wt_clip)
 _wt_core_mat = M_paint_cream(_wt_core) | unwrap()
