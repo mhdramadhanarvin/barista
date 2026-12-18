@@ -2,7 +2,7 @@ using System;
 using System.Linq;
 using UnityEngine;
 
-// Asserts the pure game rules: tip, Rp format, save round trip, recipes, orders, clock. Batchmode:
+// Asserts the pure game rules: tip, Rp format, save round trip, recipes, orders, daily budget, arrivals, clock. Batchmode:
 //   Unity -batchmode -nographics -quit -projectPath . -executeMethod GameSelfCheck.Run
 public static class GameSelfCheck
 {
@@ -26,11 +26,20 @@ public static class GameSelfCheck
         for (int i = 0; i < 1000; i++)
         {
             var o = Menu.RandomOrder();
-            Check(o.Length >= 1 && o.Length <= 3 && o.All(l => l.qty >= 1 && l.qty <= 3)
-                && o.Select(l => l.recipe).Distinct().Count() == o.Length, "RandomOrder: 1-3 distinct drinks, 1-3 cups");
+            Check(o.Length >= 1 && o.Length <= 2 && o.All(l => l.qty >= 1 && l.qty <= 3)
+                && o.Select(l => l.recipe).Distinct().Count() == o.Length, "RandomOrder: 1-2 distinct drinks, 1-3 cups");
         }
         var two = new[] { new Menu.Line { recipe = 0, qty = 2 }, new Menu.Line { recipe = 2, qty = 1 } };
         Check(Menu.Price(two) == 64000 && Menu.Cups(two) == 3 && Menu.Text(two) == "2x Espresso\n1x Cappuccino", "order price/cups/text");
+        for (int i = 0; i < 1000; i++)
+        {
+            var d = Menu.DayOrders(400000);
+            int sales = d.Sum(o => Menu.Price(o));
+            Check(sales >= 400000 && sales < 574000, "DayOrders: sales 400K-574K");
+            var at = CustomerSpawner.Arrivals(d.Length);
+            Check(at.Length == d.Length && at.All(m => m >= 540 && m < 1200) && at.SequenceEqual(at.OrderBy(m => m)),
+                "Arrivals: one per order, sorted, 09:00-20:00");
+        }
         Debug.Log("GameSelfCheck: OK");
     }
 

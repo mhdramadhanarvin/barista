@@ -10,14 +10,14 @@ public class SaveData
     public int money;   // IDR
 }
 
-// The shop day: daySeconds of open time = 09:00-21:00 on the HUD clock (CustomerSpawner only spawns while Open), then
-// the summary once the last queued customer has left. Day number and money persist as PlayerPrefs JSON at the end of
+// The shop day: daySeconds (3 real minutes) of open time = 09:00-21:00 on the HUD clock (10-minute steps;
+// CustomerSpawner only spawns while Open), then the summary once the last queued customer has left. Day number and money persist as PlayerPrefs JSON at the end of
 // each day; also drives the day/night lighting.
 // ponytail: saves only at day end, so mid-day progress is lost on quit; add a save in OnApplicationPause if days get long.
 // ponytail: sun shaft/patch meshes stay visible at night; hide them when it shows.
 public class DayManager : MonoBehaviour
 {
-    public float daySeconds = 720;   // 09:00-21:00, one game minute per second
+    public float daySeconds = 180;   // real seconds for 09:00-21:00 (4 game minutes per second)
     public CustomerSpawner spawner;
     public BaristaStation station;
     public TMP_Text hud, summaryText;
@@ -30,6 +30,8 @@ public class DayManager : MonoBehaviour
     Color sunColor;
 
     public bool Open { get; private set; }
+    // Game minute of the day: 540 (09:00) at opening, 1260 (21:00) at closing.
+    public float Minute => 540 + (daySeconds - left) / daySeconds * 720;
     SaveData save;
     int served, missed, sales, tips;
     float left;
@@ -82,9 +84,8 @@ public class DayManager : MonoBehaviour
         {
             EndDay();
         }
-        int minute = 540 + Mathf.FloorToInt(daySeconds - left);
-        SetLight(minute / 60f);
-        hud.text = $"Day {save.day}   {(Open ? Clock(minute) : "Closed")}   Rp {Menu.Rp(save.money)}\n<size=70%>{station.Status}</size>";
+        SetLight(Minute / 60f);
+        hud.text = $"Day {save.day}   {(Open ? Clock((int)Minute / 10 * 10) : "Closed")}   Rp {Menu.Rp(save.money)}\n<size=70%>{station.Status}</size>";
     }
 
     public void Paid(int price, int tip)

@@ -1,10 +1,12 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Customer loop: spawn outside, walk in, queue along the left wall, order 1-3 drinks (Menu.RandomOrder), then leave.
+// Customer loop: spawn the day's budgeted orders at peak-weighted times outside, walk in, queue along the left wall,
+// order 1-2 drinks (Menu.DayOrders), then leave.
 // Queue patience drains only while standing in line; at the till a patience ring drains while BaristaStation serves.
 // line[0] stands at orderPoint, line[i] at queueSlots[i - 1]; whoever leaves line[0] moves everyone up one spot (FIFO).
 // Route points are scene Transforms (built by ShopSceneBuilder) so they can be dragged in the editor; orderPoint's Y
@@ -21,32 +23,60 @@ public class CustomerSpawner : MonoBehaviour
     public Transform[] exitPath;             // order point -> door -> outside
     public BaristaStation station;
     public DayManager day;
-    public Vector2 spawnSeconds = new Vector2(4f, 10f);
+    public int minSales = 400000;   // daily budget: perfect play sells minSales..minSales+174K (Menu.DayOrders)
+    // Relative arrivals per opening hour 09..20: breakfast, lunch, afternoon nongkrong, after work; none in the last
+    // hour so the queue drains before closing.
+    static readonly int[] PeakWeights = { 3, 2, 1, 3, 2, 1, 2, 3, 2, 1, 2, 0 };
     public Vector2 queuePatience = new Vector2(45f, 75f);                 // s, random per customer, ticks while queued
     public float patienceBase = 20, patiencePerDrink = 12, patiencePerCup = 3;   // s at the till
     readonly List<CustomerWalker> line = new List<CustomerWalker>();
     int spawned;
     public bool Empty => line.Count == 0;
 
+    // Each day: roll the day's orders, draw their arrival minutes, spawn each when the clock reaches it (and the line
+    // has room). Customers not yet spawned at closing are dropped.
     IEnumerator Start()
     {
         while (true)
         {
-            yield return new WaitForSeconds(Random.Range(spawnSeconds.x, spawnSeconds.y));
-            if (day.Open && line.Count < queueSlots.Length + 1)
+            yield return new WaitUntil(() => day.Open);
+            var orders = Menu.DayOrders(minSales);
+            var at = Arrivals(orders.Length);
+            Debug.Log($"CustomerSpawner: day plan {orders.Length} customers, Rp {Menu.Rp(orders.Sum(o => Menu.Price(o)))}, at {string.Join(" ", at.Select(m => DayManager.Clock(m)))}");
+            for (int i = 0; i < orders.Length; i++)
             {
-                StartCoroutine(Visit(++spawned));
+                yield return new WaitUntil(() => !day.Open || day.Minute >= at[i] && line.Count < queueSlots.Length + 1);
+                if (!day.Open)
+                {
+                    break;
+                }
+                StartCoroutine(Visit(++spawned, orders[i]));
             }
+            yield return new WaitUntil(() => !day.Open);
         }
     }
 
-    IEnumerator Visit(int id)
+    // n arrival times (game minutes, sorted): hour drawn by PeakWeights, minute uniform within it.
+    public static int[] Arrivals(int n)
+    {
+        int total = PeakWeights.Sum();
+        return Enumerable.Range(0, n).Select(_ =>
+        {
+            int r = Random.Range(0, total), h = 0;
+            while ((r -= PeakWeights[h]) >= 0)
+            {
+                h++;
+            }
+            return 540 + h * 60 + Random.Range(0, 60);
+        }).OrderBy(m => m).ToArray();
+    }
+
+    IEnumerator Visit(int id, Menu.Line[] order)
     {
         var c = Instantiate(template, entryPath[0].position, Quaternion.LookRotation(Vector3.back), transform);
         c.name = $"Customer_{id}";
         c.gameObject.SetActive(true);
         line.Add(c);
-        var order = Menu.RandomOrder();
         var ui = Instantiate(patienceTemplate, c.transform);
         ui.transform.localPosition = new Vector3(0, 2.15f, 0);
         ui.SetActive(true);
