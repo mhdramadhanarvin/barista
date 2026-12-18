@@ -25,7 +25,9 @@ albedo = _BaseColor (palette) × lerp(1, lum(tex) / lum(texMean), _Detail) × ve
 | `leather_brown` | 0.4 | 1 | 0.5 |
 | `paper_kraft` | 0.4 | 1 | 0.5 |
 | `velvet_green` | 0.3 | 1 | 0.5 |
-| `rattan`, `cloth_linen` | 0.25 | 1 | 0.5 |
+| `rattan`, `cloth_linen`, `cloth_burgundy`, `cloth_navy`, `cloth_mustard` | 0.25 | 1 | 0.5 |
+| `paper_page` | 0.2 | 0.6 | 0.5 |
+| `card_white` | 0.3 | 0.3 | 0.5 |
 | `steel_brushed` | 0.3 | 0.3 | 0.5 |
 | `steel_polished`, `chrome`, `brass`, `aluminium_cast` | 0.5 | 0.2 | 0.3 |
 | `paint_cream`, `paint_sage`, `paint_charcoal` | 1.0 | 0.35 | 0.5 |

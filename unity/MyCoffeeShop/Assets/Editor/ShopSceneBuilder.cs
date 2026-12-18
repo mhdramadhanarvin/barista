@@ -47,6 +47,8 @@ public static class ShopSceneBuilder
         ["brick"] = (0.5f, 1f, 0.5f), ["tile_terracotta"] = (0.5f, 1f, 0.5f), ["leather_brown"] = (0.4f, 1f, 0.5f),
         ["paper_kraft"] = (0.4f, 1f, 0.5f), ["velvet_green"] = (0.3f, 1f, 0.5f), ["rattan"] = (0.25f, 1f, 0.5f),
         ["cloth_linen"] = (0.25f, 1f, 0.5f),
+        ["cloth_burgundy"] = (0.25f, 1f, 0.5f), ["cloth_navy"] = (0.25f, 1f, 0.5f), ["cloth_mustard"] = (0.25f, 1f, 0.5f),
+        ["paper_page"] = (0.2f, 0.6f, 0.5f), ["card_white"] = (0.3f, 0.3f, 0.5f),
         // Phase 0b: metal, paint, plastic, ceramic, rubber, soil, leaves; low detail so the palette colour still reads.
         ["steel_brushed"] = (0.3f, 0.3f, 0.5f), ["steel_polished"] = (0.5f, 0.2f, 0.3f), ["chrome"] = (0.5f, 0.2f, 0.3f),
         ["brass"] = (0.5f, 0.2f, 0.3f), ["aluminium_cast"] = (0.5f, 0.2f, 0.3f),
@@ -222,6 +224,8 @@ public static class ShopSceneBuilder
         // §6.1 right seating zone, kept >= 1.0 m clear of the pocket exit at x 5.05.
         var rug = Place(seating, "furn", new Vector3(7.00f, 0, 1.75f), 0, Align.Bottom, "cafe_rug");
         var table4 = Place(seating, "table", new Vector3(7.00f, 0, 1.75f), 90, Align.Bottom, "table_rect_4");
+        Place(seating, "games", TopOf(table4) + new Vector3(0, 0, 0.10f), 0, Align.Bottom, "chess_board");
+        Place(seating, "games", TopOf(table4) + new Vector3(0, 0, 0.45f), 0, Align.Bottom, "playing_cards_fan");
         foreach (var z in new[] { 1.40f, 2.10f })
         {
             Place(seating, "seat", new Vector3(6.40f, 0, z), 90, Align.Bottom, "chair_bistro");
@@ -233,6 +237,7 @@ public static class ShopSceneBuilder
         var table2 = Place(seating, "table", new Vector3(6.85f, 0, 3.90f), 0, Align.Bottom, "table_square_2");
         Place(seating, "lights", TopOf(table2) + new Vector3(0.12f, 0, -0.10f), 0, Align.Bottom, "table_lamp", "table_lamp_bulb");
         Place(seating, "decor", TopOf(table2) + new Vector3(-0.12f, 0, 0.12f), 0, Align.Bottom, "book_stack");
+        Place(seating, "games", TopOf(table2) + new Vector3(0.15f, 0, 0.18f), 0, Align.Bottom, "onu_cards");
         Place(seating, "seat", new Vector3(6.15f, 0, 3.90f), 90, Align.Bottom, "chair_rattan");
 
         // §6.2 entry and queue (left aisle x 0.05..1.20); door-swing zone kept clear (B5). Posts/rope line the
@@ -251,6 +256,11 @@ public static class ShopSceneBuilder
         Place(decor, "plants", new Vector3(7.35f, 0, 5.40f), 0, Align.Bottom, "plant_succulent", "plant_succulent_foliage");
         Place(decor, "decor", new Vector3(RightX, 0, 0.55f), -90, Align.Right, "book_rack");
         var shelf = Place(decor, "rack", new Vector3(RightX, 1.55f, 3.90f), -90, Align.Right, "wall_shelf_floating");
+        Place(decor, "games", new Vector3(7.62f, 0.376f, 0.25f), -90, Align.Bottom, "stack_tower_box");
+        Place(decor, "games", new Vector3(7.62f, 0.376f, 0.48f), -90, Align.Bottom, "onu_box");
+        Place(decor, "games", new Vector3(7.62f, 0.732f, 0.24f), -90, Align.Bottom, "stack_tower");
+        Place(decor, "games", new Vector3(7.62f, 0.732f, 0.40f), -90, Align.Bottom, "card_box_red");
+        Place(decor, "games", new Vector3(7.62f, 0.732f, 0.56f), -90, Align.Bottom, "card_box_black");
         Place(decor, "plants", TopOf(shelf) + new Vector3(0, 0, -0.20f), 0, Align.Bottom, "plant_herb", "plant_herb_foliage");
         Place(decor, "decor", TopOf(shelf) + new Vector3(0, 0, 0.22f), 0, Align.Bottom, "vase");
         Place(decor, "decor", new Vector3(LeftX, 1.60f, 0.78f), 90, Align.Left, "wall_clock", "wall_clock_hand_h", "wall_clock_hand_m");
@@ -258,6 +268,14 @@ public static class ShopSceneBuilder
         {
             Place(decor, "lights", new Vector3(RightX, 1.90f, z), -90, Align.Right, "wall_sconce", "wall_sconce_bulb");
         }
+        // Left wall (queue lane, screen-right): sconces between the clock and the entry window and by the door,
+        // lit, plus a porch light just outside the door; they ramp up after 16:00 like every lamp, so the way in stays lit.
+        foreach (var z in new[] { 2.30f, 5.50f })
+        {
+            var sconce = Place(decor, "lights", new Vector3(LeftX, 1.90f, z), 90, Align.Left, "wall_sconce", "wall_sconce_bulb");
+            AddLight(lighting, sconce.name + " Light", LightType.Point, Bnd(sconce, "wall_sconce_bulb").center + new Vector3(0.10f, 0, 0), 1.6f, 3.5f);
+        }
+        AddLight(lighting, "Porch Light", LightType.Point, new Vector3(DoorX, 2.30f, FrontZ + 0.40f), 2.2f, 4f);
 
         // §3.6 characters: barista idles at the serve anchor; at runtime BaristaStation walks it to the till, machine and pitcher.
         var baristaWalker = Walker(barista, "barista");
@@ -320,18 +338,27 @@ public static class ShopSceneBuilder
         Anchor(customers, "SeatAnchor_Table4_3", new Vector3(7.60f, 0, 2.10f), -90);
         Anchor(customers, "SeatAnchor_Rattan_0", new Vector3(6.15f, 0, 3.90f), 90);
 
-        // §7 ceiling fixtures: 1.5 m track over the ledge and a 2nd over the prep counter, 3 heads each; a globe
-        // pendant over each table and a cage pendant over the till.
-        foreach (var (z, aimY, aimZ) in new[] { (2.20f, Ledge, LedgeZ), (0.90f, Work, 0.40f) })
+        // §7 ceiling fixtures: two butted 1.5 m tracks over the ledge (5 heads, inner 40 / outer 45) and one over the prep
+        // counter (3 heads at 60 plus an end head aimed at the short-leg pour-over kit); a globe pendant over each
+        // table and a cage pendant over the till.
+        foreach (var (tx, z, aimY, aimZ, xs) in new[] {
+            (3.10f, 2.20f, Ledge, LedgeZ, new[] { 2.60f, 3.10f, 3.55f }),
+            (4.60f, 2.20f, Ledge, LedgeZ, new[] { 4.15f, 4.75f }),
+            (3.10f, 0.90f, Work, 0.40f, new[] { 2.40f, 2.60f, 3.10f, 3.55f }) })
         {
-            var track = Place(fixtures, "lights", new Vector3(3.10f, Ceil, z), 0, Align.Top, "spot_track");
+            var track = Place(fixtures, "lights", new Vector3(tx, Ceil, z), 0, Align.Top, "spot_track");
             var trackBottom = Bnd(track).min.y - 0.003f;   // SPEC: adaptor 3 mm below the rail
-            foreach (var x in new[] { 2.60f, 3.10f, 3.55f })
+            foreach (var x in xs)
             {
                 var head = Place(fixtures, "lights", new Vector3(x, trackBottom, z), 0, Align.Top, "spot_head");
                 var spot = AddLight(lighting, head.name + " Light", LightType.Spot, Bnd(head).center, 2.5f, 4f);
+                bool tools = x < 2.5f;   // prep-track end head: lights the short-leg tools (x 1.85, z 0.45..1.18)
                 spot.spotAngle = z < 1 ? 60 : 45;
-                spot.transform.LookAt(new Vector3(x, aimY, aimZ));
+                if (z > 1)
+                {
+                    spot.innerSpotAngle = 40;
+                }
+                spot.transform.LookAt(tools ? new Vector3(1.85f, Work, 0.80f) : new Vector3(x, aimY, aimZ));
             }
         }
         foreach (var p in new[] { new Vector3(7.00f, Ceil, 1.75f), new Vector3(6.85f, Ceil, 3.90f) })
@@ -410,11 +437,11 @@ public static class ShopSceneBuilder
         station.hint = hint;
         spawner.day = BuildUI(spawner, station);
 
-        // §8 camera: fixed diorama view looking -Z; storefront layer culled.
+        // §8 camera: fixed diorama view looking -Z, pulled in close (Run 7: wall tops may clip); storefront layer culled.
         var camGo = new GameObject("MainCamera");
         camGo.transform.SetParent(camRoot, false);
         camGo.tag = "MainCamera";
-        camGo.transform.SetPositionAndRotation(new Vector3(4.00f, 10.00f, 9.00f), Quaternion.Euler(56, 180, 0));
+        camGo.transform.SetPositionAndRotation(new Vector3(4.00f, 7.714f, 7.92f), Quaternion.Euler(56, 180, 0));
         var cam = camGo.AddComponent<Camera>();
         cam.nearClipPlane = 0.3f;
         cam.farClipPlane = 60;
@@ -434,11 +461,18 @@ public static class ShopSceneBuilder
             r.shadowCastingMode = ShadowCastingMode.Off;
         }
 
-        // Day/night: DayManager dims the sun and window lights through the day and brightens the other lights after 16:00.
+        // Day/night: DayManager dims the sun and window lights, turns the window skies to sunset then night and fades the sun beams; brightens the other lights after 16:00.
         var lights = lighting.GetComponentsInChildren<Light>();
         spawner.day.sun = lights.First(l => l.type == LightType.Directional);
         spawner.day.windowSuns = lights.Where(l => l.name.EndsWith("Window Sun Light")).ToArray();
         spawner.day.lamps = lights.Where(l => l.type != LightType.Directional && !spawner.day.windowSuns.Contains(l)).ToArray();
+        var shellR = shell.GetComponentsInChildren<Renderer>(true);
+        spawner.day.skies = shellR.Where(r => r.name == "Outdoor Backdrop").ToArray();
+        spawner.day.sunFx = shellR.Where(r => r.name is "Sun Shaft" or "Sun Patch" or "Sun Dust").ToArray();
+        if (spawner.day.skies.Length != 2 || spawner.day.sunFx.Length != 6)
+        {
+            fails.Add($"expected 2 sky backdrops and 6 sun fx renderers, got {spawner.day.skies.Length}/{spawner.day.sunFx.Length}");
+        }
         if (spawner.day.windowSuns.Length != 2)
         {
             fails.Add("expected 2 window sun lights");
@@ -509,18 +543,10 @@ public static class ShopSceneBuilder
         if (queue < 1.10f) fails.Add($"queue aisle {queue:F3} < 1.10");
         if (exit < 1.0f) fails.Add($"pocket exit width {exit:F3} < 1.0");
 
-        // 3. Camera fit: room corners, L counter top, door frame corners inside NDC with a 2 % margin.
+        // 3. Camera fit (close diorama view, Run 7): floor corners on screen (no margin; wall tops may crop),
+        // L counter top and door frame corners inside NDC with a 2 % margin.
+        var floorPts = new[] { new Vector3(0, 0, 0), new Vector3(8, 0, 0), new Vector3(0, 0, 6), new Vector3(8, 0, 6) };
         var pts = new List<Vector3>();
-        foreach (var x in new[] { 0f, 8f })
-        {
-            foreach (var y in new[] { 0f, Ceil })
-            {
-                foreach (var z in new[] { 0f, 6f })
-                {
-                    pts.Add(new Vector3(x, y, z));
-                }
-            }
-        }
         pts.AddRange(new[] { new Vector3(l.min.x, l.max.y, l.min.z), new Vector3(l.max.x, l.max.y, l.min.z),
             new Vector3(l.min.x, l.max.y, l.max.z), new Vector3(l.max.x, l.max.y, l.max.z) });
         pts.AddRange(new[] { new Vector3(DoorX - 0.5f, 0, FrontZ), new Vector3(DoorX + 0.5f, 0, FrontZ),
@@ -529,6 +555,14 @@ public static class ShopSceneBuilder
         {
             cam.aspect = aspect;
             cam.fieldOfView = rig.FovFor(aspect);
+            foreach (var p in floorPts)
+            {
+                var v = cam.WorldToViewportPoint(p);   // floor corners: just on screen
+                if (v.z <= 0 || v.x < 0 || v.x > 1 || v.y < 0 || v.y > 1)
+                {
+                    fails.Add($"camera fit {aspect:F2}: {p} at viewport {v:F3}");
+                }
+            }
             foreach (var p in pts)
             {
                 var v = cam.WorldToViewportPoint(p);   // NDC +-0.98 == viewport 0.01..0.99
@@ -980,6 +1014,19 @@ public static class ShopSceneBuilder
             t.raycastTarget = false;
             return t;
         }
+        Button Btn(Transform parent, string name, Vector2 anchor, Vector2 pos, Vector2 size, string text)
+        {
+            var rt = Rect(parent, name, anchor, pos, size);
+            var img = rt.gameObject.AddComponent<Image>();
+            img.color = new Color(0.93f, 0.87f, 0.75f);
+            var b = rt.gameObject.AddComponent<Button>();
+            b.targetGraphic = img;
+            var label = Label(Rect(rt, "Label", new Vector2(0.5f, 0.5f), Vector2.zero, size), TextAlignmentOptions.Center);
+            label.text = text;
+            label.fontSize = Mathf.Min(64, size.y * 0.5f);
+            label.color = new Color(0.20f, 0.13f, 0.08f);
+            return b;
+        }
 
         var day = ui.AddComponent<DayManager>();
         day.payClip = BarClip("payCoins");
@@ -994,15 +1041,18 @@ public static class ShopSceneBuilder
         summary.gameObject.AddComponent<Image>().color = new Color(0, 0, 0, 0.75f);   // also blocks scene taps
         day.summary = summary.gameObject;
         day.summaryText = Label(Rect(summary, "SummaryText", new Vector2(0.5f, 0.5f), new Vector2(0, 80), new Vector2(1000, 600)), TextAlignmentOptions.Center);
-        var button = Rect(summary, "NextDay", new Vector2(0.5f, 0.5f), new Vector2(0, -320), new Vector2(480, 120));
-        var img = button.gameObject.AddComponent<Image>();
-        img.color = new Color(0.93f, 0.87f, 0.75f);
-        day.nextDay = button.gameObject.AddComponent<Button>();
-        day.nextDay.targetGraphic = img;
-        var label = Label(Rect(button, "Label", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(480, 120)), TextAlignmentOptions.Center);
-        label.text = "Next day";
-        label.color = new Color(0.20f, 0.13f, 0.08f);
+        day.nextDay = Btn(summary, "NextDay", new Vector2(0.5f, 0.5f), new Vector2(0, -320), new Vector2(480, 120), "Next day");
         summary.gameObject.SetActive(false);
+
+        // Dev tools bottom-left (DebugPanel): the toggle shows only with GameUI's showToggle ticked or -debugTools.
+        var dbg = ui.AddComponent<DebugPanel>();
+        dbg.spawner = spawner;
+        dbg.toggle = Btn(ui.transform, "DebugToggle", Vector2.zero, new Vector2(30, 30), new Vector2(260, 80), "DEBUG");
+        var tools = Rect(ui.transform, "DebugTools", Vector2.zero, new Vector2(30, 130), Vector2.zero);
+        dbg.panel = tools.gameObject;
+        dbg.spawn = Btn(tools, "Spawn", Vector2.zero, Vector2.zero, new Vector2(400, 80), "Spawn");
+        dbg.speeds = new[] { 1, 2, 3, 5 }.Select((s, i) =>
+            Btn(tools, $"Speed{s}x", Vector2.zero, new Vector2(i * 100, 100), new Vector2(90, 80), $"{s}x")).ToArray();
         return day;
     }
 
@@ -1133,7 +1183,7 @@ public static class ShopSceneBuilder
         sky.name = "Outdoor Backdrop";
         sky.transform.SetParent(parent, false);
         // Just behind the wall's outer face, 1.5 x 1.44 m: any taller and the diorama camera sees it over the
-        // 2.40 wall top (rays from (4,10,9) clear y=2.40 at x=8 at y<2.29 on the x=8.06 plane).
+        // 2.40 wall top (rays from (4,7.714,7.92) clear y=2.40 at x=8 at y<2.32 on the x=8.06 plane; backdrop top 2.27).
         sky.transform.SetPositionAndRotation(new Vector3(side > 0 ? glass.max.x + 0.02f : glass.min.x - 0.02f, 1.55f, glass.center.z),
             Quaternion.Euler(0, 90 * side, 0));
         sky.transform.localScale = new Vector3(1.5f, 1.44f, 1);

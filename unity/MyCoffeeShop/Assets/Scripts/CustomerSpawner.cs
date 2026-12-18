@@ -13,6 +13,7 @@ using UnityEngine.UI;
 // rotation is the facing yaw.
 // ponytail: no avoidance, entering and leaving customers can brush past each other near the door; add
 // per-segment reservations when the crossing shows.
+// DebugPanel can pause the planned arrivals (manual) and spawn them one by one (SpawnNow).
 public class CustomerSpawner : MonoBehaviour
 {
     public CustomerWalker template;          // inactive in the scene
@@ -31,6 +32,11 @@ public class CustomerSpawner : MonoBehaviour
     public float patienceBase = 20, patiencePerDrink = 12, patiencePerCup = 3;   // s at the till
     readonly List<CustomerWalker> line = new List<CustomerWalker>();
     int spawned;
+    public bool manual;   // DebugPanel: auto arrivals wait; SpawnNow() lets the next planned customer in
+    Menu.Line[][] orders = new Menu.Line[0][];
+    int next;
+    public int Left => orders.Length - next;   // planned customers not yet spawned today
+    bool Room => line.Count < queueSlots.Length + 1;
     public bool Empty => line.Count == 0;
 
     // Each day: roll the day's orders, draw their arrival minutes, spawn each when the clock reaches it (and the line
@@ -40,19 +46,32 @@ public class CustomerSpawner : MonoBehaviour
         while (true)
         {
             yield return new WaitUntil(() => day.Open);
-            var orders = Menu.DayOrders(minSales, maxSales);
+            orders = Menu.DayOrders(minSales, maxSales);
+            next = 0;
             var at = Arrivals(orders.Length);
             Debug.Log($"CustomerSpawner: day plan {orders.Length} customers, Rp {Menu.Rp(orders.Sum(o => Menu.Price(o)))}, at {string.Join(" ", at.Select(m => DayManager.Clock(m)))}");
-            for (int i = 0; i < orders.Length; i++)
+            while (true)
             {
-                yield return new WaitUntil(() => !day.Open || day.Minute >= at[i] && line.Count < queueSlots.Length + 1);
-                if (!day.Open)
+                // next can jump ahead while waiting (SpawnNow), so re-check it before indexing at[].
+                yield return new WaitUntil(() => !day.Open || next >= orders.Length || !manual && day.Minute >= at[next] && Room);
+                if (!day.Open || next >= orders.Length)
                 {
                     break;
                 }
-                StartCoroutine(Visit(++spawned, orders[i]));
+                SpawnNext();
             }
             yield return new WaitUntil(() => !day.Open);
+        }
+    }
+
+    void SpawnNext() => StartCoroutine(Visit(++spawned, orders[next++]));
+
+    // Debug: the next planned order walks in now (ignores its arrival time); no-op when closed, planned out or the line is full.
+    public void SpawnNow()
+    {
+        if (day.Open && next < orders.Length && Room)
+        {
+            SpawnNext();
         }
     }
 

@@ -14,7 +14,6 @@ public class SaveData
 // CustomerSpawner only spawns while Open), then the summary once the last queued customer has left. Day number and money persist as PlayerPrefs JSON at the end of
 // each day; also drives the day/night lighting.
 // ponytail: saves only at day end, so mid-day progress is lost on quit; add a save in OnApplicationPause if days get long.
-// ponytail: sun shaft/patch meshes stay visible at night; hide them when it shows.
 [RequireComponent(typeof(AudioSource))]
 public class DayManager : MonoBehaviour
 {
@@ -27,11 +26,16 @@ public class DayManager : MonoBehaviour
     public Light sun;
     public Light[] windowSuns;   // window spots, follow the sun
     public Light[] lamps;   // every other light: bar spots, pendants
+    public Renderer[] skies;   // outdoor backdrops behind the windows: day -> sunset -> night
+    public Renderer[] sunFx;   // faked sun shaft, floor patch, dust: fade out with the sun
     public AudioClip payClip;
     float sunBase;
     float[] windowBase;
     float[] lampBase;
     Color sunColor;
+    Color[] skyBase, fxBase;
+    Color windowColor;
+    MaterialPropertyBlock mpb;
     AudioSource audioSrc;
 
     public bool Open { get; private set; }
@@ -53,6 +57,10 @@ public class DayManager : MonoBehaviour
         sunColor = sun.color;
         windowBase = System.Array.ConvertAll(windowSuns, l => l.intensity);
         lampBase = System.Array.ConvertAll(lamps, l => l.intensity);
+        windowColor = windowSuns[0].color;
+        skyBase = System.Array.ConvertAll(skies, r => r.sharedMaterial.GetColor("_BaseColor"));
+        fxBase = System.Array.ConvertAll(sunFx, r => r.sharedMaterial.GetColor("_BaseColor"));
+        mpb = new MaterialPropertyBlock();
         save = Load();
         StartDay();
     }
@@ -114,17 +122,30 @@ public class DayManager : MonoBehaviour
         return $"{(h + 11) % 12 + 1}:{m:00} {(h < 12 ? "AM" : "PM")}";
     }
 
-    // Full sun until 14:00, warm low dusk by 19:30, then night; bar lamps ramp up 16:00-19:00.
+    // Full sun until 14:00, warm low dusk by 19:30, then night; the window sky goes sunset orange then navy and the faked sun beams fade out; bar lamps ramp up 16:00-19:00.
     void SetLight(float hour)
     {
+        var warm = new Color(1f, 0.55f, 0.3f);
         float dusk = Mathf.InverseLerp(14f, 19.5f, hour);
         float sunK = 1 - 0.9f * dusk;
         sun.intensity = sunBase * sunK;
-        sun.color = Color.Lerp(sunColor, new Color(1f, 0.55f, 0.3f), Mathf.InverseLerp(14f, 18.5f, hour));
+        sun.color = Color.Lerp(sunColor, warm, Mathf.InverseLerp(14f, 18.5f, hour));
         sun.transform.rotation = Quaternion.Euler(Mathf.Lerp(50, 15, dusk), 160, 0);
         for (int i = 0; i < windowSuns.Length; i++)
         {
-            windowSuns[i].intensity = windowBase[i] * sunK;
+            windowSuns[i].intensity = windowBase[i] * (1 - dusk);   // no sun through the glass at night
+            windowSuns[i].color = Color.Lerp(windowColor, warm, Mathf.InverseLerp(14f, 18.5f, hour));
+        }
+        // Property blocks, not material edits: the shared backdrop/beam materials stay as authored.
+        var sky = Color.Lerp(Color.Lerp(Color.white, new Color(1f, 0.6f, 0.35f), Mathf.InverseLerp(15.5f, 18.5f, hour)),
+            new Color(0.05f, 0.07f, 0.16f), Mathf.InverseLerp(18.5f, 19.5f, hour));
+        for (int i = 0; i < skies.Length; i++)
+        {
+            Tint(skies[i], skyBase[i] * sky);
+        }
+        for (int i = 0; i < sunFx.Length; i++)
+        {
+            Tint(sunFx[i], fxBase[i] * (1 - dusk));
         }
         RenderSettings.ambientIntensity = Mathf.Lerp(0.8f, 0.35f, dusk);
         float lampK = Mathf.Lerp(1, 1.8f, Mathf.InverseLerp(16f, 19f, hour));
@@ -132,6 +153,13 @@ public class DayManager : MonoBehaviour
         {
             lamps[i].intensity = lampBase[i] * lampK;
         }
+    }
+
+    void Tint(Renderer r, Color c)
+    {
+        r.GetPropertyBlock(mpb);
+        mpb.SetColor("_BaseColor", c);
+        r.SetPropertyBlock(mpb);
     }
 
     void EndDay()

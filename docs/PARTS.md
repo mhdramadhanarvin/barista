@@ -107,16 +107,16 @@ gasket threads into both chambers; exploded also reads better in the preview.
 | esp_drip_tray | 248 | slide −Y 0–200 |
 | esp_feet | 640 | static |
 | portafilter | 1,094 | rotate Z 0–45° into group |
-| pf_basket | 3,266 | lift |
+| pf_basket | 1,944 | lift |
 | pf_puck | 188 | knock out |
 | tamper | 1,848 | picked up, presses Z |
 | distributor | 238 | rotate Z 0–360° (level bed) |
 | milk_pitcher | 1,086 | tilt to pour (X 0–40°) |
 | milk_pitcher_milk | 384 | fill level |
 | milk_pitcher_foam | 256 | fill level |
-| shot_glass | 2,748 | static |
-| shot_glass_coffee | 256 | fill level |
-| shot_glass_crema | 256 | fill level |
+| shot_glass | 956 | static |
+| shot_glass_coffee | 128 | fill level |
+| shot_glass_crema | 128 | fill level |
 | grinder_body | 162 | static |
 | grinder_dial | 976 | rotate Z 0–360° |
 | grinder_hopper | 1,510 | lift |
@@ -308,7 +308,7 @@ Totals: barista 3,862 · customer 3,726 · influencer 3,726 (11,314 for the batc
 
 | part | tris | motion |
 | --- | --- | --- |
-| bar_counter_l | 15,240 | static |
+| bar_counter_l | 8,482 | static |
 | bar_stool_back | 2,594 | static |
 | bar_stool_high | 2,288 | static |
 
@@ -375,8 +375,8 @@ Totals: barista 3,862 · customer 3,726 · influencer 3,726 (11,314 for the batc
 
 | part | tris | motion |
 | --- | --- | --- |
-| book_rack | 1,864 | static |
-| book_stack | 124 | picked up |
+| book_rack | 12,978 | static |
+| book_stack | 408 | picked up |
 | menu_chalkboard | 76 | static (wall) |
 | menu_chalkboard_tall | 64 | static (wall) |
 | tissue_box | 160 | static |
@@ -387,6 +387,19 @@ Totals: barista 3,862 · customer 3,726 · influencer 3,726 (11,314 for the batc
 | wall_clock | 1,694 | static (wall) |
 | wall_clock_hand_h | 12 | rotate Y 0–360 |
 | wall_clock_hand_m | 12 | rotate Y 0–360 |
+
+### games
+
+| part | tris | motion |
+| --- | --- | --- |
+| onu_box | 2,190 | static decor |
+| onu_cards | 134 | static decor |
+| stack_tower_box | 1,022 | static decor |
+| stack_tower | 1,244 | static decor |
+| card_box_red | 1,284 | static decor |
+| card_box_black | 1,284 | static decor |
+| playing_cards_fan | 402 | static decor |
+| chess_board | 3,494 | static decor |
 
 ### rack
 
@@ -407,7 +420,7 @@ Totals: barista 3,862 · customer 3,726 · influencer 3,726 (11,314 for the batc
 | floor_lamp_bulb | 352 | unscrew Z 0–360 |
 | pendant_cage | 2,712 | hangs from z=0 at ceiling |
 | pendant_cage_bulb | 352 | unscrew Z 0–360 |
-| pendant_globe | 3,792 | hangs from z=0 at ceiling |
+| pendant_globe | 2,488 | hangs from z=0 at ceiling |
 | pendant_globe_bulb | 352 | unscrew Z 0–360 |
 | spot_head | 488 | yaw Z 0–360, tilt X 0–90 |
 | spot_recessed | 768 | hangs from z=0 at ceiling |
@@ -432,7 +445,7 @@ Totals: barista 3,862 · customer 3,726 · influencer 3,726 (11,314 for the batc
 | partition_half_glass | 12 | static (tileable) |
 | wall_brick | 5,034 | static (tileable) |
 | wall_corner | 28 | static (tileable) |
-| wall_tile | 6,630 | static (tileable) |
+| wall_tile | 3,516 | static (tileable) |
 | wall_wainscot | 132 | static (tileable) |
 | wall_wainscot_window | 224 | static (tileable) |
 

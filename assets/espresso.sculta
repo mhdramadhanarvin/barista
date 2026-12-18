@@ -77,6 +77,12 @@ def M_acrylic_white(m) = m | mat("acrylic_white", color=(0.96,0.96,0.95), roughn
 def M_plastic_red(m) = m | mat("plastic_red", color=(0.80,0.08,0.13), roughness=0.45)
 def M_plastic_yellow(m) = m | mat("plastic_yellow", color=(0.96,0.74,0.10), roughness=0.45)
 def M_plastic_green(m) = m | mat("plastic_green", color=(0.12,0.62,0.26), roughness=0.45)
+def M_plastic_blue(m) = m | mat("plastic_blue", color=(0.08,0.33,0.72), roughness=0.45)
+def M_card_white(m) = m | mat("card_white", color=(0.95,0.95,0.93), roughness=0.35)
+def M_paper_page(m) = m | mat("paper_page", color=(0.92,0.88,0.78), roughness=0.9)
+def M_cloth_burgundy(m) = m | mat("cloth_burgundy", color=(0.42,0.08,0.10), roughness=0.8)
+def M_cloth_navy(m) = m | mat("cloth_navy", color=(0.10,0.14,0.28), roughness=0.8)
+def M_cloth_mustard(m) = m | mat("cloth_mustard", color=(0.78,0.58,0.18), roughness=0.75)
 
 BODY_W = 760
 BODY_D = 560
@@ -219,9 +225,9 @@ portafilter = _pf_handle | add(_pf_collar) | add(_pf_cup) | add(_pf_ear1) | add(
 # sits in the cup's bore with 0.4mm radial + 0.4mm vertical clearance
 _basket_outer = cyl(28.6, 24, segs=48, at=(PF_X, 0, 0), z0=47.4)
 _basket_bore = cyl(27.0, 24, segs=48, at=(PF_X, 0, 0), z0=49.0)
-_holes_r1 = [cyl(0.9, 2.4, segs=8, at=(PF_X + 8*cos(2*pi*k/18), 8*sin(2*pi*k/18), 0), z0=47.0) for k in range(18)]
-_holes_r2 = [cyl(0.9, 2.4, segs=8, at=(PF_X + 15*cos(2*pi*k/26), 15*sin(2*pi*k/26), 0), z0=47.0) for k in range(26)]
-_holes_r3 = [cyl(0.9, 2.4, segs=8, at=(PF_X + 22*cos(2*pi*k/34), 22*sin(2*pi*k/34), 0), z0=47.0) for k in range(34)]
+_holes_r1 = [cyl(0.9, 2.4, segs=6, at=(PF_X + 8*cos(2*pi*k/12), 8*sin(2*pi*k/12), 0), z0=47.0) for k in range(12)]
+_holes_r2 = [cyl(0.9, 2.4, segs=6, at=(PF_X + 15*cos(2*pi*k/18), 15*sin(2*pi*k/18), 0), z0=47.0) for k in range(18)]
+_holes_r3 = [cyl(0.9, 2.4, segs=6, at=(PF_X + 22*cos(2*pi*k/24), 22*sin(2*pi*k/24), 0), z0=47.0) for k in range(24)]
 # PIVOT: basket centre AXIS: Z MOTION: lift (out of the portafilter).
 pf_basket = M_steel_brushed(_basket_outer | cut(_basket_bore) | cut(_holes_r1) | cut(_holes_r2) | cut(_holes_r3))
 
@@ -288,17 +294,17 @@ milk_pitcher_foam = M_milk_foam(revolve([(0,79),(30.5,79),(30.5,92),(0,92)], seg
 # ============================================================================
 SG_X = 1200
 _sg_profile = [(0,0),(22,0),(25,3),(25,70),(22,70),(22,8),(0,8)]
-_sg_ring_a = torus(25.0, 0.6, segs=48, rings=8, z0=26)
-_sg_ring_b = torus(25.0, 0.6, segs=48, rings=8, z0=46)
+_sg_ring_a = torus(25.0, 0.6, segs=32, rings=8, z0=26)
+_sg_ring_b = torus(25.0, 0.6, segs=32, rings=8, z0=46)
 # PIVOT: none (static).
-shot_glass = M_glass(revolve(_sg_profile, segs=64) | add(_sg_ring_a) | add(_sg_ring_b) | move(SG_X,0,0))
+shot_glass = M_glass(revolve(_sg_profile, segs=32) | add(_sg_ring_a) | add(_sg_ring_b) | move(SG_X,0,0))
 
 # shot_glass_coffee: 1mm inset from the r22 inner wall, floor 1mm above the glass floor (8).
 # PIVOT: none (fill level: scale Z from its base; modelled full).
-shot_glass_coffee = M_coffee_liquid(revolve([(0,9),(21,9),(21,46),(0,46)], segs=64) | move(SG_X,0,0))
+shot_glass_coffee = M_coffee_liquid(revolve([(0,9),(21,9),(21,46),(0,46)], segs=32) | move(SG_X,0,0))
 # shot_glass_crema: 1mm above the coffee surface.
 # PIVOT: none (fill level: scale Z from its base; modelled full).
-shot_glass_crema = M_crema(revolve([(0,47),(21,47),(21,54),(0,54)], segs=64) | move(SG_X,0,0))
+shot_glass_crema = M_crema(revolve([(0,47),(21,47),(21,54),(0,54)], segs=32) | move(SG_X,0,0))
 
 # ============================================================================
 # === esp_grinder (hero) — X offset = 1450 ===
