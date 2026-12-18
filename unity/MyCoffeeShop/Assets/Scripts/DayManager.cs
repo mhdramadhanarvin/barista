@@ -10,34 +10,40 @@ public class SaveData
     public int money;   // IDR
 }
 
-// The shop day: daySeconds (3 real minutes) of open time = 09:00-21:00 on the HUD clock (10-minute steps;
+// The shop day: daySeconds (5 real minutes) of open time = 09:00-21:00 on the HUD clock (10-minute steps;
 // CustomerSpawner only spawns while Open), then the summary once the last queued customer has left. Day number and money persist as PlayerPrefs JSON at the end of
 // each day; also drives the day/night lighting.
 // ponytail: saves only at day end, so mid-day progress is lost on quit; add a save in OnApplicationPause if days get long.
 // ponytail: sun shaft/patch meshes stay visible at night; hide them when it shows.
+[RequireComponent(typeof(AudioSource))]
 public class DayManager : MonoBehaviour
 {
-    public float daySeconds = 180;   // real seconds for 09:00-21:00 (4 game minutes per second)
+    public float daySeconds = 300;   // real seconds for 09:00-21:00 (2.4 game minutes per second)
     public CustomerSpawner spawner;
     public BaristaStation station;
     public TMP_Text hud, summaryText;
     public GameObject summary;
     public Button nextDay;
-    public Light sun, windowSun;
+    public Light sun;
+    public Light[] windowSuns;   // window spots, follow the sun
     public Light[] lamps;   // every other light: bar spots, pendants
-    float sunBase, windowBase;
+    public AudioClip payClip;
+    float sunBase;
+    float[] windowBase;
     float[] lampBase;
     Color sunColor;
+    AudioSource audioSrc;
 
     public bool Open { get; private set; }
     // Game minute of the day: 540 (09:00) at opening, 1260 (21:00) at closing.
     public float Minute => 540 + (daySeconds - left) / daySeconds * 720;
     SaveData save;
-    int served, missed, sales, tips;
+    int served, missed, sales;
     float left;
 
     void Awake()
     {
+        audioSrc = GetComponent<AudioSource>();
         nextDay.onClick.AddListener(StartDay);
     }
 
@@ -45,7 +51,7 @@ public class DayManager : MonoBehaviour
     {
         sunBase = sun.intensity;
         sunColor = sun.color;
-        windowBase = windowSun.intensity;
+        windowBase = System.Array.ConvertAll(windowSuns, l => l.intensity);
         lampBase = System.Array.ConvertAll(lamps, l => l.intensity);
         save = Load();
         StartDay();
@@ -67,7 +73,7 @@ public class DayManager : MonoBehaviour
 
     void StartDay()
     {
-        served = missed = sales = tips = 0;
+        served = missed = sales = 0;
         left = daySeconds;
         Open = true;
         summary.SetActive(false);
@@ -88,12 +94,12 @@ public class DayManager : MonoBehaviour
         hud.text = $"Day {save.day}   {(Open ? Clock((int)Minute / 10 * 10) : "Closed")}   Rp {Menu.Rp(save.money)}\n<size=70%>{station.Status}</size>";
     }
 
-    public void Paid(int price, int tip)
+    public void Paid(int price)
     {
         served++;
         sales += price;
-        tips += tip;
-        save.money += price + tip;
+        save.money += price;
+        audioSrc.PlayOneShot(payClip);
     }
 
     public void Missed()
@@ -116,7 +122,10 @@ public class DayManager : MonoBehaviour
         sun.intensity = sunBase * sunK;
         sun.color = Color.Lerp(sunColor, new Color(1f, 0.55f, 0.3f), Mathf.InverseLerp(14f, 18.5f, hour));
         sun.transform.rotation = Quaternion.Euler(Mathf.Lerp(50, 15, dusk), 160, 0);
-        windowSun.intensity = windowBase * sunK;
+        for (int i = 0; i < windowSuns.Length; i++)
+        {
+            windowSuns[i].intensity = windowBase[i] * sunK;
+        }
         RenderSettings.ambientIntensity = Mathf.Lerp(0.8f, 0.35f, dusk);
         float lampK = Mathf.Lerp(1, 1.8f, Mathf.InverseLerp(16f, 19f, hour));
         for (int i = 0; i < lamps.Length; i++)
@@ -127,8 +136,7 @@ public class DayManager : MonoBehaviour
 
     void EndDay()
     {
-        summaryText.text = $"Day {save.day} closed\n\nServed {served}   Missed {missed}\nSales Rp {Menu.Rp(sales)}\n"
-            + $"Tips Rp {Menu.Rp(tips)}\n\nTotal Rp {Menu.Rp(save.money)}";
+        summaryText.text = $"Day {save.day} closed\n\nServed {served}   Missed {missed}\nSales Rp {Menu.Rp(sales)}\n\nTotal Rp {Menu.Rp(save.money)}";
         save.day++;
         PlayerPrefs.SetString("save", JsonUtility.ToJson(save));
         PlayerPrefs.Save();
