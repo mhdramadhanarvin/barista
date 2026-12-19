@@ -41,9 +41,11 @@ Glass, clear plastic, emissives, liquids and foams, skin, beans, acrylic, colour
 
 ## UI
 
-The generated uGUI kit lives in `ShopSceneBuilder.Ui`; its cream, sage, walnut and brass colors derive from
-`assets/_palette.sculta` (`paint_cream`, `paint_sage`, `walnut`, `brass`). Brass is accent-only, never body text.
-Run Tools → Build Shop Scene to regenerate and apply UI changes.
+Runtime UI tokens live in `UiTheme` (`Assets/Scripts/UiTheme.cs`): cream, cream-deep, ink, sage, walnut,
+brass, muted caption, rust/leaf fills and motion timings, derived from `assets/_palette.sculta` (`paint_cream`,
+`paint_sage`, `walnut`, `brass`). The generated uGUI kit (`ShopSceneBuilder.Ui`) uses those tokens plus rounded and
+icon sprites written to `Assets/Scenes/ShopScene/`. Brass is accent-only, never body text; rust/leaf are ring and
+pip fills only. Run Tools → Build Shop Scene to regenerate and apply UI changes.
 
 ## Add or swap a surface texture
 

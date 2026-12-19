@@ -24,6 +24,7 @@ public static class GameSelfCheck
             Check(o.Length >= 2 && o.Length <= 3 && Menu.Cups(o) >= 3 && Menu.Cups(o) <= 4 && o.All(l => l.qty >= 1)
                 && o.Select(l => l.recipe).Distinct().Count() == o.Length, "Multi: 2-3 distinct drinks, 3-4 cups");
         }
+        Check(UiTheme.Ease(0) == 0 && UiTheme.Ease(1) == 1 && UiTheme.Ease(.5f) > .5f, "Ease out");
         var two = new[] { new Menu.Line { recipe = 0, qty = 2 }, new Menu.Line { recipe = 2, qty = 1 } };
         Check(Menu.Price(two) == 64000 && Menu.Cups(two) == 3 && Menu.Text(two) == "2x Espresso\n1x Cappuccino", "order price/cups/text");
         for (int i = 0; i < 1000; i++)

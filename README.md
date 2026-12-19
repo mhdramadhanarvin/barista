@@ -72,9 +72,9 @@ footsteps) walk in with nothing over their head, queue with a patience ring, and
 Orders use the chalk menu (`Menu.cs`, `ChalkWriter`, Caveat font); tap espresso machine, milk pitcher for milk
 drinks, then any cup to serve the line (`BaristaStation`) with brew/steam noise, a service bell and a coin
 sound; the price goes to the till. After closing, a summary shows and day and money save locally (`DayManager`,
-PlayerPrefs). The HUD uses top-left Day/Time/Till chips and a bottom-center action card; an end-of-day summary shows sales, served, missed and till total. A top-right DEBUG toggle (tick `DebugPanel` → Show Toggle on GameUI, or launch with `-debugTools`) pauses arrivals, spawns the next planned customer on tap and runs time at 1x/2x/3x/5x. Rule self-check: `-executeMethod GameSelfCheck.Run`. Third-party: Caveat (OFL,
-`Assets/Fonts/Caveat/OFL.txt`), Fredoka (OFL, `Assets/Fonts/Fredoka/OFL.txt`), Kenney Impact Sounds and RPG
-Audio (CC0, `Assets/Audio/Footsteps/License.txt` and `Assets/Audio/Bar/License.txt`), ambientCG surface
+PlayerPrefs). The HUD uses top-left Day/Time/Till chips with icons and a bottom-center action card with step pips; an end-of-day summary fades and slides in, counts sales and till totals up, and shows served and missed. A top-right DEBUG toggle (tick `DebugPanel` → Show Toggle on GameUI, or launch with `-debugTools`) pauses arrivals, spawns the next planned customer on tap and runs time at 1x/2x/3x/5x. Rule self-check: `-executeMethod GameSelfCheck.Run`. Third-party: Caveat (OFL,
+`Assets/Fonts/Caveat/OFL.txt`), Fredoka (OFL, `Assets/Fonts/Fredoka/OFL.txt`), Kenney Impact Sounds, RPG
+Audio and UI Audio (CC0, `Assets/Audio/Footsteps/License.txt` and `Assets/Audio/Bar/License.txt`), ambientCG surface
 textures (CC0, `Assets/Textures/Surfaces/License.txt`).
 
 CI (`.github/workflows/unity-build.yml`, GameCI) builds a Linux player and a debug-signed Android APK:

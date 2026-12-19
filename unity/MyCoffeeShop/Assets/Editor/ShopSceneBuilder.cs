@@ -466,7 +466,7 @@ public static class ShopSceneBuilder
         station.glow = TapQuad("TapGlow");
         station.ripple = TapQuad("TapRipple");
         spawner.day = BuildUI(spawner, station);
-        ValidateUI(spawner.day, spawner.day.GetComponent<DebugPanel>());
+        ValidateUI(spawner.day, spawner.day.GetComponent<DebugPanel>(), station);
 
         // §8 camera: fixed diorama view looking -Z, pulled in close (Run 7: wall tops may clip); storefront layer culled.
         var camGo = new GameObject("MainCamera");
@@ -1432,14 +1432,24 @@ public static class ShopSceneBuilder
 
     // Build-time UI assertions: wiring complete, debug toggle hidden by default, summary inactive, no stray raycast
     // blockers over the world, and every text pair meets WCAG AA contrast.
-    static void ValidateUI(DayManager day, DebugPanel dbg)
+    static void ValidateUI(DayManager day, DebugPanel dbg, BaristaStation station)
     {
         if (day.dayText == null || day.timeText == null || day.moneyText == null
             || day.actionTitle == null || day.actionStep == null
             || day.summaryTitle == null || day.salesText == null || day.servedText == null || day.missedText == null || day.totalText == null
-            || day.actionAccent == null || day.actionPop == null || day.summary == null || day.nextDay == null)
+            || day.actionAccent == null || day.actionPop == null || day.summary == null || day.nextDay == null
+            || day.safe == null || day.pipRow == null || day.pips == null || day.pips.Length != 3 || day.pips.Any(p => p == null)
+            || day.clickClip == null)
         {
             fails.Add("UI wiring incomplete: a DayManager HUD/summary field is null");
+        }
+        if (station == null || station.glow == null || station.ripple == null)
+        {
+            fails.Add("UI wiring incomplete: a BaristaStation tap-juice field is null");
+        }
+        else if (station.glow.GetComponentInChildren<Collider>(true) != null || station.ripple.GetComponentInChildren<Collider>(true) != null)
+        {
+            fails.Add("UI wiring: TapGlow/TapRipple must not carry a Collider");
         }
         if (dbg == null || dbg.toggle == null || dbg.spawn == null || dbg.panel == null || dbg.spawner == null
             || dbg.speeds == null || dbg.speeds.Length != 4 || dbg.speeds.Any(b => b == null))
@@ -1471,13 +1481,16 @@ public static class ShopSceneBuilder
                 fails.Add($"UI raycast blocker: {g.name} would swallow world taps");
             }
         }
+        // Text pairs only; Rust/Leaf are ring and pip fills, never text backgrounds. The action card is Sage at PanelAlpha
+        // over the scene, so white is its worst-case backdrop (bright window/sky).
+        var panelOnWhite = Color.Lerp(Color.white, UiTheme.Sage, UiTheme.PanelAlpha);
         var pairs = new (string name, Color a, Color b)[]
         {
             ("Cream/Sage", UiTheme.Cream, UiTheme.Sage),
             ("CreamDeep/Sage", UiTheme.CreamDeep, UiTheme.Sage),
-            ("Walnut/Cream", UiTheme.Walnut, UiTheme.Cream),
+            ("Cream/PanelOnWhite", UiTheme.Cream, panelOnWhite),
+            ("Ink/Cream", UiTheme.Ink, UiTheme.Cream),
             ("Muted/Cream", UiTheme.Muted, UiTheme.Cream),
-            ("Walnut/CreamDeep", UiTheme.Walnut, UiTheme.CreamDeep),
             ("Cream/Walnut", UiTheme.Cream, UiTheme.Walnut),
         };
         foreach (var p in pairs)
@@ -1940,9 +1953,11 @@ public static class ShopSceneBuilder
             canvas.worldCamera = cam;
             canvas.planeDistance = 1;
             Shot(cam, 1920, 1080, "/tmp/shopscene_hud.png");
+            Shot(cam, 2400, 1080, "/tmp/shopscene_hud_20x9.png");
             summary.gameObject.SetActive(true);
             Shot(cam, 1920, 1080, "/tmp/shopscene_summary.png");
             Shot(cam, 1440, 1080, "/tmp/shopscene_summary_4x3.png");
+            Shot(cam, 2400, 1080, "/tmp/shopscene_summary_20x9.png");
             summary.gameObject.SetActive(wasActive);
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.worldCamera = null;
