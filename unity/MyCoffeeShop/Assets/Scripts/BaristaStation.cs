@@ -16,6 +16,7 @@ public class BaristaStation : MonoBehaviour
     public Collider machine, pitcher;
     public GameObject[] cups;                               // inactive templates on the serve spot, indexed like Menu.Recipes
     public TextMeshPro hint;                                // the "?" marker
+    public Transform glow, ripple;                          // world-space ring under the tap target and tap ripple
     public CustomerWalker barista;
     public Transform idleAnchor, tillAnchor, brewAnchor, milkAnchor;   // Y rotation = facing yaw
     public float brewSeconds = 2, steamSeconds = 1.5f, cupGap = 0.09f;
@@ -36,7 +37,12 @@ public class BaristaStation : MonoBehaviour
     int line;
     Transform customer;
     readonly List<GameObject> made = new List<GameObject>();
-    Coroutine move;
+    Coroutine move, rippleRun;
+    Collider glowFor;
+    Vector3 glowAt;
+    float glowSize;
+    Renderer rippleRenderer;
+    MaterialPropertyBlock rippleBlock;
     AudioSource src;
 
     Menu.Recipe Current => Menu.Recipes[order[line].recipe];
@@ -44,6 +50,8 @@ public class BaristaStation : MonoBehaviour
     void Awake()
     {
         src = GetComponent<AudioSource>();
+        rippleRenderer = ripple != null ? ripple.GetComponent<Renderer>() : null;
+        rippleBlock = new MaterialPropertyBlock();
     }
 
     // Machine noise for the brew/steam timer: looped so a short clip covers it, stopped when the timer ends.
@@ -125,6 +133,7 @@ public class BaristaStation : MonoBehaviour
             Status = $"{Current.name}: brewing...";
             Loop(brewClip);
             Go(brewAnchor, true);
+            StartRipple(hit);
         }
         else if (step == Step.NeedMilk && hit.collider == pitcher)
         {
@@ -133,9 +142,11 @@ public class BaristaStation : MonoBehaviour
             Status = $"{Current.name}: steaming milk...";
             Loop(steamClip);
             Go(milkAnchor, true);
+            StartRipple(hit);
         }
         else if (step == Step.Ready && made.Contains(hit.collider.gameObject))
         {
+            StartRipple(hit);
             foreach (var c in made)
             {
                 Destroy(c);
@@ -164,12 +175,77 @@ public class BaristaStation : MonoBehaviour
             : step == Step.Ready && made.Count > 0 ? made[made.Count / 2].GetComponent<Collider>()
             : null;
         hint.gameObject.SetActive(target != null);
+        if (glow != null)
+        {
+            glow.gameObject.SetActive(target != null);
+        }
         if (target == null)
+        {
+            glowFor = null;
+            return;
+        }
+        float wave = Mathf.Sin(Time.time * 5f);
+        hint.transform.localScale = Vector3.one * (1f + 0.12f * wave);
+        hint.alpha = 0.75f + 0.25f * wave;
+        var b = target.bounds;
+        hint.transform.position = b.center + Vector3.up * (b.extents.y + 0.1f + Mathf.Sin(Time.time * 4) * 0.03f);
+        if (glow == null)
         {
             return;
         }
-        var b = target.bounds;
-        hint.transform.position = b.center + Vector3.up * (b.extents.y + 0.1f + Mathf.Sin(Time.time * 4) * 0.03f);
+        if (target != glowFor)
+        {
+            glowFor = target;
+            var rs = target.GetComponentsInChildren<Renderer>();
+            if (rs.Length > 0)
+            {
+                var rb = rs[0].bounds;
+                for (int i = 1; i < rs.Length; i++)
+                {
+                    rb.Encapsulate(rs[i].bounds);
+                }
+                glowAt = new Vector3(rb.center.x, rb.min.y + 0.003f, rb.center.z);
+                glowSize = Mathf.Max(rb.size.x, rb.size.z) * 1.3f;
+            }
+        }
+        glow.position = glowAt;
+        glow.localScale = Vector3.one * (glowSize * (1f + 0.06f * Mathf.Sin(Time.time * 5f)));
+    }
+
+    void StartRipple(RaycastHit h)
+    {
+        if (ripple == null)
+        {
+            return;
+        }
+        if (rippleRun != null)
+        {
+            StopCoroutine(rippleRun);
+        }
+        rippleRun = StartCoroutine(Ripple(h));
+    }
+
+    // Short unscaled ring pulse at the accepted tap point.
+    IEnumerator Ripple(RaycastHit h)
+    {
+        ripple.SetPositionAndRotation(h.point + h.normal * 0.005f, Quaternion.LookRotation(h.normal));
+        ripple.gameObject.SetActive(true);
+        const float seconds = 0.25f;
+        for (float elapsed = 0; elapsed < seconds; elapsed += Time.unscaledDeltaTime)
+        {
+            float k = elapsed / seconds;
+            float scale = Mathf.Lerp(0.05f, 0.3f, k);
+            ripple.localScale = new Vector3(scale, scale, scale);
+            if (rippleRenderer != null)
+            {
+                rippleRenderer.GetPropertyBlock(rippleBlock);
+                rippleBlock.SetColor("_BaseColor", new Color(UiTheme.Brass.r, UiTheme.Brass.g, UiTheme.Brass.b, 1f - k));
+                rippleRenderer.SetPropertyBlock(rippleBlock);
+            }
+            yield return null;
+        }
+        ripple.gameObject.SetActive(false);
+        rippleRun = null;
     }
 
     void Go(Transform anchor, bool reach)

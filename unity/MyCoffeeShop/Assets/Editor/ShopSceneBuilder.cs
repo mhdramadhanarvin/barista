@@ -432,16 +432,39 @@ public static class ShopSceneBuilder
         station.milkAnchor = barista.Find("BaristaAnchorMilk");
         var hint = new GameObject("TapHint", typeof(RectTransform)).AddComponent<TextMeshPro>();
         hint.transform.SetParent(characters, false);
-        hint.font = UiFont(Ascii);
+        hint.font = Ui.Font;
         hint.text = "?";
         hint.fontSize = 2.5f;
         hint.fontStyle = FontStyles.Bold;
-        hint.color = new Color(1f, 0.82f, 0.2f);
+        hint.color = UiTheme.Brass;
+        hint.outlineWidth = 0.2f;
+        hint.outlineColor = UiTheme.Ink;
         hint.alignment = TextAlignmentOptions.Center;
         hint.rectTransform.sizeDelta = new Vector2(0.4f, 0.4f);
         hint.gameObject.AddComponent<FaceCamera>();
         hint.gameObject.SetActive(false);
         station.hint = hint;
+        var tapMat = Additive("TapGlow", Ui.Ring.texture, new Color(UiTheme.Brass.r, UiTheme.Brass.g, UiTheme.Brass.b, 0.6f));
+        Transform TapQuad(string name)
+        {
+            var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            var qc = q.GetComponent<Collider>();
+            if (qc != null)
+            {
+                Object.DestroyImmediate(qc);
+            }
+            q.name = name;
+            q.transform.SetParent(characters, false);
+            q.transform.localRotation = Quaternion.Euler(90, 0, 0);
+            var qr = q.GetComponent<MeshRenderer>();
+            qr.sharedMaterial = tapMat;
+            qr.shadowCastingMode = ShadowCastingMode.Off;
+            qr.receiveShadows = false;
+            q.gameObject.SetActive(false);
+            return q.transform;
+        }
+        station.glow = TapQuad("TapGlow");
+        station.ripple = TapQuad("TapRipple");
         spawner.day = BuildUI(spawner, station);
         ValidateUI(spawner.day, spawner.day.GetComponent<DebugPanel>());
 
@@ -1489,7 +1512,7 @@ public static class ShopSceneBuilder
             return im;
         }
         Disc("Back", 100, new Color(UiTheme.Ink.r, UiTheme.Ink.g, UiTheme.Ink.b, 0.45f));
-        var fill = Disc("Fill", 100, Color.green);
+        var fill = Disc("Fill", 100, UiTheme.Brass);
         fill.type = Image.Type.Filled;
         fill.fillMethod = Image.FillMethod.Radial360;
         fill.fillOrigin = (int)Image.Origin360.Top;
@@ -1497,22 +1520,23 @@ public static class ShopSceneBuilder
         Disc("Inner", 64, new Color(UiTheme.Ink.r, UiTheme.Ink.g, UiTheme.Ink.b, 0.9f));
         var panel = new GameObject("OrderPanel", typeof(RectTransform)).AddComponent<Image>();
         panel.transform.SetParent(go.transform, false);
-        panel.rectTransform.sizeDelta = new Vector2(420, 150);
+        panel.rectTransform.sizeDelta = new Vector2(460, 170);
         panel.rectTransform.anchoredPosition = new Vector2(0, 140);
         panel.sprite = Ui.Round;
         panel.type = Image.Type.Sliced;
-        panel.pixelsPerUnitMultiplier = 1;
-        panel.color = new Color(UiTheme.Walnut.r, UiTheme.Walnut.g, UiTheme.Walnut.b, 0.92f);
+        panel.pixelsPerUnitMultiplier = 24f / UiTheme.RMd;
+        panel.color = new Color(UiTheme.Cream.r, UiTheme.Cream.g, UiTheme.Cream.b, 0.95f);
         panel.raycastTarget = false;
         var label = new GameObject("Order", typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
         label.transform.SetParent(panel.transform, false);
-        label.rectTransform.sizeDelta = new Vector2(400, 140);
+        label.rectTransform.sizeDelta = new Vector2(460, 170);
         label.font = font;
         label.enableAutoSizing = true;
-        label.fontSizeMin = 14;
-        label.fontSizeMax = 36;
-        label.alignment = TextAlignmentOptions.Center;
-        label.color = new Color(1f, 0.95f, 0.85f);
+        label.fontSizeMin = 24;
+        label.fontSizeMax = 40;
+        label.alignment = TextAlignmentOptions.Left;
+        label.margin = new Vector4(UiTheme.L, UiTheme.S, UiTheme.L, UiTheme.S);
+        label.color = UiTheme.Ink;
         label.raycastTarget = false;
         go.SetActive(false);
         return go;

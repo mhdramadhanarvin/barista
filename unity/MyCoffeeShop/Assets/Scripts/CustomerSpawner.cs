@@ -100,7 +100,8 @@ public class CustomerSpawner : MonoBehaviour
         ui.transform.localPosition = new Vector3(0, 2.15f, 0);
         var fill = ui.transform.Find("Fill").GetComponent<Image>();
         var panel = ui.transform.Find("OrderPanel").gameObject;
-        panel.GetComponentInChildren<TMP_Text>(true).text = Menu.Text(order);
+        panel.GetComponentInChildren<TMP_Text>(true).text =
+            string.Join("\n", order.Select(l => $"<b>{l.qty}x</b>  {Menu.Recipes[l.recipe].name}"));
         panel.SetActive(false);   // queue: patience ring only
         float patience = Random.Range(queuePatience.x, queuePatience.y), t = 0;
         for (int i = 1; i < entryPath.Length; i++)
@@ -183,7 +184,10 @@ public class CustomerSpawner : MonoBehaviour
         t += Time.deltaTime;
         float left = Mathf.Clamp01(1 - t / patience);
         fill.fillAmount = left;
-        fill.color = left > 0.5f ? Color.Lerp(Color.yellow, Color.green, (left - 0.5f) * 2) : Color.Lerp(Color.red, Color.yellow, left * 2);
+        fill.color = left > 0.5f
+            ? Color.Lerp(UiTheme.Brass, UiTheme.Leaf, (left - 0.5f) * 2f)
+            : Color.Lerp(UiTheme.Rust, UiTheme.Brass, left * 2f);
+        fill.transform.localScale = Vector3.one * (left < 0.25f ? 1f + 0.08f * Mathf.Abs(Mathf.Sin(Time.time * 6f)) : 1f);
         return left > 0;
     }
 }
