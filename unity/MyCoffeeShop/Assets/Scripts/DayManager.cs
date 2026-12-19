@@ -20,7 +20,10 @@ public class DayManager : MonoBehaviour
     public float daySeconds = 300;   // real seconds for 09:00-21:00 (2.4 game minutes per second)
     public CustomerSpawner spawner;
     public BaristaStation station;
-    public TMP_Text hud, summaryText;
+    public TMP_Text dayText, timeText, moneyText, actionTitle, actionStep, summaryTitle, salesText, servedText, missedText, totalText;
+    public Image actionAccent;
+    public UiPop actionPop;
+    string shownStatus;
     public GameObject summary;
     public Button nextDay;
     public Light sun;
@@ -99,7 +102,22 @@ public class DayManager : MonoBehaviour
             EndDay();
         }
         SetLight(Minute / 60f);
-        hud.text = $"Day {save.day}   {(Open ? Clock((int)Minute / 10 * 10) : "Closed")}   Rp {Menu.Rp(save.money)}\n<size=70%>{station.Status}</size>";
+        dayText.text = save.day.ToString();
+        timeText.text = Open ? Clock((int)Minute / 10 * 10) : "Closed";
+        moneyText.text = "Rp " + Menu.Rp(save.money);
+        actionAccent.enabled = station.NeedsTap;
+        if (station.Status != shownStatus)
+        {
+            shownStatus = station.Status;
+            int sep = shownStatus.IndexOf(": ");
+            string title = sep >= 0 ? shownStatus.Substring(0, sep) : shownStatus;
+            string step = sep >= 0 ? shownStatus.Substring(sep + 2) : "";
+            if (step.Length > 0) step = char.ToUpper(step[0]) + step.Substring(1);
+            actionTitle.text = title;
+            actionStep.text = step;
+            actionStep.gameObject.SetActive(step != "");
+            actionPop.Play();
+        }
     }
 
     public void Paid(int price)
@@ -164,7 +182,11 @@ public class DayManager : MonoBehaviour
 
     void EndDay()
     {
-        summaryText.text = $"Day {save.day} closed\n\nServed {served}   Missed {missed}\nSales Rp {Menu.Rp(sales)}\n\nTotal Rp {Menu.Rp(save.money)}";
+        summaryTitle.text = $"Day {save.day} closed";
+        salesText.text = "Rp " + Menu.Rp(sales);
+        servedText.text = served.ToString();
+        missedText.text = missed.ToString();
+        totalText.text = "Rp " + Menu.Rp(save.money);
         save.day++;
         PlayerPrefs.SetString("save", JsonUtility.ToJson(save));
         PlayerPrefs.Save();

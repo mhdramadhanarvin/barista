@@ -23,6 +23,7 @@ public class BaristaStation : MonoBehaviour
 
     public bool Served { get; private set; }
     public string Status { get; private set; } = Waiting;
+    public bool NeedsTap => order != null && !Served && step is Step.Idle or Step.NeedMilk or Step.Ready;
 
     const string Waiting = "Waiting for customers";
     enum Step { Idle, Brewing, NeedMilk, Steaming, Ready }
@@ -118,7 +119,7 @@ public class BaristaStation : MonoBehaviour
         {
             step = Step.Brewing;
             timer = brewSeconds;
-            Status = "Brewing...";
+            Status = $"{Current.name}: brewing...";
             Loop(brewClip);
             Go(brewAnchor, true);
         }
@@ -126,7 +127,7 @@ public class BaristaStation : MonoBehaviour
         {
             step = Step.Steaming;
             timer = steamSeconds;
-            Status = "Steaming milk...";
+            Status = $"{Current.name}: steaming milk...";
             Loop(steamClip);
             Go(milkAnchor, true);
         }

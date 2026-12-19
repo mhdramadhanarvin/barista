@@ -39,6 +39,12 @@ albedo = _BaseColor (palette) × lerp(1, lum(tex) / lum(texMean), _Detail) × ve
 
 Glass, clear plastic, emissives, liquids and foams, skin, beans, acrylic, coloured plastics, filter paper and copper stay flat: they are transparent, glowing, liquid or too small to read a texture. Metal, paint, plastic and ceramic use low detail (0.2–0.35) so the palette colour still reads. Leaves borrow Plaster001 for mottling (no CC0 leaf surface set). Static renderers project in world space (floor modules tile seamlessly); moving renderers, such as the door hinge, customer template and served cups, use object-space projection automatically (`_OBJECT_SPACE`) so the texture does not swim. Baked AO (`_VERTEX_COLOR`) is enabled only for meshes that carry a vertex colour attribute.
 
+## UI
+
+The generated uGUI kit lives in `ShopSceneBuilder.Ui`; its cream, sage, walnut and brass colors derive from
+`assets/_palette.sculta` (`paint_cream`, `paint_sage`, `walnut`, `brass`). Brass is accent-only, never body text.
+Run Tools → Build Shop Scene to regenerate and apply UI changes.
+
 ## Add or swap a surface texture
 
 1. Pick a CC0 ambientCG *surface* set, not a patterned one. A modelled pattern (bricks, grooved tiles, planks) gets a surface texture such as clay or concrete, never a pattern. The set must ship `_Color`, `_NormalGL` and `_Roughness` maps.

@@ -4,7 +4,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Dev tools, bottom-left: a DEBUG toggle that pauses planned arrivals, a Spawn button for the next planned customer,
+// Dev tools, top-right: a DEBUG toggle that pauses planned arrivals, a Spawn button for the next planned customer,
 // and 1x/2x/3x/5x time scale. The toggle shows only when showToggle is ticked (GameUI inspector) or the player/editor
 // runs with -debugTools. Off again = arrivals resume at 1x.
 public class DebugPanel : MonoBehaviour
