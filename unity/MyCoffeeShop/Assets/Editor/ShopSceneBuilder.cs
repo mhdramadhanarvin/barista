@@ -291,6 +291,10 @@ public static class ShopSceneBuilder
         Ui.Font = UiFont(Ascii);
         Ui.Accent = ChalkFont(Ascii);
         Ui.Round = Ui.RoundSprite();
+        Ui.Ring = Ui.SdfSprite("UiRing", Ui.RingDist, 2, Vector4.zero);
+        Ui.IconDay = Ui.SdfSprite("UiIconDay", Ui.DayDist, 2, Vector4.zero);
+        Ui.IconClock = Ui.SdfSprite("UiIconClock", Ui.ClockDist, 2, Vector4.zero);
+        Ui.IconCoin = Ui.SdfSprite("UiIconCoin", Ui.CoinDist, 2, Vector4.zero);
         spawner.template = Walker(customers, "customer");
         spawner.template.name = "CustomerTemplate";
         spawner.template.gameObject.SetActive(false);
@@ -985,23 +989,11 @@ public static class ShopSceneBuilder
         go.AddComponent<ChalkWriter>();
     }
 
-    // UI kit: tokens and helpers so BuildUI + PatienceTemplate share one warm kopi-shop look. Tokens are sRGB and
-    // derive from assets/_palette.sculta (paint_cream, paint_sage, walnut, brass); brass is an accent only, never
-    // body text. Everything here is build-time only; runtime colors come from the generated scene components.
+    // UI helpers. Palette and dimensions live in UiTheme so runtime scripts and the builder stay aligned.
     static class Ui
     {
-        public const float Gap = 16, Pad = 24, Edge = 40, R = 24;
-        public const float Display = 88, Title = 44, Body = 32, Caption = 22;
-        public static readonly Color Cream = new Color(0.96f, 0.93f, 0.86f);
-        public static readonly Color CreamDeep = new Color(0.91f, 0.86f, 0.76f);
-        public static readonly Color Sage = new Color(0.30f, 0.39f, 0.32f);
-        public static readonly Color Walnut = new Color(0.30f, 0.19f, 0.11f);
-        public static readonly Color Ink = new Color(0.17f, 0.11f, 0.07f);
-        public static readonly Color Muted = new Color(0.45f, 0.40f, 0.33f);
-        public static readonly Color Brass = new Color(0.84f, 0.68f, 0.36f);
-        public static readonly Color Scrim = new Color(0.17f, 0.11f, 0.07f, 0.65f);
         public static TMP_FontAsset Font, Accent;
-        public static Sprite Round;
+        public static Sprite Round, Ring, IconDay, IconClock, IconCoin;
 
         public static RectTransform Rect(Transform parent, string name, Vector2 anchor, Vector2 pos, Vector2 size)
         {
@@ -1013,19 +1005,19 @@ public static class ShopSceneBuilder
             return rt;
         }
 
-        public static Image Panel(Transform parent, string name, Color color, float radius = R, bool shadow = false)
+        public static Image Panel(Transform parent, string name, Color color, float radius = UiTheme.RLg, bool shadow = false)
         {
             var rt = Rect(parent, name, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
             var img = rt.gameObject.AddComponent<Image>();
             img.sprite = Round;
             img.type = Image.Type.Sliced;
-            img.pixelsPerUnitMultiplier = R / radius;
+            img.pixelsPerUnitMultiplier = 24f / radius;   // UiRound's 9-slice border is 24 px
             img.color = color;
             img.raycastTarget = false;
             if (shadow)
             {
                 var s = rt.gameObject.AddComponent<Shadow>();
-                s.effectColor = new Color(Ink.r, Ink.g, Ink.b, 0.25f);
+                s.effectColor = new Color(UiTheme.Walnut.r, UiTheme.Walnut.g, UiTheme.Walnut.b, 0.25f);
                 s.effectDistance = new Vector2(0, -4);
             }
             return img;
@@ -1100,7 +1092,7 @@ public static class ShopSceneBuilder
 
         public static Button Button(Transform parent, string name, string label, Color bg, Color fg, Vector2 size, float textSize)
         {
-            var img = Panel(parent, name, bg, R, false);
+            var img = Panel(parent, name, bg, UiTheme.RLg, false);
             img.raycastTarget = true;
             var rt = img.rectTransform;
             rt.anchoredPosition = Vector2.zero;
@@ -1148,32 +1140,82 @@ public static class ShopSceneBuilder
             return 0.2126f * Lin(c.r) + 0.7152f * Lin(c.g) + 0.0722f * Lin(c.b);
         }
 
-        // 64^2 white rounded rect, 24 px corner radius, 9-sliced; overwritten in place so the GUID stays stable.
-        public static Sprite RoundSprite()
+        public static Sprite SdfSprite(string file, Func<Vector2, float> dist, float soft, Vector4 border)
         {
-            var path = $"{GenDir}/UiRound.png";
+            var path = $"{GenDir}/{file}.png";
             var t = new Texture2D(64, 64, TextureFormat.RGBA32, false);
             for (int y = 0; y < 64; y++)
+            for (int x = 0; x < 64; x++)
             {
-                for (int x = 0; x < 64; x++)
-                {
-                    float dx = Mathf.Abs(x + 0.5f - 32f) - 8f;
-                    float dy = Mathf.Abs(y + 0.5f - 32f) - 8f;
-                    float outside = Mathf.Sqrt(Mathf.Max(dx, 0) * Mathf.Max(dx, 0) + Mathf.Max(dy, 0) * Mathf.Max(dy, 0));
-                    float inside = Mathf.Min(Mathf.Max(dx, dy), 0);
-                    float d = outside + inside - 24f;
-                    t.SetPixel(x, y, new Color(1, 1, 1, Mathf.Clamp01(0.5f - d)));
-                }
+                float d = dist(new Vector2(x + 0.5f, y + 0.5f));
+                t.SetPixel(x, y, new Color(1, 1, 1, Mathf.Clamp01((0.5f * soft - d) / soft)));
             }
             t.Apply();
             WriteTexture(path, t, TextureWrapMode.Clamp);
             var imp = (TextureImporter)AssetImporter.GetAtPath(path);
             imp.textureType = TextureImporterType.Sprite;
             imp.spriteImportMode = SpriteImportMode.Single;
-            imp.spriteBorder = new Vector4(24, 24, 24, 24);
+            imp.spriteBorder = border;
             imp.alphaIsTransparency = true;
             imp.SaveAndReimport();
             return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+        }
+
+        static float Rounded(Vector2 p, float radius)
+        {
+            float dx = Mathf.Abs(p.x - 32f) - (32f - radius);
+            float dy = Mathf.Abs(p.y - 32f) - (32f - radius);
+            return Mathf.Sqrt(Mathf.Max(dx, 0) * Mathf.Max(dx, 0) + Mathf.Max(dy, 0) * Mathf.Max(dy, 0))
+                + Mathf.Min(Mathf.Max(dx, dy), 0) - radius;
+        }
+
+        public static Sprite RoundSprite() => SdfSprite("UiRound", p => Rounded(p, 24), 1, new Vector4(24, 24, 24, 24));
+
+        static float Seg(Vector2 q, Vector2 a, Vector2 b, float r)
+        {
+            Vector2 pa = q - a, ba = b - a;
+            float h = Mathf.Clamp01(Vector2.Dot(pa, ba) / Vector2.Dot(ba, ba));
+            return (pa - ba * h).magnitude - r;
+        }
+
+        // Soft annulus for the hint glow and tap ripple.
+        public static float RingDist(Vector2 p)
+        {
+            Vector2 q = p - new Vector2(32, 32);
+            return Mathf.Abs(q.magnitude - 26f) - 2.5f;
+        }
+
+        // Sun: disc + 8 rays.
+        public static float DayDist(Vector2 p)
+        {
+            Vector2 q = p - new Vector2(32, 32);
+            float d = q.magnitude - 10f;
+            for (int i = 0; i < 8; i++)
+            {
+                float a = i * Mathf.PI * 0.25f;
+                var dir = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
+                d = Mathf.Min(d, Seg(q, dir * 16f, dir * 26f, 2.5f));
+            }
+            return d;
+        }
+
+        // Clock: ring + minute/hour hands.
+        public static float ClockDist(Vector2 p)
+        {
+            Vector2 q = p - new Vector2(32, 32);
+            float d = Mathf.Abs(q.magnitude - 23f) - 3f;
+            d = Mathf.Min(d, Seg(q, Vector2.zero, new Vector2(0, 14), 2.5f));
+            d = Mathf.Min(d, Seg(q, Vector2.zero, new Vector2(11, 0), 2.5f));
+            return d;
+        }
+
+        // Coin: disc with a carved concentric groove.
+        public static float CoinDist(Vector2 p)
+        {
+            Vector2 q = p - new Vector2(32, 32);
+            float disc = q.magnitude - 24f;
+            float groove = Mathf.Abs(q.magnitude - 16f) - 2.2f;
+            return Mathf.Max(disc, -groove);
         }
     }
 
@@ -1197,63 +1239,83 @@ public static class ShopSceneBuilder
         day.spawner = spawner;
         day.station = station;
 
+        var safe = Ui.Rect(ui.transform, "Safe", Vector2.zero, Vector2.zero, Vector2.zero);
+        Ui.Stretch(safe);
+        day.safe = safe;
+
         // HUD chips: one row top-left. Sample values also serve the Capture preview; DayManager overwrites them.
-        var chips = Ui.Rect(ui.transform, "Chips", new Vector2(0, 1), new Vector2(Ui.Edge, -Ui.Edge), Vector2.zero);
-        Ui.Stack(chips, false, Ui.Gap);
+        var chips = Ui.Rect(safe, "Chips", new Vector2(0, 1), new Vector2(UiTheme.XL, -UiTheme.XL), Vector2.zero);
+        Ui.Stack(chips, false, UiTheme.M, default, true, TextAnchor.MiddleLeft);
 
-        var dayChip = Ui.Panel(chips, "DayChip", Ui.Cream, Ui.R, true);
-        Ui.Stack(dayChip.rectTransform, true, 2, new Vector4(Ui.Pad, Ui.Pad, 12, 14));
-        var dayCaption = Ui.Text(dayChip.rectTransform, "Caption", Ui.Caption, Ui.Muted, TextAlignmentOptions.Left, true);
-        dayCaption.text = "DAY";
-        dayCaption.characterSpacing = 8;
-        day.dayText = Ui.Text(dayChip.rectTransform, "Value", Ui.Title, Ui.Walnut, TextAlignmentOptions.Left, true);
-        day.dayText.text = "1";
+        var panelBg = new Color(UiTheme.Sage.r, UiTheme.Sage.g, UiTheme.Sage.b, UiTheme.PanelAlpha);
+        TMP_Text Chip(string name, Sprite icon, string caption, string sample)
+        {
+            var bg = Ui.Panel(chips, name, panelBg, UiTheme.RLg, true);
+            Ui.Stack(bg.rectTransform, false, UiTheme.S, new Vector4(UiTheme.M, UiTheme.L, UiTheme.S, UiTheme.S), false, TextAnchor.MiddleLeft);
+            var iconRt = Ui.Rect(bg.rectTransform, "Icon", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(40, 40));
+            var iconIm = iconRt.gameObject.AddComponent<Image>();
+            iconIm.sprite = icon;
+            iconIm.color = UiTheme.Brass;
+            iconIm.raycastTarget = false;
+            Ui.Fixed(iconRt.gameObject, 40, 40);
+            var col = Ui.Rect(bg.rectTransform, "Texts", new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            Ui.Stack(col, true, 0, default, false, TextAnchor.MiddleLeft);
+            var cap = Ui.Text(col, "Caption", UiTheme.Caption, UiTheme.CreamDeep, TextAlignmentOptions.Left, true);
+            cap.text = caption;
+            cap.characterSpacing = 8;
+            var value = Ui.Text(col, "Value", UiTheme.Label, UiTheme.Cream, TextAlignmentOptions.Left, true);
+            value.text = sample;
+            return value;
+        }
 
-        var timeChip = Ui.Panel(chips, "TimeChip", Ui.Cream, Ui.R, true);
-        Ui.Stack(timeChip.rectTransform, true, 2, new Vector4(Ui.Pad, Ui.Pad, 12, 14));
-        var timeCaption = Ui.Text(timeChip.rectTransform, "Caption", Ui.Caption, Ui.Muted, TextAlignmentOptions.Left, true);
-        timeCaption.text = "TIME";
-        timeCaption.characterSpacing = 8;
-        day.timeText = Ui.Text(timeChip.rectTransform, "Value", Ui.Title, Ui.Walnut, TextAlignmentOptions.Left, true);
-        day.timeText.text = "9:00 AM";
-
-        var moneyChip = Ui.Panel(chips, "MoneyChip", Ui.Cream, Ui.R, true);
-        Ui.Stack(moneyChip.rectTransform, true, 2, new Vector4(Ui.Pad, Ui.Pad, 12, 14));
-        var tillCaption = Ui.Text(moneyChip.rectTransform, "Caption", Ui.Caption, Ui.Muted, TextAlignmentOptions.Left, true);
-        tillCaption.text = "TILL";
-        tillCaption.characterSpacing = 8;
-        var moneyRow = Ui.Rect(moneyChip.rectTransform, "Row", new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
-        Ui.Stack(moneyRow, false, 8, default, true, TextAnchor.MiddleLeft);
-        Ui.Fixed(Ui.Panel(moneyRow, "Dot", Ui.Brass, 7).gameObject, 14, 14);
-        day.moneyText = Ui.Text(moneyRow, "Value", Ui.Title, Ui.Walnut, TextAlignmentOptions.Left, true);
-        day.moneyText.text = "Rp 0";
+        day.dayText = Chip("DayChip", Ui.IconDay, "DAY", "1");
+        day.timeText = Chip("TimeChip", Ui.IconClock, "TIME", "9:00 AM");
+        day.moneyText = Chip("MoneyChip", Ui.IconCoin, "TILL", "Rp 0");
 
         // Bottom-center action card: brass stripe shown only while a tap is due (DayManager toggles Image.enabled).
-        var card = Ui.Panel(ui.transform, "ActionCard", Ui.Sage, Ui.R, true);
+        var card = Ui.Panel(safe, "ActionCard", panelBg, UiTheme.RLg, true);
         var cardRt = card.rectTransform;
         cardRt.anchorMin = cardRt.anchorMax = cardRt.pivot = new Vector2(0.5f, 0);
-        cardRt.anchoredPosition = new Vector2(0, Ui.Edge);
-        cardRt.sizeDelta = new Vector2(880, 0);
-        Ui.Stack(cardRt, false, 0, default, false);
-        var cardFit = cardRt.gameObject.AddComponent<ContentSizeFitter>();
-        cardFit.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
-        cardFit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+        cardRt.anchoredPosition = new Vector2(0, UiTheme.XL);
+        cardRt.sizeDelta = new Vector2(880, 120);
+        Ui.Stack(cardRt, false, UiTheme.M, default, false, TextAnchor.MiddleLeft);
+        cardRt.gameObject.AddComponent<CanvasGroup>();
         var actionPop = cardRt.gameObject.AddComponent<UiPop>();
         actionPop.press = false;
         actionPop.from = 0.97f;
         day.actionPop = actionPop;
-        var accent = Ui.Panel(cardRt, "Accent", Ui.Brass, 4);
+        var accent = Ui.Panel(cardRt, "Accent", UiTheme.Brass, 4);
         Ui.Fixed(accent.gameObject, 8, -1);
         Ui.Element(accent.gameObject).flexibleHeight = 1;
         day.actionAccent = accent;
         var texts = Ui.Rect(cardRt, "Texts", new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
-        Ui.Stack(texts, true, 4, new Vector4(28, 28, 20, 22));
+        Ui.Stack(texts, true, UiTheme.XS, default, false, TextAnchor.MiddleLeft);
         Ui.Flex(texts.gameObject);
-        day.actionTitle = Ui.Text(texts, "Title", Ui.Title, Ui.Cream, TextAlignmentOptions.Left, true);
+        day.actionTitle = Ui.Text(texts, "Title", UiTheme.Label, UiTheme.Cream, TextAlignmentOptions.Left, true);
         day.actionTitle.text = "Waiting for customers";
-        day.actionStep = Ui.Text(texts, "Step", Ui.Body, Ui.CreamDeep, TextAlignmentOptions.Left);
+        day.actionStep = Ui.Text(texts, "Step", UiTheme.Body, UiTheme.CreamDeep, TextAlignmentOptions.Left);
         day.actionStep.text = "";
         day.actionStep.gameObject.SetActive(false);
+
+        var pipRow = Ui.Rect(cardRt, "PipRow", new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+        Ui.Stack(pipRow, false, UiTheme.M, default, true, TextAnchor.MiddleLeft);
+        day.pipRow = pipRow.gameObject;
+        day.pips = new Image[3];
+        Image Pip(int index, string label, Color dot)
+        {
+            var pip = Ui.Rect(pipRow, $"Pip{label}", new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            Ui.Stack(pip, false, UiTheme.S, default, false, TextAnchor.MiddleLeft);
+            var dotIm = Ui.Panel(pip, "Dot", dot, 8);
+            Ui.Fixed(dotIm.gameObject, 16, 16);
+            day.pips[index] = dotIm;
+            var t = Ui.Text(pip, "Label", UiTheme.Caption, UiTheme.CreamDeep, TextAlignmentOptions.Left);
+            t.text = label;
+            return dotIm;
+        }
+        var pendingPip = new Color(UiTheme.Cream.r, UiTheme.Cream.g, UiTheme.Cream.b, 0.35f);
+        Pip(0, "Brew", UiTheme.Leaf);
+        Pip(1, "Milk", UiTheme.Brass);
+        Pip(2, "Serve", pendingPip);
 
         // Centered end-of-day summary. Sample values match the Capture preview; EndDay overwrites them.
         var summary = Ui.Rect(ui.transform, "Summary", Vector2.zero, Vector2.zero, Vector2.zero);
@@ -1261,16 +1323,16 @@ public static class ShopSceneBuilder
         summary.anchorMax = Vector2.one;
         summary.offsetMin = summary.offsetMax = Vector2.zero;
         var scrim = summary.gameObject.AddComponent<Image>();
-        scrim.color = Ui.Scrim;
+        scrim.color = UiTheme.Scrim;
         scrim.raycastTarget = true;   // blocks scene taps behind the card
         day.summary = summary.gameObject;
 
-        var summaryCard = Ui.Panel(summary, "Card", Ui.Cream, Ui.R, true);
+        var summaryCard = Ui.Panel(summary, "Card", UiTheme.Cream, UiTheme.RLg, true);
         var scRt = summaryCard.rectTransform;
         scRt.anchorMin = scRt.anchorMax = scRt.pivot = new Vector2(0.5f, 0.5f);
         scRt.anchoredPosition = Vector2.zero;
         scRt.sizeDelta = new Vector2(720, 0);
-        Ui.Stack(scRt, true, Ui.Gap, new Vector4(48, 48, 48, 48), false, TextAnchor.UpperCenter);
+        Ui.Stack(scRt, true, UiTheme.M, new Vector4(48, 48, 48, 48), false, TextAnchor.UpperCenter);
         var scFit = scRt.gameObject.AddComponent<ContentSizeFitter>();
         scFit.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
         scFit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
@@ -1278,12 +1340,12 @@ public static class ShopSceneBuilder
         var summaryPop = scRt.gameObject.AddComponent<UiPop>();
         summaryPop.press = false;
 
-        var endCaption = Ui.Text(scRt, "Caption", Ui.Caption, Ui.Muted, TextAlignmentOptions.Center, true);
+        var endCaption = Ui.Text(scRt, "Caption", UiTheme.Caption, UiTheme.Muted, TextAlignmentOptions.Center, true);
         endCaption.text = "END OF DAY";
         endCaption.characterSpacing = 8;
-        day.summaryTitle = Ui.Text(scRt, "Title", Ui.Display, Ui.Walnut, TextAlignmentOptions.Center, font: Ui.Accent);
+        day.summaryTitle = Ui.Text(scRt, "Title", UiTheme.Hero, UiTheme.Walnut, TextAlignmentOptions.Center, font: Ui.Accent);
         day.summaryTitle.text = "Day 1 closed";
-        var divider1 = Ui.Panel(scRt, "Divider1", Ui.Brass, 2);
+        var divider1 = Ui.Panel(scRt, "Divider1", UiTheme.Brass, 2);
         Ui.Fixed(divider1.gameObject, -1, 3);
         Ui.Flex(divider1.gameObject);
 
@@ -1292,7 +1354,7 @@ public static class ShopSceneBuilder
             RectTransform rt;
             if (band)
             {
-                rt = Ui.Panel(scRt, name, Ui.CreamDeep, 14).rectTransform;
+                rt = Ui.Panel(scRt, name, UiTheme.CreamDeep, 14).rectTransform;
             }
             else
             {
@@ -1301,45 +1363,45 @@ public static class ShopSceneBuilder
             Ui.Fixed(rt.gameObject, -1, 64);
             Ui.Flex(rt.gameObject);
             Ui.Stack(rt, false, 16, new Vector4(16, 16, 0, 0), false, TextAnchor.MiddleLeft);
-            var l = Ui.Text(rt, "Label", Ui.Body, band ? Ui.Walnut : Ui.Muted, TextAlignmentOptions.Left);
+            var l = Ui.Text(rt, "Label", UiTheme.Body, band ? UiTheme.Walnut : UiTheme.Muted, TextAlignmentOptions.Left);
             l.text = label;
             Ui.Flex(l.gameObject);
-            valueText = Ui.Text(rt, "Value", valueSize, Ui.Walnut, TextAlignmentOptions.Right, valueBold);
+            valueText = Ui.Text(rt, "Value", valueSize, UiTheme.Walnut, TextAlignmentOptions.Right, valueBold);
             valueText.text = value;
             return rt;
         }
 
-        Row("RowSales", false, "Sales", "Rp 640.000", Ui.Body, false, out day.salesText);
-        Row("RowServed", true, "Served", "24", Ui.Body, false, out day.servedText);
-        Row("RowMissed", false, "Missed", "2", Ui.Body, false, out day.missedText);
-        var divider2 = Ui.Panel(scRt, "Divider2", Ui.Brass, 2);
+        Row("RowSales", false, "Sales", "Rp 640.000", UiTheme.Body, false, out day.salesText);
+        Row("RowServed", true, "Served", "24", UiTheme.Body, false, out day.servedText);
+        Row("RowMissed", false, "Missed", "2", UiTheme.Body, false, out day.missedText);
+        var divider2 = Ui.Panel(scRt, "Divider2", UiTheme.Brass, 2);
         Ui.Fixed(divider2.gameObject, -1, 3);
         Ui.Flex(divider2.gameObject);
-        Row("RowTotal", false, "Till total", "Rp 640.000", Ui.Title, true, out day.totalText);
-        day.nextDay = Ui.Button(scRt, "NextDay", "Next Day", Ui.Sage, Ui.Cream, new Vector2(-1, 112), Ui.Title);
+        Row("RowTotal", false, "Till total", "Rp 640.000", UiTheme.Label, true, out day.totalText);
+        day.nextDay = Ui.Button(scRt, "NextDay", "Next Day", UiTheme.Sage, UiTheme.Cream, new Vector2(-1, 112), UiTheme.Label);
         summary.gameObject.SetActive(false);
 
         // Dev tools top-right (DebugPanel): authored inactive; Awake shows the toggle only with GameUI's showToggle
         // ticked or -debugTools, and opens the tray on demand.
         var dbg = ui.AddComponent<DebugPanel>();
         dbg.spawner = spawner;
-        var toggle = Ui.Button(ui.transform, "DebugToggle", "DEBUG", Ui.Walnut, Ui.Cream, new Vector2(220, 72), Ui.Caption);
+        var toggle = Ui.Button(safe, "DebugToggle", "DEBUG", UiTheme.Walnut, UiTheme.Cream, new Vector2(220, 72), UiTheme.Caption);
         var toggleRt = toggle.GetComponent<RectTransform>();
         toggleRt.anchorMin = toggleRt.anchorMax = toggleRt.pivot = new Vector2(1, 1);
-        toggleRt.anchoredPosition = new Vector2(-Ui.Edge, -Ui.Edge);
+        toggleRt.anchoredPosition = new Vector2(-UiTheme.XL, -UiTheme.XL);
         dbg.toggle = toggle;
-        var tray = Ui.Panel(ui.transform, "DebugTools", new Color(Ui.Ink.r, Ui.Ink.g, Ui.Ink.b, 0.9f), Ui.R);
+        var tray = Ui.Panel(safe, "DebugTools", new Color(UiTheme.Ink.r, UiTheme.Ink.g, UiTheme.Ink.b, 0.9f), UiTheme.RLg);
         var trayRt = tray.rectTransform;
         trayRt.anchorMin = trayRt.anchorMax = trayRt.pivot = new Vector2(1, 1);
-        trayRt.anchoredPosition = new Vector2(-Ui.Edge, -Ui.Edge - 72 - Ui.Gap);
+        trayRt.anchoredPosition = new Vector2(-UiTheme.XL, -UiTheme.XL - 72 - UiTheme.M);
         trayRt.sizeDelta = Vector2.zero;
         Ui.Stack(trayRt, true, 12, new Vector4(16, 16, 16, 16), true, TextAnchor.UpperRight);
         dbg.panel = tray.gameObject;
-        dbg.spawn = Ui.Button(trayRt, "Spawn", "Spawn", Ui.Walnut, Ui.Cream, new Vector2(400, 72), Ui.Body);
+        dbg.spawn = Ui.Button(trayRt, "Spawn", "Spawn", UiTheme.Walnut, UiTheme.Cream, new Vector2(400, 72), UiTheme.Body);
         var speeds = Ui.Rect(trayRt, "Speeds", new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
         Ui.Stack(speeds, false, 12, default, true, TextAnchor.MiddleLeft);
         dbg.speeds = new[] { 1, 2, 3, 5 }.Select(s =>
-            Ui.Button(speeds, $"Speed{s}x", $"{s}x", Ui.Walnut, Ui.Cream, new Vector2(88, 64), Ui.Body)).ToArray();
+            Ui.Button(speeds, $"Speed{s}x", $"{s}x", UiTheme.Walnut, UiTheme.Cream, new Vector2(88, 64), UiTheme.Body)).ToArray();
         toggle.gameObject.SetActive(false);
         tray.gameObject.SetActive(false);
         return day;
@@ -1388,12 +1450,12 @@ public static class ShopSceneBuilder
         }
         var pairs = new (string name, Color a, Color b)[]
         {
-            ("Cream/Sage", Ui.Cream, Ui.Sage),
-            ("CreamDeep/Sage", Ui.CreamDeep, Ui.Sage),
-            ("Walnut/Cream", Ui.Walnut, Ui.Cream),
-            ("Muted/Cream", Ui.Muted, Ui.Cream),
-            ("Walnut/CreamDeep", Ui.Walnut, Ui.CreamDeep),
-            ("Cream/Walnut", Ui.Cream, Ui.Walnut),
+            ("Cream/Sage", UiTheme.Cream, UiTheme.Sage),
+            ("CreamDeep/Sage", UiTheme.CreamDeep, UiTheme.Sage),
+            ("Walnut/Cream", UiTheme.Walnut, UiTheme.Cream),
+            ("Muted/Cream", UiTheme.Muted, UiTheme.Cream),
+            ("Walnut/CreamDeep", UiTheme.Walnut, UiTheme.CreamDeep),
+            ("Cream/Walnut", UiTheme.Cream, UiTheme.Walnut),
         };
         foreach (var p in pairs)
         {
@@ -1426,13 +1488,13 @@ public static class ShopSceneBuilder
             im.raycastTarget = false;
             return im;
         }
-        Disc("Back", 100, new Color(Ui.Ink.r, Ui.Ink.g, Ui.Ink.b, 0.45f));
+        Disc("Back", 100, new Color(UiTheme.Ink.r, UiTheme.Ink.g, UiTheme.Ink.b, 0.45f));
         var fill = Disc("Fill", 100, Color.green);
         fill.type = Image.Type.Filled;
         fill.fillMethod = Image.FillMethod.Radial360;
         fill.fillOrigin = (int)Image.Origin360.Top;
         fill.fillClockwise = false;
-        Disc("Inner", 64, new Color(Ui.Ink.r, Ui.Ink.g, Ui.Ink.b, 0.9f));
+        Disc("Inner", 64, new Color(UiTheme.Ink.r, UiTheme.Ink.g, UiTheme.Ink.b, 0.9f));
         var panel = new GameObject("OrderPanel", typeof(RectTransform)).AddComponent<Image>();
         panel.transform.SetParent(go.transform, false);
         panel.rectTransform.sizeDelta = new Vector2(420, 150);
@@ -1440,7 +1502,7 @@ public static class ShopSceneBuilder
         panel.sprite = Ui.Round;
         panel.type = Image.Type.Sliced;
         panel.pixelsPerUnitMultiplier = 1;
-        panel.color = new Color(Ui.Walnut.r, Ui.Walnut.g, Ui.Walnut.b, 0.92f);
+        panel.color = new Color(UiTheme.Walnut.r, UiTheme.Walnut.g, UiTheme.Walnut.b, 0.92f);
         panel.raycastTarget = false;
         var label = new GameObject("Order", typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
         label.transform.SetParent(panel.transform, false);

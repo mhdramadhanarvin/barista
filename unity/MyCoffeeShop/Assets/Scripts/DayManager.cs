@@ -23,6 +23,9 @@ public class DayManager : MonoBehaviour
     public TMP_Text dayText, timeText, moneyText, actionTitle, actionStep, summaryTitle, salesText, servedText, missedText, totalText;
     public Image actionAccent;
     public UiPop actionPop;
+    public GameObject pipRow;
+    public Image[] pips;
+    public RectTransform safe;
     string shownStatus;
     public GameObject summary;
     public Button nextDay;
@@ -47,6 +50,7 @@ public class DayManager : MonoBehaviour
     SaveData save;
     int served, missed, sales;
     float left;
+    Rect safeRect;
 
     void Awake()
     {
@@ -105,6 +109,22 @@ public class DayManager : MonoBehaviour
         dayText.text = save.day.ToString();
         timeText.text = Open ? Clock((int)Minute / 10 * 10) : "Closed";
         moneyText.text = "Rp " + Menu.Rp(save.money);
+        var area = Screen.safeArea;
+        if (safe != null && area != safeRect)
+        {
+            safeRect = area;
+            var screen = new Vector2(Screen.width, Screen.height);
+            safe.anchorMin = area.position / screen;
+            safe.anchorMax = (area.position + area.size) / screen;
+        }
+        pipRow.SetActive(station.HasOrder);
+        pips[1].transform.parent.gameObject.SetActive(station.HasMilk);
+        int stage = station.Stage;
+        var pending = new Color(UiTheme.Cream.r, UiTheme.Cream.g, UiTheme.Cream.b, 0.35f);
+        for (int i = 0; i < pips.Length; i++)
+        {
+            pips[i].color = i < stage ? UiTheme.Leaf : i == stage ? UiTheme.Brass : pending;
+        }
         actionAccent.enabled = station.NeedsTap;
         if (station.Status != shownStatus)
         {

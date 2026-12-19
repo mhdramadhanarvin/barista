@@ -24,6 +24,9 @@ public class BaristaStation : MonoBehaviour
     public bool Served { get; private set; }
     public string Status { get; private set; } = Waiting;
     public bool NeedsTap => order != null && !Served && step is Step.Idle or Step.NeedMilk or Step.Ready;
+    public bool HasOrder => order != null && !Served;
+    public bool HasMilk => HasOrder && Current.milk;   // Served can leave line == order.Length, so guard first
+    public int Stage => step switch { Step.Idle or Step.Brewing => 0, Step.NeedMilk or Step.Steaming => 1, _ => 2 };
 
     const string Waiting = "Waiting for customers";
     enum Step { Idle, Brewing, NeedMilk, Steaming, Ready }
