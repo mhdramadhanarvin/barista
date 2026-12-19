@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -34,7 +35,7 @@ public class DayManager : MonoBehaviour
     public Light[] lamps;   // every other light: bar spots, pendants
     public Renderer[] skies;   // outdoor backdrops behind the windows: day -> sunset -> night
     public Renderer[] sunFx;   // faked sun shaft, floor patch, dust: fade out with the sun
-    public AudioClip payClip;
+    public AudioClip payClip, clickClip;
     float sunBase;
     float[] windowBase;
     float[] lampBase;
@@ -55,6 +56,7 @@ public class DayManager : MonoBehaviour
     void Awake()
     {
         audioSrc = GetComponent<AudioSource>();
+        nextDay.onClick.AddListener(() => audioSrc.PlayOneShot(clickClip));
         nextDay.onClick.AddListener(StartDay);
     }
 
@@ -207,9 +209,24 @@ public class DayManager : MonoBehaviour
         servedText.text = served.ToString();
         missedText.text = missed.ToString();
         totalText.text = "Rp " + Menu.Rp(save.money);
+        int salesToday = sales, tillBefore = save.money - sales, tillAfter = save.money;
         save.day++;
         PlayerPrefs.SetString("save", JsonUtility.ToJson(save));
         PlayerPrefs.Save();
         summary.SetActive(true);
+        StartCoroutine(Count(salesText, 0, salesToday));
+        StartCoroutine(Count(totalText, tillBefore, tillAfter));
+    }
+
+    // Unscaled count-up; UI motion ignores debug time scale. Ends on the exact value.
+    IEnumerator Count(TMP_Text t, int a, int b)
+    {
+        const float seconds = 0.6f;
+        for (float elapsed = 0; elapsed < seconds; elapsed += Time.unscaledDeltaTime)
+        {
+            t.text = "Rp " + Menu.Rp(Mathf.RoundToInt(Mathf.Lerp(a, b, UiTheme.Ease(elapsed / seconds))));
+            yield return null;
+        }
+        t.text = "Rp " + Menu.Rp(b);
     }
 }

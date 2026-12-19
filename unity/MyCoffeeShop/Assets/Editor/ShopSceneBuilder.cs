@@ -1090,9 +1090,9 @@ public static class ShopSceneBuilder
             rt.offsetMin = rt.offsetMax = Vector2.zero;
         }
 
-        public static Button Button(Transform parent, string name, string label, Color bg, Color fg, Vector2 size, float textSize)
+        public static Button Button(Transform parent, string name, string label, Color bg, Color fg, Vector2 size, float textSize, float radius = UiTheme.RMd)
         {
-            var img = Panel(parent, name, bg, UiTheme.RLg, false);
+            var img = Panel(parent, name, bg, radius, false);
             img.raycastTarget = true;
             var rt = img.rectTransform;
             rt.anchoredPosition = Vector2.zero;
@@ -1101,13 +1101,14 @@ public static class ShopSceneBuilder
             b.targetGraphic = img;
             var cb = b.colors;
             cb.normalColor = Color.white;
-            cb.highlightedColor = new Color(0.96f, 0.96f, 0.96f, 1f);
-            cb.pressedColor = new Color(0.84f, 0.84f, 0.84f, 1f);
+            cb.highlightedColor = new Color(0.95f, 0.95f, 0.95f, 1f);
+            cb.pressedColor = new Color(0.85f, 0.85f, 0.85f, 1f);
             cb.selectedColor = Color.white;
-            cb.disabledColor = new Color(1f, 1f, 1f, 0.6f);
+            cb.disabledColor = new Color(1f, 1f, 1f, 0.5f);
             cb.colorMultiplier = 1f;
             cb.fadeDuration = 0.08f;
             b.colors = cb;
+            img.gameObject.AddComponent<CanvasGroup>();
             img.gameObject.AddComponent<UiPop>();
             var le = Element(img.gameObject);
             if (size.x >= 0)
@@ -1235,6 +1236,7 @@ public static class ShopSceneBuilder
 
         var day = ui.AddComponent<DayManager>();
         day.payClip = BarClip("payCoins");
+        day.clickClip = BarClip("uiClick");
         day.GetComponent<AudioSource>().playOnAwake = false;   // 2D UI sound
         day.spawner = spawner;
         day.station = station;
@@ -1326,19 +1328,25 @@ public static class ShopSceneBuilder
         scrim.color = UiTheme.Scrim;
         scrim.raycastTarget = true;   // blocks scene taps behind the card
         day.summary = summary.gameObject;
+        summary.gameObject.AddComponent<CanvasGroup>();
+        var scrimPop = summary.gameObject.AddComponent<UiPop>();
+        scrimPop.press = false;
+        scrimPop.from = 1f;
 
         var summaryCard = Ui.Panel(summary, "Card", UiTheme.Cream, UiTheme.RLg, true);
         var scRt = summaryCard.rectTransform;
         scRt.anchorMin = scRt.anchorMax = scRt.pivot = new Vector2(0.5f, 0.5f);
         scRt.anchoredPosition = Vector2.zero;
         scRt.sizeDelta = new Vector2(720, 0);
-        Ui.Stack(scRt, true, UiTheme.M, new Vector4(48, 48, 48, 48), false, TextAnchor.UpperCenter);
+        Ui.Stack(scRt, true, UiTheme.M, new Vector4(UiTheme.XL, UiTheme.XL, UiTheme.XL, UiTheme.XL), false, TextAnchor.UpperCenter);
         var scFit = scRt.gameObject.AddComponent<ContentSizeFitter>();
         scFit.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
         scFit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
         scRt.gameObject.AddComponent<CanvasGroup>();
         var summaryPop = scRt.gameObject.AddComponent<UiPop>();
         summaryPop.press = false;
+        summaryPop.from = 0.96f;
+        summaryPop.rise = -24f;
 
         var endCaption = Ui.Text(scRt, "Caption", UiTheme.Caption, UiTheme.Muted, TextAlignmentOptions.Center, true);
         endCaption.text = "END OF DAY";
@@ -1349,43 +1357,35 @@ public static class ShopSceneBuilder
         Ui.Fixed(divider1.gameObject, -1, 3);
         Ui.Flex(divider1.gameObject);
 
-        RectTransform Row(string name, bool band, string label, string value, float valueSize, bool valueBold, out TMP_Text valueText)
+        RectTransform Row(string name, string label, string value, float valueSize, bool valueBold, out TMP_Text valueText)
         {
-            RectTransform rt;
-            if (band)
-            {
-                rt = Ui.Panel(scRt, name, UiTheme.CreamDeep, 14).rectTransform;
-            }
-            else
-            {
-                rt = Ui.Rect(scRt, name, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
-            }
+            var rt = Ui.Rect(scRt, name, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
             Ui.Fixed(rt.gameObject, -1, 64);
             Ui.Flex(rt.gameObject);
             Ui.Stack(rt, false, 16, new Vector4(16, 16, 0, 0), false, TextAnchor.MiddleLeft);
-            var l = Ui.Text(rt, "Label", UiTheme.Body, band ? UiTheme.Walnut : UiTheme.Muted, TextAlignmentOptions.Left);
+            var l = Ui.Text(rt, "Label", UiTheme.Body, UiTheme.Muted, TextAlignmentOptions.Left);
             l.text = label;
             Ui.Flex(l.gameObject);
-            valueText = Ui.Text(rt, "Value", valueSize, UiTheme.Walnut, TextAlignmentOptions.Right, valueBold);
+            valueText = Ui.Text(rt, "Value", valueSize, UiTheme.Ink, TextAlignmentOptions.Right, valueBold);
             valueText.text = value;
             return rt;
         }
 
-        Row("RowSales", false, "Sales", "Rp 640.000", UiTheme.Body, false, out day.salesText);
-        Row("RowServed", true, "Served", "24", UiTheme.Body, false, out day.servedText);
-        Row("RowMissed", false, "Missed", "2", UiTheme.Body, false, out day.missedText);
+        Row("RowServed", "Served", "24", UiTheme.Label, false, out day.servedText);
+        Row("RowMissed", "Missed", "2", UiTheme.Label, false, out day.missedText);
+        Row("RowSales", "Sales", "Rp 640.000", UiTheme.Label, false, out day.salesText);
         var divider2 = Ui.Panel(scRt, "Divider2", UiTheme.Brass, 2);
         Ui.Fixed(divider2.gameObject, -1, 3);
         Ui.Flex(divider2.gameObject);
-        Row("RowTotal", false, "Till total", "Rp 640.000", UiTheme.Label, true, out day.totalText);
-        day.nextDay = Ui.Button(scRt, "NextDay", "Next Day", UiTheme.Sage, UiTheme.Cream, new Vector2(-1, 112), UiTheme.Label);
+        Row("RowTotal", "Till total", "Rp 640.000", UiTheme.Metric, true, out day.totalText);
+        day.nextDay = Ui.Button(scRt, "NextDay", "Next Day", UiTheme.Sage, UiTheme.Cream, new Vector2(-1, 96), UiTheme.Label, UiTheme.RMd);
         summary.gameObject.SetActive(false);
 
         // Dev tools top-right (DebugPanel): authored inactive; Awake shows the toggle only with GameUI's showToggle
         // ticked or -debugTools, and opens the tray on demand.
         var dbg = ui.AddComponent<DebugPanel>();
         dbg.spawner = spawner;
-        var toggle = Ui.Button(safe, "DebugToggle", "DEBUG", UiTheme.Walnut, UiTheme.Cream, new Vector2(220, 72), UiTheme.Caption);
+        var toggle = Ui.Button(safe, "DebugToggle", "DEBUG", UiTheme.Walnut, UiTheme.Cream, new Vector2(220, 72), UiTheme.Body, UiTheme.RSm);
         var toggleRt = toggle.GetComponent<RectTransform>();
         toggleRt.anchorMin = toggleRt.anchorMax = toggleRt.pivot = new Vector2(1, 1);
         toggleRt.anchoredPosition = new Vector2(-UiTheme.XL, -UiTheme.XL);
@@ -1397,11 +1397,11 @@ public static class ShopSceneBuilder
         trayRt.sizeDelta = Vector2.zero;
         Ui.Stack(trayRt, true, 12, new Vector4(16, 16, 16, 16), true, TextAnchor.UpperRight);
         dbg.panel = tray.gameObject;
-        dbg.spawn = Ui.Button(trayRt, "Spawn", "Spawn", UiTheme.Walnut, UiTheme.Cream, new Vector2(400, 72), UiTheme.Body);
+        dbg.spawn = Ui.Button(trayRt, "Spawn", "Spawn", UiTheme.Walnut, UiTheme.Cream, new Vector2(400, 72), UiTheme.Body, UiTheme.RSm);
         var speeds = Ui.Rect(trayRt, "Speeds", new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
         Ui.Stack(speeds, false, 12, default, true, TextAnchor.MiddleLeft);
         dbg.speeds = new[] { 1, 2, 3, 5 }.Select(s =>
-            Ui.Button(speeds, $"Speed{s}x", $"{s}x", UiTheme.Walnut, UiTheme.Cream, new Vector2(88, 64), UiTheme.Body)).ToArray();
+            Ui.Button(speeds, $"Speed{s}x", $"{s}x", UiTheme.Walnut, UiTheme.Cream, new Vector2(88, 64), UiTheme.Body, UiTheme.RSm)).ToArray();
         toggle.gameObject.SetActive(false);
         tray.gameObject.SetActive(false);
         return day;
