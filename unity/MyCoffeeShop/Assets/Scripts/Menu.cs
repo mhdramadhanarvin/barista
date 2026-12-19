@@ -18,13 +18,13 @@ public static class Menu
 
     public static readonly Recipe[] Recipes =
     {
-        new Recipe { name = "Espresso", price = 18000, milk = false,
+        new Recipe { name = "Espresso", price = 10000, milk = false,
             cup = new[] { "demitasse", "demitasse_saucer", "demitasse_coffee", "demitasse_crema" } },
-        new Recipe { name = "Kopi Susu Gula Aren", price = 25000, milk = true,
+        new Recipe { name = "Kopi Susu Gula Aren", price = 18000, milk = true,
             cup = new[] { "latte_glass", "latte_milk", "latte_coffee" } },
-        new Recipe { name = "Cappuccino", price = 28000, milk = true,
+        new Recipe { name = "Cappuccino", price = 20000, milk = true,
             cup = new[] { "cappuccino_cup", "cappuccino_saucer", "cappuccino_coffee", "cappuccino_foam" } },
-        new Recipe { name = "Caffè Latte", price = 30000, milk = true,
+        new Recipe { name = "Caffè Latte", price = 20000, milk = true,
             cup = new[] { "latte_glass", "latte_milk", "latte_coffee", "latte_foam" } },
     };
 
